@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{base :: layout(~{::title}, ~{::main})}">
+
+<head>
+    <title th:text="${pageTitle}">Contact - Reality Scraper</title>
+</head>
+
+<main>
+    <div class="bg-white">
+        <div class="max-w-4xl mx-auto py-16 px-4 sm:px-6 lg:px-8">
+            <div class="text-center">
+                <h1 class="text-4xl font-bold text-gray-900 sm:text-5xl">Contact Us</h1>
+                <p class="mt-4 text-xl text-gray-600">We're here to help you find your perfect home in Prague</p>
+            </div>
+
+            <div class="mt-16 max-w-2xl mx-auto">
+                <div class="grid grid-cols-1 gap-8 sm:grid-cols-2">
+                    <!-- Contact Information -->
+                    <div>
+                        <h2 class="text-2xl font-bold text-gray-900 mb-6">Get in Touch</h2>
+
+                        <div class="space-y-4">
+                            <div class="flex items-start">
+                                <div class="flex-shrink-0 w-6 h-6 text-blue-600 mt-1">
+                                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M3 8l7.89 4.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                                    </svg>
+                                </div>
+                                <div class="ml-3">
+                                    <h3 class="text-sm font-medium text-gray-900">Email</h3>
+                                    <p class="text-sm text-gray-600">support@realityscraper.com</p>
+                                </div>
+                            </div>
+
+                            <div class="flex items-start">
+                                <div class="flex-shrink-0 w-6 h-6 text-blue-600 mt-1">
+                                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                                    </svg>
+                                </div>
+                                <div class="ml-3">
+                                    <h3 class="text-sm font-medium text-gray-900">Location</h3>
+                                    <p class="text-sm text-gray-600">Prague, Czech Republic</p>
+                                </div>
+                            </div>
+
+                            <div class="flex items-start">
+                                <div class="flex-shrink-0 w-6 h-6 text-blue-600 mt-1">
+                                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                    </svg>
+                                </div>
+                                <div class="ml-3">
+                                    <h3 class="text-sm font-medium text-gray-900">Response Time</h3>
+                                    <p class="text-sm text-gray-600">Usually within 24 hours</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- FAQ Section -->
+                    <div>
+                        <h2 class="text-2xl font-bold text-gray-900 mb-6">Common Questions</h2>
+
+                        <div class="space-y-4">
+                            <div>
+                                <h3 class="text-sm font-medium text-gray-900 mb-2">How often do you check for new
+                                    listings?</h3>
+                                <p class="text-sm text-gray-600">We continuously monitor real estate websites, typically
+                                    updating every few minutes.</p>
+                            </div>
+
+                            <div>
+                                <h3 class="text-sm font-medium text-gray-900 mb-2">Is the service really free?</h3>
+                                <p class="text-sm text-gray-600">Yes! Our basic notification service is completely free
+                                    for all users.</p>
+                            </div>
+
+                            <div>
+                                <h3 class="text-sm font-medium text-gray-900 mb-2">Can I change my preferences later?
+                                </h3>
+                                <p class="text-sm text-gray-600">Absolutely! You can update your search criteria anytime
+                                    from your dashboard.</p>
+                            </div>
+
+                            <div>
+                                <h3 class="text-sm font-medium text-gray-900 mb-2">Which websites do you monitor?</h3>
+                                <p class="text-sm text-gray-600">We track major Czech real estate platforms including
+                                    Sreality, Bezrealitky, and others.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Support Section -->
+                <div class="text-center mt-8">
+                    <p class="text-gray-600 dark:text-gray-300 mb-6">
+                        Create your free account and set up your first property search in less than 2 minutes.
+                    </p>
+
+                    <!-- CTAs for anonymous users -->
+                    <div sec:authorize="!isAuthenticated()" class="space-x-4">
+                        <a th:href="@{/auth/register}"
+                            class="inline-flex items-center px-6 py-3 border border-transparent text-base font-medium text-white bg-blue-600 hover:bg-blue-700">
+                            Get Started
+                        </a>
+                        <a th:href="@{/about}"
+                            class="inline-flex items-center px-6 py-3 border border-gray-300 text-base font-medium text-gray-700 bg-white hover:bg-gray-50">
+                            Learn More
+                        </a>
+                    </div>
+
+                    <!-- CTAs for logged-in users -->
+                    <div sec:authorize="isAuthenticated()" class="space-x-4">
+                        <a th:href="@{/dashboard/preferences}"
+                            class="inline-flex items-center px-6 py-3 border border-transparent text-base font-medium text-white bg-blue-600 hover:bg-blue-700">
+                            Set Preferences
+                        </a>
+                        <a th:href="@{/dashboard}"
+                            class="inline-flex items-center px-6 py-3 border border-gray-300 text-base font-medium text-gray-700 bg-white hover:bg-gray-50">
+                            Go to Dashboard
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+</html>

@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${pageTitle} ?: 'Reality Scraper'"></title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    borderRadius: {
+                        'none': '0px'
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- HTMX -->
+    <script src="https://unpkg.com/htmx.org@2.0.4"></script>
+
+    <!-- Custom styles -->
+    <style>
+        /* Remove all border radius */
+        * {
+            border-radius: 0 !important;
+        }
+
+        /* Dark mode hover fixes */
+        .dark .hover\:bg-gray-50:hover {
+            background-color: #4b5563 !important;
+        }
+
+        .dark .hover\:bg-white:hover {
+            background-color: #4b5563 !important;
+            color: #f9fafb !important;
+        }
+    </style>
+</head>
+
+<body class="bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100 min-h-screen flex flex-col">
+    <!-- Navigation -->
+    <nav th:replace="~{fragments/header :: header}"></nav>
+
+    <!-- Main content -->
+    <main class="flex-1">
+        <!-- Hero Section -->
+        <section class="py-20 bg-gradient-to-br from-blue-50 to-blue-100 dark:from-gray-800 dark:to-gray-900">
+            <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+                <h1 class="text-4xl md:text-6xl font-bold text-gray-900 dark:text-white mb-6">
+                    Find Your Perfect <span class="text-blue-600">Prague Flat</span>
+                </h1>
+                <p class="text-xl text-gray-600 dark:text-gray-300 mb-8 max-w-2xl mx-auto">
+                    Automated monitoring of multiple real estate websites. Get notified instantly when new flats
+                    matching your criteria become available.
+                </p>
+
+                <!-- CTAs for anonymous users -->
+                <div sec:authorize="!isAuthenticated()"
+                    class="flex flex-col sm:flex-row gap-4 justify-center items-center">
+                    <a th:href="@{/auth/register}"
+                        class="bg-blue-600 hover:bg-blue-700 text-white px-8 py-3 text-lg font-medium transition-colors inline-block">
+                        Get Started Free
+                    </a>
+                    <a th:href="@{/auth/login}"
+                        class="border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 px-8 py-3 text-lg font-medium transition-colors inline-block">
+                        Sign In
+                    </a>
+                </div>
+
+                <!-- CTAs for logged-in users -->
+                <div sec:authorize="isAuthenticated()"
+                    class="flex flex-col sm:flex-row gap-4 justify-center items-center">
+                    <a th:href="@{/dashboard}"
+                        class="bg-blue-600 hover:bg-blue-700 text-white px-8 py-3 text-lg font-medium transition-colors inline-block">
+                        Go to Dashboard
+                    </a>
+                    <a th:href="@{/dashboard/preferences}"
+                        class="border border-blue-600 text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/20 px-8 py-3 text-lg font-medium transition-colors inline-block">
+                        Set Preferences
+                    </a>
+                </div>
+            </div>
+        </section>
+
+        <!-- Features Section -->
+        <section class="py-16">
+            <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="text-center mb-12">
+                    <h2 class="text-3xl font-bold text-gray-900 dark:text-white mb-4">
+                        How It Works
+                    </h2>
+                    <p class="text-lg text-gray-600 dark:text-gray-300">
+                        Set your preferences and let us monitor the market for you
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                    <!-- Feature 1 -->
+                    <div class="text-center p-6 bg-white dark:bg-gray-800 shadow-sm">
+                        <div
+                            class="w-16 h-16 bg-blue-100 dark:bg-blue-900 mx-auto mb-4 flex items-center justify-center">
+                            <svg class="w-8 h-8 text-blue-600 dark:text-blue-400" fill="none" stroke="currentColor"
+                                viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M9 5H7a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2">
+                                </path>
+                            </svg>
+                        </div>
+                        <h3 class="text-xl font-semibold text-gray-900 dark:text-white mb-2">
+                            Set Preferences
+                        </h3>
+                        <p class="text-gray-600 dark:text-gray-300">
+                            Define your ideal flat size, location in Prague, and budget range
+                        </p>
+                    </div>
+
+                    <!-- Feature 2 -->
+                    <div class="text-center p-6 bg-white dark:bg-gray-800 shadow-sm">
+                        <div
+                            class="w-16 h-16 bg-blue-100 dark:bg-blue-900 mx-auto mb-4 flex items-center justify-center">
+                            <svg class="w-8 h-8 text-blue-600 dark:text-blue-400" fill="none" stroke="currentColor"
+                                viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                            </svg>
+                        </div>
+                        <h3 class="text-xl font-semibold text-gray-900 dark:text-white mb-2">
+                            We Monitor
+                        </h3>
+                        <p class="text-gray-600 dark:text-gray-300">
+                            Our system continuously scans multiple real estate websites for new listings
+                        </p>
+                    </div>
+
+                    <!-- Feature 3 -->
+                    <div class="text-center p-6 bg-white dark:bg-gray-800 shadow-sm">
+                        <div
+                            class="w-16 h-16 bg-blue-100 dark:bg-blue-900 mx-auto mb-4 flex items-center justify-center">
+                            <svg class="w-8 h-8 text-blue-600 dark:text-blue-400" fill="none" stroke="currentColor"
+                                viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z">
+                                </path>
+                            </svg>
+                        </div>
+                        <h3 class="text-xl font-semibold text-gray-900 dark:text-white mb-2">
+                            Get Notified
+                        </h3>
+                        <p class="text-gray-600 dark:text-gray-300">
+                            Receive instant email notifications when new flats match your criteria
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Prague Districts Section -->
+        <section class="py-16 bg-gray-100 dark:bg-gray-800">
+            <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="text-center mb-12">
+                    <h2 class="text-3xl font-bold text-gray-900 dark:text-white mb-4">
+                        All Prague Districts Covered
+                    </h2>
+                    <p class="text-lg text-gray-600 dark:text-gray-300">
+                        Monitor flats across all 22 Prague districts
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
+                    <div class="bg-white dark:bg-gray-700 p-4 text-center">
+                        <span class="font-medium text-gray-900 dark:text-white">Praha 1</span>
+                    </div>
+                    <div class="bg-white dark:bg-gray-700 p-4 text-center">
+                        <span class="font-medium text-gray-900 dark:text-white">Praha 2</span>
+                    </div>
+                    <div class="bg-white dark:bg-gray-700 p-4 text-center">
+                        <span class="font-medium text-gray-900 dark:text-white">Praha 3</span>
+                    </div>
+                    <div class="bg-white dark:bg-gray-700 p-4 text-center">
+                        <span class="font-medium text-gray-900 dark:text-white">Praha 4</span>
+                    </div>
+                    <div class="bg-white dark:bg-gray-700 p-4 text-center">
+                        <span class="font-medium text-gray-900 dark:text-white">Praha 5</span>
+                    </div>
+                    <div class="bg-white dark:bg-gray-700 p-4 text-center">
+                        <span class="font-medium text-gray-900 dark:text-white">Praha 6</span>
+                    </div>
+                    <!-- Add more districts as needed -->
+                </div>
+
+                <div class="text-center mt-8">
+                    <p class="text-gray-600 dark:text-gray-300">
+                        And 16 more districts...
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- CTA Section -->
+        <section class="py-16">
+            <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+                <!-- CTA for anonymous users -->
+                <div sec:authorize="!isAuthenticated()">
+                    <h2 class="text-3xl font-bold text-gray-900 dark:text-white mb-4">
+                        Ready to Find Your Perfect Flat?
+                    </h2>
+                    <p class="text-lg text-gray-600 dark:text-gray-300 mb-8">
+                        Join hundreds of users who are already using Reality Scraper to find their ideal Prague flat.
+                    </p>
+
+                    <a th:href="@{/auth/register}"
+                        class="bg-blue-600 hover:bg-blue-700 text-white px-8 py-3 text-lg font-medium transition-colors inline-block">
+                        Start Monitoring Today
+                    </a>
+                </div>
+
+                <!-- CTA for logged-in users -->
+                <div sec:authorize="isAuthenticated()">
+                    <h2 class="text-3xl font-bold text-gray-900 dark:text-white mb-4">
+                        Ready to Start Monitoring?
+                    </h2>
+                    <p class="text-lg text-gray-600 dark:text-gray-300 mb-8">
+                        Set up your preferences and we'll start monitoring Prague's real estate market for you.
+                    </p>
+
+                    <div class="flex flex-col sm:flex-row gap-4 justify-center items-center">
+                        <a th:href="@{/dashboard/preferences}"
+                            class="bg-blue-600 hover:bg-blue-700 text-white px-8 py-3 text-lg font-medium transition-colors inline-block">
+                            Configure Preferences
+                        </a>
+                        <a th:href="@{/dashboard}"
+                            class="border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 px-8 py-3 text-lg font-medium transition-colors inline-block">
+                            View Dashboard
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer th:replace="~{fragments/footer :: footer}"></footer>
+</body>
+
+</html>

@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${pageTitle} ?: 'Reality Scraper'"></title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    borderRadius: {
+                        'none': '0px'
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- HTMX -->
+    <script src="https://unpkg.com/htmx.org@2.0.4"></script>
+
+    <!-- Custom styles -->
+    <style>
+        /* Remove all border radius */
+        * {
+            border-radius: 0 !important;
+        }
+
+        /* Dark mode hover fixes */
+        .dark .hover\:bg-gray-50:hover {
+            background-color: #4b5563 !important;
+        }
+
+        .dark .hover\:bg-white:hover {
+            background-color: #4b5563 !important;
+            color: #f9fafb !important;
+        }
+
+        /* Custom loading indicator */
+        .htmx-request {
+            opacity: 0.6;
+        }
+    </style>
+</head>
+
+<body class="bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100 min-h-screen flex flex-col">
+    <!-- Navigation -->
+    <nav th:replace="~{fragments/header :: header}"></nav>
+
+    <!-- Main content -->
+    <main class="flex-1">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+            <!-- Flash messages -->
+            <div th:replace="~{fragments/messages :: messages}"></div>
+
+            <!-- Page content -->
+            <div layout:fragment="content"></div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer th:replace="~{fragments/footer :: footer}"></footer>
+
+    <!-- HTMX indicator -->
+    <div id="loading-indicator"
+        class="htmx-indicator fixed top-4 right-4 bg-blue-600 text-white px-4 py-2 text-sm font-medium shadow-lg z-50">
+        Loading...
+    </div>
+
+    <script>
+        // Add HTMX loading indicator
+        document.body.addEventListener('htmx:beforeRequest', function () {
+            document.getElementById('loading-indicator').style.display = 'block';
+        });
+
+        document.body.addEventListener('htmx:afterRequest', function () {
+            document.getElementById('loading-indicator').style.display = 'none';
+        });
+
+        // Auto-hide flash messages
+        setTimeout(function () {
+            const alerts = document.querySelectorAll('.alert-auto-dismiss');
+            alerts.forEach(function (alert) {
+                alert.style.opacity = '0';
+                setTimeout(function () {
+                    alert.remove();
+                }, 300);
+            });
+        }, 5000);
+    </script>
+</body>
+
+</html>

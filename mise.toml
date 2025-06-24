@@ -1,0 +1,2 @@
+[tools]
+java = "oracle-graalvm-24.0.1"

@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${pageTitle}">Preferences - Reality Scraper</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    borderRadius: {
+                        'none': '0px'
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- HTMX -->
+    <script src="https://unpkg.com/htmx.org@2.0.4"></script>
+
+    <!-- Custom styles -->
+    <style>
+        /* Remove all border radius */
+        * {
+            border-radius: 0 !important;
+        }
+    </style>
+</head>
+
+<body class="bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100 min-h-screen flex flex-col">
+    <!-- Navigation -->
+    <nav th:replace="~{fragments/header :: header}"></nav>
+
+    <!-- Main content -->
+    <main class="flex-1">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+            <!-- Page Header -->
+            <div class="mb-8">
+                <h1 class="text-3xl font-bold text-gray-900 dark:text-white mb-2">Search Preferences</h1>
+                <p class="text-gray-600 dark:text-gray-400">
+                    Configure your ideal flat criteria and we'll notify you when matching properties become available.
+                </p>
+            </div>
+
+            <!-- Flash messages -->
+            <div th:replace="~{fragments/messages :: messages}"></div>
+
+            <!-- Preferences Form -->
+            <form th:action="@{/dashboard/preferences}" method="post" class="space-y-8">
+                <div class="bg-white dark:bg-gray-800 p-6 shadow-sm border border-gray-200 dark:border-gray-700">
+                    <!-- Flat Types -->
+                    <div class="mb-6">
+                        <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Flat Types</h3>
+                        <p class="text-sm text-gray-600 dark:text-gray-400 mb-4">Select the types of flats you're
+                            interested in:</p>
+                        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+                            <div th:each="flatType : ${flatTypes}" class="flex items-center">
+                                <input type="checkbox" th:id="${'flatType_' + flatType.name()}" name="flatTypes"
+                                    th:value="${flatType}"
+                                    th:checked="${user.preferredFlatTypes != null and user.preferredFlatTypes.contains(flatType)}"
+                                    class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 dark:border-gray-600">
+                                <label th:for="${'flatType_' + flatType.name()}"
+                                    class="ml-2 text-sm text-gray-700 dark:text-gray-300"
+                                    th:text="${flatType.display}">1+0</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Prague Districts -->
+                    <div class="mb-6">
+                        <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Preferred Districts</h3>
+                        <p class="text-sm text-gray-600 dark:text-gray-400 mb-4">Choose the Prague districts you'd like
+                            to live in:</p>
+                        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 max-h-64 overflow-y-auto">
+                            <div th:each="district : ${districts}" class="flex items-center">
+                                <input type="checkbox" th:id="${'district_' + district.name()}" name="districts"
+                                    th:value="${district}"
+                                    th:checked="${user.preferredDistricts != null and user.preferredDistricts.contains(district)}"
+                                    class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 dark:border-gray-600">
+                                <label th:for="${'district_' + district.name()}"
+                                    class="ml-2 text-sm text-gray-700 dark:text-gray-300"
+                                    th:text="${district.display}">Praha 1</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Price Range -->
+                    <div class="mb-6">
+                        <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Price Range</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label for="minPrice"
+                                    class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                                    Minimum Price (CZK)
+                                </label>
+                                <input type="number" id="minPrice" name="minPrice" th:value="${user.minPrice}"
+                                    placeholder="e.g., 15000" min="0" step="1000"
+                                    class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                            </div>
+                            <div>
+                                <label for="maxPrice"
+                                    class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                                    Maximum Price (CZK)
+                                </label>
+                                <input type="number" id="maxPrice" name="maxPrice" th:value="${user.maxPrice}"
+                                    placeholder="e.g., 35000" min="0" step="1000"
+                                    class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Notifications -->
+                    <div class="mb-6">
+                        <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Notification Settings</h3>
+                        <div class="flex items-center">
+                            <input type="checkbox" id="notificationsEnabled" name="notificationsEnabled"
+                                th:checked="${user.notificationsEnabled}"
+                                class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 dark:border-gray-600">
+                            <label for="notificationsEnabled" class="ml-2 text-sm text-gray-700 dark:text-gray-300">
+                                Send me email notifications when new flats match my criteria
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="flex justify-between items-center">
+                    <a th:href="@{/dashboard}"
+                        class="text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 font-medium">
+                        ← Back to Dashboard
+                    </a>
+                    <div class="flex space-x-4">
+                        <button type="reset"
+                            class="px-6 py-2 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 font-medium transition-colors">
+                            Reset
+                        </button>
+                        <button type="submit"
+                            class="px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white font-medium transition-colors">
+                            Save Preferences
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer th:replace="~{fragments/footer :: footer}"></footer>
+</body>
+
+</html>

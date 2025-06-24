@@ -1,0 +1,19 @@
+{
+    "properties": [
+        {
+            "name": "app.base-url",
+            "type": "java.lang.String",
+            "description": "A description for 'app.base-url'"
+        },
+        {
+            "name": "app.email.from",
+            "type": "java.lang.String",
+            "description": "A description for 'app.email.from'"
+        },
+        {
+            "name": "app.token.expiration-hours",
+            "type": "java.lang.String",
+            "description": "A description for 'app.token.expiration-hours'"
+        }
+    ]
+}

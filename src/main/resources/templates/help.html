@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{base :: layout(~{::title}, ~{::main})}">
+
+<head>
+    <title th:text="${pageTitle}">Help Center - Reality Scraper</title>
+</head>
+
+<main>
+    <div class="bg-white dark:bg-gray-900">
+        <div class="max-w-6xl mx-auto py-16 px-4 sm:px-6 lg:px-8">
+            <div class="text-center">
+                <h1 class="text-4xl font-bold text-gray-900 dark:text-white sm:text-5xl">Help Center</h1>
+                <p class="mt-4 text-xl text-gray-600 dark:text-gray-400">Find answers to common questions or get in
+                    touch with support</p>
+            </div>
+
+            <div class="mt-16 grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <!-- FAQ Section -->
+                <div>
+                    <h2 class="text-2xl font-bold text-gray-900 dark:text-white mb-8">Frequently Asked Questions</h2>
+
+                    <div class="space-y-6">
+                        <div class="bg-gray-50 dark:bg-gray-800 p-6">
+                            <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-3">How does Reality
+                                Scraper work?</h3>
+                            <p class="text-gray-600 dark:text-gray-400">
+                                Reality Scraper continuously monitors multiple real estate websites for new flat
+                                listings in Prague.
+                                When a property matches your search criteria, we send you an instant email notification
+                                so you can
+                                be among the first to contact the landlord.
+                            </p>
+                        </div>
+
+                        <div class="bg-gray-50 dark:bg-gray-800 p-6">
+                            <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-3">How often do you check
+                                for new listings?</h3>
+                            <p class="text-gray-600 dark:text-gray-400">
+                                Our system checks for new listings every few minutes across all major Prague real estate
+                                platforms.
+                                This ensures you get notified as quickly as possible when new properties become
+                                available.
+                            </p>
+                        </div>
+
+                        <div class="bg-gray-50 dark:bg-gray-800 p-6">
+                            <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-3">Is the service really
+                                free?</h3>
+                            <p class="text-gray-600 dark:text-gray-400">
+                                Yes! Our basic notification service is completely free for all users. You can set up
+                                your preferences
+                                and receive email notifications without any cost. We may introduce premium features in
+                                the future.
+                            </p>
+                        </div>
+
+                        <div class="bg-gray-50 dark:bg-gray-800 p-6">
+                            <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-3">Which websites do you
+                                monitor?</h3>
+                            <p class="text-gray-600 dark:text-gray-400">
+                                We monitor major Czech real estate platforms including Sreality.cz, Bezrealitky.cz,
+                                RealityMix.cz,
+                                and several others. Our coverage includes both agency listings and private rentals.
+                            </p>
+                        </div>
+
+                        <div class="bg-gray-50 dark:bg-gray-800 p-6">
+                            <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-3">Can I modify my search
+                                preferences?</h3>
+                            <p class="text-gray-600 dark:text-gray-400">
+                                Absolutely! You can update your search criteria anytime from your dashboard. Changes
+                                take effect
+                                immediately, and you'll start receiving notifications based on your new preferences.
+                            </p>
+                        </div>
+
+                        <div class="bg-gray-50 dark:bg-gray-800 p-6">
+                            <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-3">Why am I not receiving
+                                notifications?</h3>
+                            <p class="text-gray-600 dark:text-gray-400">
+                                Make sure your email is verified, notifications are enabled in your preferences, and
+                                check your spam folder.
+                                If you're still not receiving notifications, please contact our support team.
+                            </p>
+                        </div>
+
+                        <div class="bg-gray-50 dark:bg-gray-800 p-6">
+                            <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-3">Can I pause
+                                notifications temporarily?</h3>
+                            <p class="text-gray-600 dark:text-gray-400">
+                                Yes! You can disable notifications in your dashboard preferences and re-enable them
+                                whenever you're
+                                ready to resume your apartment search.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Support Form -->
+                <div>
+                    <h2 class="text-2xl font-bold text-gray-900 dark:text-white mb-8">Contact Support</h2>
+                    <p class="text-gray-600 dark:text-gray-400 mb-6">
+                        Can't find what you're looking for? Send us a message and we'll get back to you within 24 hours.
+                    </p>
+
+                    <!-- Flash messages -->
+                    <div th:replace="~{fragments/messages :: messages}"></div>
+
+                    <form th:action="@{/help}" method="post" class="space-y-6">
+                        <div>
+                            <label for="name" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                Full Name *
+                            </label>
+                            <input type="text" id="name" name="name" required
+                                class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                placeholder="Enter your full name">
+                        </div>
+
+                        <div>
+                            <label for="email" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                Email Address *
+                            </label>
+                            <input type="email" id="email" name="email" required
+                                class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                placeholder="Enter your email address">
+                        </div>
+
+                        <div>
+                            <label for="category"
+                                class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                Issue Category *
+                            </label>
+                            <select id="category" name="category" required
+                                class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                                <option value="">Select a category</option>
+                                <option value="account">Account Issues</option>
+                                <option value="notifications">Email Notifications</option>
+                                <option value="preferences">Search Preferences</option>
+                                <option value="technical">Technical Problems</option>
+                                <option value="feature">Feature Request</option>
+                                <option value="billing">Billing Question</option>
+                                <option value="other">Other</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label for="subject"
+                                class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                Subject *
+                            </label>
+                            <input type="text" id="subject" name="subject" required maxlength="200"
+                                class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                placeholder="Brief description of your issue">
+                        </div>
+
+                        <div>
+                            <label for="message"
+                                class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                Message *
+                            </label>
+                            <textarea id="message" name="message" required rows="6" maxlength="2000"
+                                class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-vertical"
+                                placeholder="Please provide as much detail as possible about your issue..."></textarea>
+                            <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Maximum 2000 characters</p>
+                        </div>
+
+                        <div class="flex items-start">
+                            <div class="flex items-center h-5">
+                                <input type="checkbox" id="privacy" name="privacy" required
+                                    class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 dark:border-gray-600">
+                            </div>
+                            <div class="ml-2">
+                                <label for="privacy" class="text-sm text-gray-600 dark:text-gray-400">
+                                    I agree to the <a th:href="@{/privacy}"
+                                        class="text-blue-600 dark:text-blue-400 hover:underline">Privacy Policy</a>
+                                    and consent to my data being processed for support purposes. *
+                                </label>
+                            </div>
+                        </div>
+
+                        <div>
+                            <button type="submit"
+                                class="w-full bg-blue-600 hover:bg-blue-700 text-white py-3 px-4 font-medium transition-colors">
+                                Send Support Request
+                            </button>
+                        </div>
+                    </form>
+
+                    <!-- Contact Information -->
+                    <div class="mt-8 pt-8 border-t border-gray-200 dark:border-gray-700">
+                        <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Other Ways to Reach Us</h3>
+                        <div class="space-y-3 text-sm">
+                            <div class="flex items-center">
+                                <svg class="w-5 h-5 text-blue-600 dark:text-blue-400 mr-3" fill="none"
+                                    stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M3 8l7.89 4.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                                </svg>
+                                <span class="text-gray-600 dark:text-gray-400">support@realityscraper.com</span>
+                            </div>
+                            <div class="flex items-center">
+                                <svg class="w-5 h-5 text-blue-600 dark:text-blue-400 mr-3" fill="none"
+                                    stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                </svg>
+                                <span class="text-gray-600 dark:text-gray-400">Response time: Usually within 24
+                                    hours</span>
+                            </div>
+                            <div class="flex items-center">
+                                <svg class="w-5 h-5 text-blue-600 dark:text-blue-400 mr-3" fill="none"
+                                    stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                                </svg>
+                                <span class="text-gray-600 dark:text-gray-400">Prague, Czech Republic</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+</html>

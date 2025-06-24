@@ -1,0 +1,135 @@
+package com.tadeasfort.reality_scraper.service;
+
+import jakarta.mail.MessagingException;
+import jakarta.mail.internet.MimeMessage;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.mail.javamail.MimeMessageHelper;
+import org.springframework.mail.javamail.JavaMailSenderImpl;
+import org.springframework.stereotype.Service;
+import org.thymeleaf.TemplateEngine;
+import org.thymeleaf.context.Context;
+
+@Service
+@RequiredArgsConstructor
+@Slf4j
+public class EmailService {
+
+    private final JavaMailSender mailSender;
+    private final TemplateEngine templateEngine;
+
+    @Value("${app.email.from}")
+    private String fromEmail;
+
+    @Value("${app.base-url}")
+    private String baseUrl;
+
+    public void sendVerificationEmail(String toEmail, String firstName, String verificationToken) {
+        try {
+            log.info("Attempting to send verification email to: {}", toEmail);
+
+            Context context = new Context();
+            context.setVariable("firstName", firstName);
+            context.setVariable("verificationUrl", baseUrl + "/auth/verify-email?token=" + verificationToken);
+            context.setVariable("baseUrl", baseUrl);
+
+            String htmlContent = templateEngine.process("emails/verification", context);
+
+            sendHtmlEmail(toEmail, "Verify Your Email - Reality Scraper", htmlContent);
+
+            log.info("Verification email sent successfully to: {}", toEmail);
+        } catch (Exception e) {
+            log.error("Failed to send verification email to: {}. Error: {}", toEmail, e.getMessage(), e);
+            throw new RuntimeException("Failed to send verification email: " + e.getMessage(), e);
+        }
+    }
+
+    public void sendPasswordResetEmail(String toEmail, String firstName, String resetToken) {
+        try {
+            log.info("Attempting to send password reset email to: {}", toEmail);
+
+            Context context = new Context();
+            context.setVariable("firstName", firstName);
+            context.setVariable("resetUrl", baseUrl + "/auth/reset-password?token=" + resetToken);
+            context.setVariable("baseUrl", baseUrl);
+
+            String htmlContent = templateEngine.process("emails/password-reset", context);
+
+            sendHtmlEmail(toEmail, "Reset Your Password - Reality Scraper", htmlContent);
+
+            log.info("Password reset email sent successfully to: {}", toEmail);
+        } catch (Exception e) {
+            log.error("Failed to send password reset email to: {}. Error: {}", toEmail, e.getMessage(), e);
+            throw new RuntimeException("Failed to send password reset email: " + e.getMessage(), e);
+        }
+    }
+
+    public void sendWelcomeEmail(String toEmail, String firstName) {
+        try {
+            log.info("Attempting to send welcome email to: {}", toEmail);
+
+            Context context = new Context();
+            context.setVariable("firstName", firstName);
+            context.setVariable("loginUrl", baseUrl + "/auth/login");
+            context.setVariable("baseUrl", baseUrl);
+
+            String htmlContent = templateEngine.process("emails/welcome", context);
+
+            sendHtmlEmail(toEmail, "Welcome to Reality Scraper!", htmlContent);
+
+            log.info("Welcome email sent successfully to: {}", toEmail);
+        } catch (Exception e) {
+            log.error("Failed to send welcome email to: {}. Error: {}", toEmail, e.getMessage(), e);
+            // Don't throw exception for welcome email failure
+        }
+    }
+
+    private void sendHtmlEmail(String to, String subject, String htmlContent) throws MessagingException {
+        log.debug("Preparing to send email to: {} with subject: {}", to, subject);
+
+        try {
+            MimeMessage message = mailSender.createMimeMessage();
+            MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
+
+            helper.setFrom(fromEmail);
+            helper.setTo(to);
+            helper.setSubject(subject);
+            helper.setText(htmlContent, true);
+
+            log.debug("Sending email via SMTP to: {} from: {}", to, fromEmail);
+
+            if (mailSender instanceof JavaMailSenderImpl impl) {
+                log.debug("SMTP Configuration - Host: {}, Port: {}, Username: {}",
+                        impl.getHost(), impl.getPort(), impl.getUsername());
+                log.debug("JavaMailSender properties: {}", impl.getJavaMailProperties());
+            } else {
+                log.debug("JavaMailSender type: {}", mailSender.getClass().getName());
+            }
+
+            mailSender.send(message);
+            log.info("Email sent successfully via SMTP to: {}", to);
+        } catch (Exception e) {
+            log.error("SMTP Error when sending email to: {}. Error details: {}", to, e.getMessage());
+            log.error("Full exception: ", e);
+            throw e;
+        }
+    }
+
+    /**
+     * Test email configuration by attempting to connect to SMTP server
+     * This method can be used for health checks without sending actual emails
+     */
+    public boolean testEmailConfiguration() {
+        try {
+            log.info("Testing email configuration...");
+            mailSender.createMimeMessage(); // This will test the connection
+            log.info("Email configuration test passed");
+            return true;
+        } catch (Exception e) {
+            log.error("Email configuration test failed: {}", e.getMessage());
+            return false;
+        }
+    }
+}

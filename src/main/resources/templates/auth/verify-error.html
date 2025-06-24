@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${pageTitle} ?: 'Email Verification Failed - Reality Scraper'"></title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    borderRadius: {
+                        'none': '0px'
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- HTMX -->
+    <script src="https://unpkg.com/htmx.org@2.0.4"></script>
+
+    <!-- Custom styles -->
+    <style>
+        /* Remove all border radius */
+        * {
+            border-radius: 0 !important;
+        }
+    </style>
+</head>
+
+<body class="bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100 min-h-screen flex flex-col">
+    <!-- Navigation -->
+    <nav th:replace="~{fragments/header :: header}"></nav>
+
+    <!-- Main content -->
+    <main class="flex-1 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
+        <div class="max-w-md w-full space-y-8">
+            <div class="text-center">
+                <div
+                    class="mx-auto w-16 h-16 bg-red-600 flex items-center justify-center text-white font-bold text-xl mb-4">
+                    <svg class="w-8 h-8" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd"
+                            d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z"
+                            clip-rule="evenodd" />
+                    </svg>
+                </div>
+                <h2 class="text-3xl font-bold text-gray-900 dark:text-white">
+                    Email Verification Failed
+                </h2>
+                <p class="mt-4 text-gray-600 dark:text-gray-400">
+                    The verification link is invalid or has expired.
+                </p>
+                <p class="mt-2 text-sm text-gray-500 dark:text-gray-500">
+                    You can request a new verification email below.
+                </p>
+            </div>
+
+            <!-- Flash messages -->
+            <div th:replace="~{fragments/messages :: messages}"></div>
+
+            <!-- Resend verification form -->
+            <div id="resend-verification-form">
+                <form hx-post="/auth/resend-verification" hx-target="#resend-verification-form" hx-swap="innerHTML"
+                    class="mt-8 space-y-6">
+                    <div class="space-y-4">
+                        <!-- Email field -->
+                        <div>
+                            <label for="email" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                                Email address
+                            </label>
+                            <input id="email" name="email" type="email" autocomplete="email" required
+                                class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                placeholder="Enter your email address">
+                        </div>
+                    </div>
+
+                    <!-- Submit button -->
+                    <div>
+                        <button type="submit"
+                            class="group relative w-full flex justify-center py-2 px-4 border border-transparent text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors">
+                            <span class="absolute left-0 inset-y-0 flex items-center pl-3">
+                                <svg class="h-5 w-5 text-blue-500 group-hover:text-blue-400" viewBox="0 0 20 20"
+                                    fill="currentColor" aria-hidden="true">
+                                    <path d="M2.003 5.884L10 9.882l7.997-3.998A2 2 0 0016 4H4a2 2 0 00-1.997 1.884z" />
+                                    <path d="M18 8.118l-8 4-8-4V14a2 2 0 002 2h12a2 2 0 002-2V8.118z" />
+                                </svg>
+                            </span>
+                            Resend Verification Email
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Actions -->
+            <div class="space-y-4">
+                <div class="text-center">
+                    <a th:href="@{/auth/login}"
+                        class="text-sm font-medium text-blue-600 hover:text-blue-500 dark:text-blue-400 dark:hover:text-blue-300">
+                        Back to sign in
+                    </a>
+                </div>
+
+                <div class="text-center">
+                    <a th:href="@{/auth/register}"
+                        class="text-sm font-medium text-gray-600 hover:text-gray-500 dark:text-gray-400 dark:hover:text-gray-300">
+                        Create a new account
+                    </a>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer th:replace="~{fragments/footer :: footer}"></footer>
+</body>
+
+</html>

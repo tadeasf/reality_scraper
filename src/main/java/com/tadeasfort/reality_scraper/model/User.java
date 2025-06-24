@@ -1,0 +1,179 @@
+package com.tadeasfort.reality_scraper.model;
+
+import jakarta.persistence.*;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.NoArgsConstructor;
+import lombok.ToString;
+import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.UpdateTimestamp;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.userdetails.UserDetails;
+
+import java.time.LocalDateTime;
+import java.util.Collection;
+import java.util.List;
+import java.util.Set;
+
+@Entity
+@Table(name = "users")
+@Data
+@NoArgsConstructor
+@EqualsAndHashCode(of = "id")
+@ToString(exclude = { "preferredFlatTypes", "preferredDistricts" })
+public class User implements UserDetails {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(unique = true, nullable = false)
+    @Email(message = "Please provide a valid email address")
+    @NotBlank(message = "Email is required")
+    private String email;
+
+    @Column(nullable = false)
+    @NotBlank(message = "Password is required")
+    @Size(min = 8, message = "Password must be at least 8 characters long")
+    private String password;
+
+    @Column(name = "first_name")
+    @NotBlank(message = "First name is required")
+    private String firstName;
+
+    @Column(name = "last_name")
+    @NotBlank(message = "Last name is required")
+    private String lastName;
+
+    @Column(name = "email_verified", nullable = false)
+    private boolean emailVerified = false;
+
+    @Column(name = "enabled", nullable = false)
+    private boolean enabled = true;
+
+    @Column(name = "account_non_expired", nullable = false)
+    private boolean accountNonExpired = true;
+
+    @Column(name = "account_non_locked", nullable = false)
+    private boolean accountNonLocked = true;
+
+    @Column(name = "credentials_non_expired", nullable = false)
+    private boolean credentialsNonExpired = true;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private Role role = Role.USER;
+
+    // Flat preferences
+    @ElementCollection(targetClass = FlatType.class)
+    @Enumerated(EnumType.STRING)
+    @CollectionTable(name = "user_flat_types", joinColumns = @JoinColumn(name = "user_id"))
+    @Column(name = "flat_type")
+    private Set<FlatType> preferredFlatTypes;
+
+    @ElementCollection(targetClass = PragueDistrict.class)
+    @Enumerated(EnumType.STRING)
+    @CollectionTable(name = "user_districts", joinColumns = @JoinColumn(name = "user_id"))
+    @Column(name = "district")
+    private Set<PragueDistrict> preferredDistricts;
+
+    @Column(name = "min_price")
+    private Integer minPrice;
+
+    @Column(name = "max_price")
+    private Integer maxPrice;
+
+    @Column(name = "notifications_enabled", nullable = false)
+    private boolean notificationsEnabled = true;
+
+    @CreationTimestamp
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private LocalDateTime createdAt;
+
+    @UpdateTimestamp
+    @Column(name = "updated_at")
+    private LocalDateTime updatedAt;
+
+    // UserDetails implementation
+    @Override
+    public Collection<? extends GrantedAuthority> getAuthorities() {
+        return List.of(new SimpleGrantedAuthority("ROLE_" + role.name()));
+    }
+
+    @Override
+    public String getUsername() {
+        return email;
+    }
+
+    @Override
+    public boolean isAccountNonExpired() {
+        return accountNonExpired;
+    }
+
+    @Override
+    public boolean isAccountNonLocked() {
+        return accountNonLocked;
+    }
+
+    @Override
+    public boolean isCredentialsNonExpired() {
+        return credentialsNonExpired;
+    }
+
+    @Override
+    public boolean isEnabled() {
+        return enabled && emailVerified;
+    }
+
+    public String getFullName() {
+        return firstName + " " + lastName;
+    }
+
+    public enum Role {
+        USER, ADMIN
+    }
+
+    public enum FlatType {
+        ONE_ROOM("1+0"), ONE_PLUS_KK("1+kk"), ONE_PLUS_ONE("1+1"),
+        TWO_PLUS_KK("2+kk"), TWO_PLUS_ONE("2+1"),
+        THREE_PLUS_KK("3+kk"), THREE_PLUS_ONE("3+1"),
+        FOUR_PLUS_KK("4+kk"), FOUR_PLUS_ONE("4+1"),
+        FIVE_PLUS_KK("5+kk"), FIVE_PLUS_ONE("5+1"),
+        SIX_PLUS("6+");
+
+        private final String display;
+
+        FlatType(String display) {
+            this.display = display;
+        }
+
+        public String getDisplay() {
+            return display;
+        }
+    }
+
+    public enum PragueDistrict {
+        PRAGUE_1("Praha 1"), PRAGUE_2("Praha 2"), PRAGUE_3("Praha 3"),
+        PRAGUE_4("Praha 4"), PRAGUE_5("Praha 5"), PRAGUE_6("Praha 6"),
+        PRAGUE_7("Praha 7"), PRAGUE_8("Praha 8"), PRAGUE_9("Praha 9"),
+        PRAGUE_10("Praha 10"), PRAGUE_11("Praha 11"), PRAGUE_12("Praha 12"),
+        PRAGUE_13("Praha 13"), PRAGUE_14("Praha 14"), PRAGUE_15("Praha 15"),
+        PRAGUE_16("Praha 16"), PRAGUE_17("Praha 17"), PRAGUE_18("Praha 18"),
+        PRAGUE_19("Praha 19"), PRAGUE_20("Praha 20"), PRAGUE_21("Praha 21"),
+        PRAGUE_22("Praha 22");
+
+        private final String display;
+
+        PragueDistrict(String display) {
+            this.display = display;
+        }
+
+        public String getDisplay() {
+            return display;
+        }
+    }
+}
