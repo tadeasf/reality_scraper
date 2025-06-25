@@ -7,16 +7,20 @@ import com.tadeasfort.reality_scraper.service.UserService;
 import io.github.wimdeblauwe.htmx.spring.boot.mvc.HxRequest;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.springframework.web.servlet.ModelAndView;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
 @RequestMapping("/auth")
@@ -77,66 +81,63 @@ public class AuthController {
     }
 
     @PostMapping("/register")
-    public ModelAndView register(@Valid @ModelAttribute RegistrationDto registrationDto,
-            BindingResult bindingResult,
+    public String register(@Valid @ModelAttribute RegistrationDto registrationDto,
             Model model,
-            RedirectAttributes redirectAttributes,
-            HttpServletRequest request,
-            HttpServletResponse response) {
-
-        boolean isHtmxRequest = request.getHeader("HX-Request") != null;
-
-        if (bindingResult.hasErrors()) {
-            if (isHtmxRequest) {
-                model.addAttribute("registrationDto", registrationDto);
-                return new ModelAndView("auth/register :: registration-form");
-            } else {
-                model.addAttribute("pageTitle", "Register - Reality Scraper");
-                return new ModelAndView("auth/register");
-            }
-        }
+            RedirectAttributes redirectAttributes) {
 
         try {
             userService.registerUser(registrationDto);
+            redirectAttributes.addFlashAttribute("success",
+                    "Registration successful! Please check your email to verify your account before signing in.");
+            return "redirect:/auth/login";
 
-            if (isHtmxRequest) {
-                // For HTMX requests, use HX-Redirect header to trigger client-side redirect
-                response.setHeader("HX-Redirect",
-                        "/auth/login?success=Registration successful! Please check your email to verify your account before signing in.");
-                return new ModelAndView();
-            } else {
-                redirectAttributes.addFlashAttribute("success",
-                        "Registration successful! Please check your email to verify your account before signing in.");
-                return new ModelAndView("redirect:/auth/login");
-            }
         } catch (Exception e) {
-            log.error("Registration failed", e);
+            log.error("Registration failed for {}: {}", registrationDto.getEmail(), e.getMessage());
             model.addAttribute("error", e.getMessage());
-
-            if (isHtmxRequest) {
-                model.addAttribute("registrationDto", registrationDto);
-                return new ModelAndView("auth/register :: registration-form");
-            } else {
-                model.addAttribute("pageTitle", "Register - Reality Scraper");
-                return new ModelAndView("auth/register");
-            }
+            model.addAttribute("pageTitle", "Register - Reality Scraper");
+            return "auth/register";
         }
     }
 
-    @GetMapping("/register-success")
-    public String registerSuccessPage(Model model) {
-        model.addAttribute("pageTitle", "Registration Successful - Reality Scraper");
-        return "auth/register-success";
+    @GetMapping("/logout")
+    public String logout() {
+        return "auth/logout";
     }
 
     @GetMapping("/verify-email")
     public String verifyEmail(@RequestParam("token") String token,
             Model model,
-            RedirectAttributes redirectAttributes) {
+            RedirectAttributes redirectAttributes,
+            HttpServletRequest request,
+            HttpServletResponse response) {
 
         try {
             boolean verified = userService.verifyEmail(token);
             if (verified) {
+                // Update the authentication context if user is currently logged in
+                Authentication currentAuth = SecurityContextHolder.getContext().getAuthentication();
+                if (currentAuth != null && currentAuth.isAuthenticated() &&
+                        !currentAuth.getName().equals("anonymousUser")) {
+
+                    // Refresh the user data in the authentication context
+                    com.tadeasfort.reality_scraper.model.User updatedUser = userService
+                            .findByEmail(currentAuth.getName()).orElse(null);
+                    if (updatedUser != null) {
+                        Authentication newAuth = new UsernamePasswordAuthenticationToken(
+                                updatedUser,
+                                currentAuth.getCredentials(),
+                                currentAuth.getAuthorities());
+                        SecurityContextHolder.getContext().setAuthentication(newAuth);
+
+                        // Update the session
+                        HttpSession session = request.getSession(false);
+                        if (session != null) {
+                            session.setAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY,
+                                    SecurityContextHolder.getContext());
+                        }
+                    }
+                }
+
                 redirectAttributes.addFlashAttribute("verified", "true");
                 return "redirect:/auth/login";
             } else {

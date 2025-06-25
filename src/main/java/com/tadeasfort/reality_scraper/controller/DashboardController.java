@@ -47,8 +47,10 @@ public class DashboardController {
     @GetMapping("/profile")
     public String profile(@AuthenticationPrincipal User user, Model model) {
         model.addAttribute("pageTitle", "Profile - Reality Scraper");
-        User userWithPreferences = userService.findByIdWithPreferences(user.getId()).orElse(user);
-        model.addAttribute("user", userWithPreferences);
+        // Use the authenticated user directly to get the most current verification
+        // status
+        // The @AuthenticationPrincipal user should have the most recent state
+        model.addAttribute("user", user);
         return "dashboard/profile";
     }
 
