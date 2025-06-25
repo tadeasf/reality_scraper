@@ -34,26 +34,54 @@ public class ScrapingController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
 
-        // Get user with eagerly loaded preferences to avoid LazyInitializationException
-        User userWithPreferences = userService.findByIdWithPreferences(user.getId())
-                .orElseThrow(() -> new RuntimeException("User not found"));
+        try {
+            // Get user with eagerly loaded preferences to avoid LazyInitializationException
+            User userWithPreferences = userService.findByIdWithPreferences(user.getId())
+                    .orElseThrow(() -> new RuntimeException("User not found"));
 
-        // Get user's apartments
-        Pageable pageable = PageRequest.of(page, size);
-        Page<Apartment> apartments = apartmentService.findApartmentsByUserPreferences(userWithPreferences, pageable);
+            // Get user's apartments with error handling
+            Pageable pageable = PageRequest.of(page, size);
+            Page<Apartment> apartments = null;
+            try {
+                apartments = apartmentService.findApartmentsByUserPreferences(userWithPreferences, pageable);
+            } catch (Exception e) {
+                log.error("Failed to load apartments for user {}: {}", user.getId(), e.getMessage());
+                // Create empty page as fallback
+                apartments = Page.empty(pageable);
+            }
 
-        // Get job info
-        ScrapingJobService.ScrapingJobInfo jobInfo = scrapingJobService.getUserJobInfo(user.getId());
+            // Get job info with error handling
+            ScrapingJobService.ScrapingJobInfo jobInfo = null;
+            try {
+                jobInfo = scrapingJobService.getUserJobInfo(user.getId());
+            } catch (Exception e) {
+                log.error("Failed to load job info for user {}: {}", user.getId(), e.getMessage());
+            }
 
-        // Get statistics
-        ApartmentService.ApartmentStatistics stats = apartmentService.getApartmentStatistics();
+            // Get statistics with error handling
+            ApartmentService.ApartmentStatistics stats = null;
+            boolean hasActiveJob = false;
+            try {
+                stats = apartmentService.getApartmentStatistics();
+                hasActiveJob = scrapingJobService.hasActiveJob(user.getId());
+            } catch (Exception e) {
+                log.error("Failed to load statistics or job status for user {}: {}", user.getId(), e.getMessage());
+                // Create default statistics as fallback
+                stats = new ApartmentService.ApartmentStatistics(0, 0, 0.0, 0.0, 0.0);
+            }
 
-        model.addAttribute("apartments", apartments);
-        model.addAttribute("jobInfo", jobInfo);
-        model.addAttribute("stats", stats);
-        model.addAttribute("hasActiveJob", scrapingJobService.hasActiveJob(user.getId()));
+            model.addAttribute("apartments", apartments);
+            model.addAttribute("jobInfo", jobInfo);
+            model.addAttribute("stats", stats);
+            model.addAttribute("hasActiveJob", hasActiveJob);
 
-        return "dashboard/scraping/index";
+            return "dashboard/scraping/index";
+
+        } catch (Exception e) {
+            log.error("Unexpected error in scraping dashboard for user {}: {}", user.getId(), e.getMessage(), e);
+            model.addAttribute("errorMessage", "Unable to load scraping dashboard. Please try again later.");
+            return "dashboard/scraping/index";
+        }
     }
 
     /**

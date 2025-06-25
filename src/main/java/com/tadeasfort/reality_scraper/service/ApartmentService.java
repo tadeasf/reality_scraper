@@ -164,20 +164,73 @@ public class ApartmentService {
      * Get apartment statistics
      */
     public ApartmentStatistics getApartmentStatistics() {
-        Object[] stats = apartmentRepository.getApartmentStatistics(LocalDateTime.now().minusDays(1));
+        try {
+            Object[] stats = apartmentRepository.getApartmentStatistics(LocalDateTime.now().minusDays(1));
 
-        // Handle null or empty results safely
-        if (stats == null || stats.length == 0) {
+            // Handle null or empty results safely
+            if (stats == null || stats.length == 0) {
+                return new ApartmentStatistics(0, 0, 0.0, 0.0, 0.0);
+            }
+
+            // Safely cast and handle potential null values
+            long totalApartments = 0L;
+            long newToday = 0L;
+            double averagePrice = 0.0;
+            double minPrice = 0.0;
+            double maxPrice = 0.0;
+
+            // Total apartments
+            if (stats[0] != null) {
+                if (stats[0] instanceof Number) {
+                    totalApartments = ((Number) stats[0]).longValue();
+                } else {
+                    log.warn("Expected Number for totalApartments, got: {}", stats[0].getClass().getName());
+                }
+            }
+
+            // New today
+            if (stats[1] != null) {
+                if (stats[1] instanceof Number) {
+                    newToday = ((Number) stats[1]).longValue();
+                } else {
+                    log.warn("Expected Number for newToday, got: {}", stats[1].getClass().getName());
+                }
+            }
+
+            // Average price
+            if (stats[2] != null) {
+                if (stats[2] instanceof Number) {
+                    averagePrice = ((Number) stats[2]).doubleValue();
+                } else {
+                    log.warn("Expected Number for averagePrice, got: {}", stats[2].getClass().getName());
+                }
+            }
+
+            // Min price
+            if (stats[3] != null) {
+                if (stats[3] instanceof Number) {
+                    minPrice = ((Number) stats[3]).doubleValue();
+                } else {
+                    log.warn("Expected Number for minPrice, got: {}", stats[3].getClass().getName());
+                }
+            }
+
+            // Max price
+            if (stats[4] != null) {
+                if (stats[4] instanceof Number) {
+                    maxPrice = ((Number) stats[4]).doubleValue();
+                } else {
+                    log.warn("Expected Number for maxPrice, got: {}", stats[4].getClass().getName());
+                }
+            }
+
+            return new ApartmentStatistics(totalApartments, newToday, averagePrice, minPrice, maxPrice);
+
+        } catch (Exception e) {
+            log.error("Failed to get apartment statistics: {}", e.getMessage(), e);
+            // Return default statistics in case of error
             return new ApartmentStatistics(0, 0, 0.0, 0.0, 0.0);
         }
-
-        return new ApartmentStatistics(
-                stats[0] != null ? ((Number) stats[0]).longValue() : 0L, // total
-                stats[1] != null ? ((Number) stats[1]).longValue() : 0L, // newToday
-                stats[2] != null ? ((Number) stats[2]).doubleValue() : 0.0, // avgPrice
-                stats[3] != null ? ((Number) stats[3]).doubleValue() : 0.0, // minPrice
-                stats[4] != null ? ((Number) stats[4]).doubleValue() : 0.0 // maxPrice
-        );
     }
 
     /**
