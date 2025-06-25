@@ -29,6 +29,36 @@
         * {
             border-radius: 0 !important;
         }
+
+        /* Password strength bar styles */
+        .password-strength-container {
+            height: 4px;
+            background-color: #e5e7eb;
+            margin-top: 4px;
+            overflow: hidden;
+        }
+
+        .password-strength-bar {
+            height: 100%;
+            transition: width 0.3s ease, background-color 0.3s ease;
+            width: 0%;
+        }
+
+        .strength-weak {
+            background-color: #ef4444;
+        }
+
+        .strength-fair {
+            background-color: #f59e0b;
+        }
+
+        .strength-good {
+            background-color: #10b981;
+        }
+
+        .strength-strong {
+            background-color: #059669;
+        }
     </style>
 </head>
 
@@ -124,7 +154,18 @@
                                 New Password
                             </label>
                             <input type="password" id="newPassword" name="newPassword" required minlength="8"
+                                oninput="validatePassword()"
                                 class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+
+                            <!-- Password strength bar -->
+                            <div class="password-strength-container">
+                                <div id="password-strength-bar" class="password-strength-bar"></div>
+                            </div>
+
+                            <!-- Password feedback -->
+                            <div id="password-feedback" class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                                Must be at least 8 characters long
+                            </div>
                         </div>
 
                         <div>
@@ -133,12 +174,17 @@
                                 Confirm New Password
                             </label>
                             <input type="password" id="confirmPassword" name="confirmPassword" required minlength="8"
+                                oninput="validatePasswordMatch()"
                                 class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+
+                            <!-- Password match feedback -->
+                            <div id="password-match-feedback" class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                            </div>
                         </div>
 
                         <div class="pt-4">
-                            <button type="submit"
-                                class="w-full bg-red-600 hover:bg-red-700 text-white py-2 px-4 font-medium transition-colors">
+                            <button id="submit-btn" type="submit"
+                                class="w-full bg-red-600 hover:bg-red-700 text-white py-2 px-4 font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
                                 Change Password
                             </button>
                         </div>
@@ -208,6 +254,138 @@
 
     <!-- Footer -->
     <footer th:replace="~{fragments/footer :: footer}"></footer>
+
+    <script>
+        // Password strength validation
+        function validatePassword() {
+            const password = document.getElementById('newPassword').value;
+            const strengthBar = document.getElementById('password-strength-bar');
+            const feedback = document.getElementById('password-feedback');
+            const confirmPassword = document.getElementById('confirmPassword').value;
+
+            let strength = 0;
+            let messages = [];
+
+            // Length check
+            if (password.length >= 8) {
+                strength += 1;
+            } else {
+                messages.push('At least 8 characters');
+            }
+
+            // Uppercase check
+            if (/[A-Z]/.test(password)) {
+                strength += 1;
+            } else {
+                messages.push('One uppercase letter');
+            }
+
+            // Lowercase check
+            if (/[a-z]/.test(password)) {
+                strength += 1;
+            } else {
+                messages.push('One lowercase letter');
+            }
+
+            // Number check
+            if (/\d/.test(password)) {
+                strength += 1;
+            } else {
+                messages.push('One number');
+            }
+
+            // Special character check
+            if (/[!@#$%^&*(),.?":{}|<>]/.test(password)) {
+                strength += 1;
+            } else {
+                messages.push('One special character');
+            }
+
+            // Update strength bar
+            const strengthPercentage = (strength / 5) * 100;
+            strengthBar.style.width = strengthPercentage + '%';
+
+            // Update strength bar color
+            strengthBar.className = 'password-strength-bar ';
+            if (strength <= 2) {
+                strengthBar.classList.add('strength-weak');
+                feedback.className = 'mt-1 text-xs text-red-600 dark:text-red-400';
+            } else if (strength === 3) {
+                strengthBar.classList.add('strength-fair');
+                feedback.className = 'mt-1 text-xs text-yellow-600 dark:text-yellow-400';
+            } else if (strength === 4) {
+                strengthBar.classList.add('strength-good');
+                feedback.className = 'mt-1 text-xs text-green-600 dark:text-green-400';
+            } else {
+                strengthBar.classList.add('strength-strong');
+                feedback.className = 'mt-1 text-xs text-green-700 dark:text-green-300';
+            }
+
+            // Update feedback text
+            if (password.length === 0) {
+                feedback.textContent = 'Must be at least 8 characters long';
+                feedback.className = 'mt-1 text-xs text-gray-500 dark:text-gray-400';
+            } else if (messages.length > 0) {
+                feedback.textContent = 'Missing: ' + messages.join(', ');
+            } else {
+                feedback.textContent = 'Strong password!';
+            }
+
+            // Validate password match if confirm password is filled
+            if (confirmPassword) {
+                validatePasswordMatch();
+            }
+
+            // Enable/disable submit button
+            updateSubmitButton();
+        }
+
+        // Password match validation
+        function validatePasswordMatch() {
+            const password = document.getElementById('newPassword').value;
+            const confirmPassword = document.getElementById('confirmPassword').value;
+            const feedback = document.getElementById('password-match-feedback');
+
+            if (confirmPassword.length === 0) {
+                feedback.textContent = '';
+                feedback.className = 'mt-1 text-xs text-gray-500 dark:text-gray-400';
+            } else if (password === confirmPassword) {
+                feedback.textContent = 'Passwords match!';
+                feedback.className = 'mt-1 text-xs text-green-600 dark:text-green-400';
+            } else {
+                feedback.textContent = 'Passwords do not match';
+                feedback.className = 'mt-1 text-xs text-red-600 dark:text-red-400';
+            }
+
+            updateSubmitButton();
+        }
+
+        // Update submit button state
+        function updateSubmitButton() {
+            const password = document.getElementById('newPassword').value;
+            const confirmPassword = document.getElementById('confirmPassword').value;
+            const submitBtn = document.getElementById('submit-btn');
+
+            const isPasswordValid = password.length >= 8 &&
+                /[A-Z]/.test(password) &&
+                /[a-z]/.test(password) &&
+                /\d/.test(password);
+            const isPasswordMatch = password === confirmPassword && confirmPassword.length > 0;
+
+            if (isPasswordValid && isPasswordMatch) {
+                submitBtn.disabled = false;
+                submitBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+            } else {
+                submitBtn.disabled = true;
+                submitBtn.classList.add('opacity-50', 'cursor-not-allowed');
+            }
+        }
+
+        // Initialize on page load
+        document.addEventListener('DOMContentLoaded', function () {
+            updateSubmitButton();
+        });
+    </script>
 </body>
 
 </html>

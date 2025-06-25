@@ -27,7 +27,7 @@ public class DashboardController {
 
     @GetMapping
     public String dashboard(@AuthenticationPrincipal User user, Model model) {
-        model.addAttribute("pageTitle", "Dashboard - Reality Scraper");
+        model.addAttribute("pageTitle", "Dashboard - Najdi Byt");
 
         // Fetch user with eagerly loaded preferences to avoid
         // LazyInitializationException
@@ -46,7 +46,7 @@ public class DashboardController {
 
     @GetMapping("/profile")
     public String profile(@AuthenticationPrincipal User user, Model model) {
-        model.addAttribute("pageTitle", "Profile - Reality Scraper");
+        model.addAttribute("pageTitle", "Profile - Najdi Byt");
         // Use the authenticated user directly to get the most current verification
         // status
         // The @AuthenticationPrincipal user should have the most recent state
@@ -56,7 +56,7 @@ public class DashboardController {
 
     @GetMapping("/preferences")
     public String preferences(@AuthenticationPrincipal User user, Model model) {
-        model.addAttribute("pageTitle", "Preferences - Reality Scraper");
+        model.addAttribute("pageTitle", "Preferences - Najdi Byt");
 
         // Fetch user with eagerly loaded preferences and additional emails to avoid
         // LazyInitializationException
@@ -129,7 +129,7 @@ public class DashboardController {
             model.addAttribute("error", "Failed to update preferences: " + e.getMessage());
         }
 
-        model.addAttribute("pageTitle", "Preferences - Reality Scraper");
+        model.addAttribute("pageTitle", "Preferences - Najdi Byt");
 
         // Fetch updated user with eagerly loaded preferences and additional emails
         User userWithPreferences = userService.findByIdWithPreferencesAndEmails(user.getId())
@@ -160,7 +160,7 @@ public class DashboardController {
             model.addAttribute("error", "Failed to update profile: " + e.getMessage());
         }
 
-        model.addAttribute("pageTitle", "Profile - Reality Scraper");
+        model.addAttribute("pageTitle", "Profile - Najdi Byt");
         model.addAttribute("user", user);
 
         return "dashboard/profile";
@@ -175,14 +175,14 @@ public class DashboardController {
 
         if (!newPassword.equals(confirmPassword)) {
             model.addAttribute("passwordError", "New passwords do not match.");
-            model.addAttribute("pageTitle", "Profile - Reality Scraper");
+            model.addAttribute("pageTitle", "Profile - Najdi Byt");
             model.addAttribute("user", user);
             return "dashboard/profile";
         }
 
         if (newPassword.length() < 8) {
             model.addAttribute("passwordError", "Password must be at least 8 characters long.");
-            model.addAttribute("pageTitle", "Profile - Reality Scraper");
+            model.addAttribute("pageTitle", "Profile - Najdi Byt");
             model.addAttribute("user", user);
             return "dashboard/profile";
         }
@@ -194,7 +194,7 @@ public class DashboardController {
             model.addAttribute("passwordError", "Failed to change password: " + e.getMessage());
         }
 
-        model.addAttribute("pageTitle", "Profile - Reality Scraper");
+        model.addAttribute("pageTitle", "Profile - Najdi Byt");
         model.addAttribute("user", user);
 
         return "dashboard/profile";

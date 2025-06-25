@@ -14,6 +14,7 @@ import org.springframework.security.config.annotation.method.configuration.Enabl
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.AuthenticationFailureHandler;
@@ -40,11 +41,33 @@ public class SecurityConfig {
 
         @Bean
         public AuthenticationSuccessHandler authenticationSuccessHandler() {
-                SimpleUrlAuthenticationSuccessHandler handler = new SimpleUrlAuthenticationSuccessHandler();
-                handler.setDefaultTargetUrl("/dashboard");
-                handler.setAlwaysUseDefaultTargetUrl(false);
-                handler.setTargetUrlParameter("redirectTo");
-                return handler;
+                return new SimpleUrlAuthenticationSuccessHandler() {
+                        @Override
+                        public void onAuthenticationSuccess(HttpServletRequest request, HttpServletResponse response,
+                                        Authentication authentication) throws IOException, ServletException {
+
+                                // Check if this is an HTMX request
+                                boolean isHtmxRequest = request.getHeader("HX-Request") != null;
+
+                                if (isHtmxRequest) {
+                                        // For HTMX requests, send a redirect header instead of a full redirect
+                                        response.setHeader("HX-Redirect", "/dashboard");
+                                        response.setStatus(200);
+                                        response.getWriter().write(
+                                                        "<div class=\"p-3 bg-green-100 border border-green-200 text-green-700 text-sm mb-4\">"
+                                                                        +
+                                                                        "Login successful! Redirecting to dashboard..."
+                                                                        +
+                                                                        "</div>");
+                                } else {
+                                        // Standard redirect for non-HTMX requests
+                                        setDefaultTargetUrl("/dashboard");
+                                        setAlwaysUseDefaultTargetUrl(false);
+                                        setTargetUrlParameter("redirectTo");
+                                        super.onAuthenticationSuccess(request, response, authentication);
+                                }
+                        }
+                };
         }
 
         @Bean
@@ -125,7 +148,25 @@ public class SecurityConfig {
                                                 .permitAll())
                                 .logout(logout -> logout
                                                 .logoutUrl("/auth/logout")
-                                                .logoutSuccessUrl("/auth/login?logout=true")
+                                                .logoutSuccessHandler((request, response, authentication) -> {
+                                                        try {
+                                                                boolean isHtmxRequest = request
+                                                                                .getHeader("HX-Request") != null;
+
+                                                                if (isHtmxRequest) {
+                                                                        // For HTMX requests, send redirect header
+                                                                        response.setHeader("HX-Redirect",
+                                                                                        "/auth/login?logout=true");
+                                                                        response.setStatus(200);
+                                                                } else {
+                                                                        // Standard redirect for non-HTMX requests
+                                                                        response.sendRedirect(
+                                                                                        "/auth/login?logout=true");
+                                                                }
+                                                        } catch (IOException e) {
+                                                                throw new RuntimeException("Logout redirect failed", e);
+                                                        }
+                                                })
                                                 .invalidateHttpSession(true)
                                                 .deleteCookies("JSESSIONID")
                                                 .permitAll())

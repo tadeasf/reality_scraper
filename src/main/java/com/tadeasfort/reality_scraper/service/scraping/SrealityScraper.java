@@ -141,6 +141,9 @@ public class SrealityScraper {
                     if (apartment != null) {
                         apartments.add(apartment);
                     }
+
+                    // Add small delay between requests to be respectful
+                    Thread.sleep(1000);
                 } catch (Exception e) {
                     log.warn("Error parsing listing element: {}", e.getMessage());
                 }
@@ -222,11 +225,11 @@ public class SrealityScraper {
             String address = extractAddress(textContent);
             if (!address.isEmpty()) {
                 apartment.setAddress(address);
-
-                // Extract district from address
-                User.PragueDistrict district = parseDistrict(address);
-                apartment.setDistrict(district);
             }
+
+            // Extract district by fetching apartment detail page
+            User.PragueDistrict district = extractDistrictFromDetailPage(fullUrl);
+            apartment.setDistrict(district);
 
             // Set timestamps
             apartment.setFirstSeen(LocalDateTime.now());
@@ -239,6 +242,91 @@ public class SrealityScraper {
 
         } catch (Exception e) {
             log.warn("Error parsing listing element: {}", e.getMessage());
+            return null;
+        }
+    }
+
+    /**
+     * Extract district information from apartment detail page breadcrumb
+     */
+    private User.PragueDistrict extractDistrictFromDetailPage(String apartmentUrl) {
+        try {
+            Document detailDoc = Jsoup.connect(apartmentUrl)
+                    .userAgent("Mozilla/5.0 (X11; Linux x86_64; rv:139.0) Gecko/20100101 Firefox/139.0")
+                    .header("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8")
+                    .header("Accept-Language", "en-US,en;q=0.5")
+                    .timeout(15000)
+                    .get();
+
+            // Look for JSON-LD breadcrumb data
+            Elements scripts = detailDoc.select("script[type=application/ld+json]");
+            for (Element script : scripts) {
+                String jsonContent = script.html();
+                if (jsonContent.contains("BreadcrumbList")) {
+                    // Parse breadcrumb to find district
+                    // Looking for pattern like "Praha 7" in position 5
+                    Pattern districtPattern = Pattern.compile("\"name\"\\s*:\\s*\"Praha\\s+(\\d+)\"");
+                    Matcher matcher = districtPattern.matcher(jsonContent);
+                    if (matcher.find()) {
+                        String districtNumber = matcher.group(1);
+                        return parseDistrictNumber(districtNumber);
+                    }
+                }
+            }
+
+            // Fallback: try to extract from page title or meta description
+            String title = detailDoc.title();
+            if (title != null) {
+                Pattern titleDistrictPattern = Pattern.compile("Praha\\s+(\\d+)", Pattern.CASE_INSENSITIVE);
+                Matcher titleMatcher = titleDistrictPattern.matcher(title);
+                if (titleMatcher.find()) {
+                    String districtNumber = titleMatcher.group(1);
+                    return parseDistrictNumber(districtNumber);
+                }
+            }
+
+            log.debug("Could not extract district from detail page: {}", apartmentUrl);
+            return null;
+
+        } catch (Exception e) {
+            log.warn("Error extracting district from detail page {}: {}", apartmentUrl, e.getMessage());
+            return null;
+        }
+    }
+
+    /**
+     * Parse district number to PragueDistrict enum
+     */
+    private User.PragueDistrict parseDistrictNumber(String districtNumber) {
+        try {
+            int number = Integer.parseInt(districtNumber);
+            return switch (number) {
+                case 1 -> User.PragueDistrict.PRAGUE_1;
+                case 2 -> User.PragueDistrict.PRAGUE_2;
+                case 3 -> User.PragueDistrict.PRAGUE_3;
+                case 4 -> User.PragueDistrict.PRAGUE_4;
+                case 5 -> User.PragueDistrict.PRAGUE_5;
+                case 6 -> User.PragueDistrict.PRAGUE_6;
+                case 7 -> User.PragueDistrict.PRAGUE_7;
+                case 8 -> User.PragueDistrict.PRAGUE_8;
+                case 9 -> User.PragueDistrict.PRAGUE_9;
+                case 10 -> User.PragueDistrict.PRAGUE_10;
+                case 11 -> User.PragueDistrict.PRAGUE_11;
+                case 12 -> User.PragueDistrict.PRAGUE_12;
+                case 13 -> User.PragueDistrict.PRAGUE_13;
+                case 14 -> User.PragueDistrict.PRAGUE_14;
+                case 15 -> User.PragueDistrict.PRAGUE_15;
+                case 16 -> User.PragueDistrict.PRAGUE_16;
+                case 17 -> User.PragueDistrict.PRAGUE_17;
+                case 18 -> User.PragueDistrict.PRAGUE_18;
+                case 19 -> User.PragueDistrict.PRAGUE_19;
+                case 20 -> User.PragueDistrict.PRAGUE_20;
+                case 21 -> User.PragueDistrict.PRAGUE_21;
+                case 22 -> User.PragueDistrict.PRAGUE_22;
+                default -> null;
+            };
+        } catch (NumberFormatException e) {
+            log.warn("Could not parse district number: {}", districtNumber);
             return null;
         }
     }
@@ -267,25 +355,6 @@ public class SrealityScraper {
             case "6+", "6-a-vice" -> User.FlatType.SIX_PLUS;
             default -> null;
         };
-    }
-
-    /**
-     * Parse Prague district from address
-     */
-    private User.PragueDistrict parseDistrict(String address) {
-        if (address == null)
-            return null;
-
-        String normalized = address.toLowerCase();
-
-        for (User.PragueDistrict district : User.PragueDistrict.values()) {
-            String districtName = district.name().toLowerCase().replace("_", "-");
-            if (normalized.contains(districtName)) {
-                return district;
-            }
-        }
-
-        return null;
     }
 
     private String extractAddress(String textContent) {

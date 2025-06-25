@@ -164,15 +164,30 @@ public class ApartmentService {
      * Get apartment statistics
      */
     public ApartmentStatistics getApartmentStatistics() {
-        Object[] stats = apartmentRepository.getApartmentStatistics(LocalDateTime.now().minusDays(1));
+        try {
+            LocalDateTime since = LocalDateTime.now().minusDays(1);
 
-        return new ApartmentStatistics(
-                ((Number) stats[0]).longValue(), // total
-                ((Number) stats[1]).longValue(), // newToday
-                stats[2] != null ? ((Number) stats[2]).doubleValue() : 0.0, // avgPrice
-                stats[3] != null ? ((Number) stats[3]).doubleValue() : 0.0, // minPrice
-                stats[4] != null ? ((Number) stats[4]).doubleValue() : 0.0 // maxPrice
-        );
+            // Get individual statistics safely
+            Long totalApartments = apartmentRepository.getTotalApartmentCount();
+            Long newToday = apartmentRepository.getNewApartmentCount(since);
+            Double averagePrice = apartmentRepository.getAveragePrice();
+            Double minPrice = apartmentRepository.getMinPrice();
+            Double maxPrice = apartmentRepository.getMaxPrice();
+
+            // Handle null values safely
+            long total = totalApartments != null ? totalApartments : 0L;
+            long newTodayCount = newToday != null ? newToday : 0L;
+            double avgPrice = averagePrice != null ? averagePrice : 0.0;
+            double minPriceValue = minPrice != null ? minPrice : 0.0;
+            double maxPriceValue = maxPrice != null ? maxPrice : 0.0;
+
+            return new ApartmentStatistics(total, newTodayCount, avgPrice, minPriceValue, maxPriceValue);
+
+        } catch (Exception e) {
+            log.error("Failed to get apartment statistics: {}", e.getMessage(), e);
+            // Return default statistics in case of error
+            return new ApartmentStatistics(0, 0, 0.0, 0.0, 0.0);
+        }
     }
 
     /**

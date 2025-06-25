@@ -201,4 +201,30 @@ public class EmailService {
             throw new RuntimeException("Failed to send new apartments email: " + e.getMessage(), e);
         }
     }
+
+    public void sendSupportRequestEmail(String name, String email, String category, String subject, String message) {
+        try {
+            log.info("Attempting to send support request email from: {} to support", email);
+
+            Context context = new Context();
+            context.setVariable("name", name);
+            context.setVariable("email", email);
+            context.setVariable("category", category);
+            context.setVariable("subject", subject);
+            context.setVariable("message", message);
+            context.setVariable("baseUrl", baseUrl);
+
+            String htmlContent = templateEngine.process("emails/support-request", context);
+
+            String emailSubject = String.format("[Support] %s - %s", category, subject);
+
+            // Send to support email
+            sendHtmlEmail("support@tadeasfort.com", emailSubject, htmlContent);
+
+            log.info("Support request email sent successfully to support@tadeasfort.com from: {}", email);
+        } catch (Exception e) {
+            log.error("Failed to send support request email from: {}. Error: {}", email, e.getMessage(), e);
+            throw new RuntimeException("Failed to send support request email: " + e.getMessage(), e);
+        }
+    }
 }

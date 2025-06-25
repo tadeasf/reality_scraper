@@ -65,7 +65,7 @@
             <div class="text-center">
                 <div
                     class="mx-auto w-16 h-16 bg-blue-600 flex items-center justify-center text-white font-bold text-xl mb-4">
-                    RS
+                    NB
                 </div>
                 <h2 class="text-3xl font-bold text-gray-900">
                     Create your account
@@ -84,9 +84,9 @@
             <div id="messages-container"></div>
 
             <!-- Registration form -->
-            <div id="registration-form">
+            <div id="registration-form" th:fragment="registration-form">
                 <form th:action="@{/auth/register}" method="post" class="mt-8 space-y-6" th:object="${registrationDto}"
-                    hx-post="/auth/register" hx-target="#messages-container" hx-swap="innerHTML"
+                    hx-post="/auth/register" hx-target="#registration-form" hx-swap="outerHTML"
                     hx-indicator="#submit-spinner">
 
                     <div class="space-y-4">

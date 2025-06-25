@@ -1,15 +1,19 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+    th:fragment="layout(title, content)">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title th:text="${pageTitle} ?: 'Reality Scraper'"></title>
+    <meta name="csrf-token" th:content="${_csrf?.token}" />
+    <meta name="csrf-header" th:content="${_csrf?.headerName}" />
+    <title th:replace="${title}">Reality Scraper</title>
 
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
+            darkMode: 'class',
             theme: {
                 extend: {
                     borderRadius: {
@@ -44,6 +48,10 @@
         .htmx-request {
             opacity: 0.6;
         }
+
+        .htmx-indicator {
+            display: none;
+        }
     </style>
 </head>
 
@@ -52,13 +60,13 @@
     <nav th:replace="~{fragments/header :: header}"></nav>
 
     <!-- Main content -->
-    <main class="flex-1">
+    <main class="flex-1" th:replace="${content}">
         <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
             <!-- Flash messages -->
             <div th:replace="~{fragments/messages :: messages}"></div>
 
-            <!-- Page content -->
-            <div layout:fragment="content"></div>
+            <!-- Page content placeholder -->
+            <div>Content goes here</div>
         </div>
     </main>
 
@@ -79,6 +87,21 @@
 
         document.body.addEventListener('htmx:afterRequest', function () {
             document.getElementById('loading-indicator').style.display = 'none';
+        });
+
+        // Configure HTMX to send proper headers for CSRF protection
+        document.body.addEventListener('htmx:configRequest', function (evt) {
+            // Add accept header for proper content negotiation
+            evt.detail.headers['accept'] = 'text/html-partial';
+
+            // Add CSRF token for non-GET requests
+            if (evt.detail.verb !== 'get') {
+                const csrfHeader = document.querySelector('meta[name=csrf-header]')?.getAttribute('content');
+                const csrfToken = document.querySelector('meta[name=csrf-token]')?.getAttribute('content');
+                if (csrfHeader && csrfToken) {
+                    evt.detail.headers[csrfHeader] = csrfToken;
+                }
+            }
         });
 
         // Auto-hide flash messages

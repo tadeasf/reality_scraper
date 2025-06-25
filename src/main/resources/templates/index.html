@@ -218,27 +218,6 @@
                         Start Monitoring Today
                     </a>
                 </div>
-
-                <!-- CTA for logged-in users -->
-                <div sec:authorize="isAuthenticated()">
-                    <h2 class="text-3xl font-bold text-gray-900 dark:text-white mb-4">
-                        Ready to Start Monitoring?
-                    </h2>
-                    <p class="text-lg text-gray-600 dark:text-gray-300 mb-8">
-                        Set up your preferences and we'll start monitoring Prague's real estate market for you.
-                    </p>
-
-                    <div class="flex flex-col sm:flex-row gap-4 justify-center items-center">
-                        <a th:href="@{/dashboard/preferences}"
-                            class="bg-blue-600 hover:bg-blue-700 text-white px-8 py-3 text-lg font-medium transition-colors inline-block">
-                            Configure Preferences
-                        </a>
-                        <a th:href="@{/dashboard}"
-                            class="border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 px-8 py-3 text-lg font-medium transition-colors inline-block">
-                            View Dashboard
-                        </a>
-                    </div>
-                </div>
             </div>
         </section>
     </main>

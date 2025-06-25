@@ -20,7 +20,7 @@ public class MainController {
 
     @GetMapping("/")
     public String home(Model model) {
-        model.addAttribute("pageTitle", "Reality Scraper - Find Your Perfect Flat in Prague");
+        model.addAttribute("pageTitle", "Najdi Byt - Find Your Perfect Flat in Prague");
         return "index";
     }
 
@@ -31,25 +31,25 @@ public class MainController {
 
     @GetMapping("/about")
     public String about(Model model) {
-        model.addAttribute("pageTitle", "About - Reality Scraper");
+        model.addAttribute("pageTitle", "About - Najdi Byt");
         return "about";
     }
 
     @GetMapping("/contact")
     public String contact(Model model) {
-        model.addAttribute("pageTitle", "Contact - Reality Scraper");
+        model.addAttribute("pageTitle", "Contact - Najdi Byt");
         return "contact";
     }
 
     @GetMapping("/privacy")
     public String privacy(Model model) {
-        model.addAttribute("pageTitle", "Privacy Policy - Reality Scraper");
+        model.addAttribute("pageTitle", "Privacy Policy - Najdi Byt");
         return "privacy";
     }
 
     @GetMapping("/help")
     public String help(Model model) {
-        model.addAttribute("pageTitle", "Help Center - Reality Scraper");
+        model.addAttribute("pageTitle", "Help Center - Najdi Byt");
         return "help";
     }
 
@@ -64,27 +64,8 @@ public class MainController {
             Model model) {
 
         try {
-            // Create support ticket email content
-            String ticketContent = String.format(
-                    """
-                            New Support Request
-
-                            Name: %s
-                            Email: %s
-                            Category: %s
-                            Subject: %s
-
-                            Message:
-                            %s
-
-                            ---
-                            This ticket was submitted through the Reality Scraper Help Center.
-                            """,
-                    name, email, category, subject, message);
-
-            // Send support ticket email (for now, we'll just log it)
-            // In production, you'd send this to your support email
-            log.info("Support ticket submitted: {}", ticketContent);
+            // Send support request email using EmailService
+            emailService.sendSupportRequestEmail(name, email, category, subject, message);
 
             redirectAttributes.addFlashAttribute("success",
                     "Your support request has been submitted successfully! We'll get back to you within 24 hours.");
@@ -93,7 +74,8 @@ public class MainController {
 
         } catch (Exception e) {
             log.error("Failed to submit support ticket", e);
-            model.addAttribute("error", "Failed to submit your request. Please try again or contact us directly.");
+            model.addAttribute("error",
+                    "Failed to submit your request. Please try again or contact us directly at support@tadeasfort.com.");
             model.addAttribute("pageTitle", "Help Center - Reality Scraper");
             return "help";
         }

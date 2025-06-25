@@ -10,7 +10,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
-import org.springframework.security.core.Authentication;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
@@ -30,41 +30,67 @@ public class ScrapingController {
      * Show scraping dashboard
      */
     @GetMapping
-    public String scrapingDashboard(Model model, Authentication authentication,
+    public String scrapingDashboard(Model model, @AuthenticationPrincipal User user,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
 
-        User user = userService.findByEmail(authentication.getName())
-                .orElseThrow(() -> new RuntimeException("User not found"));
+        try {
+            // Get user with eagerly loaded preferences to avoid LazyInitializationException
+            User userWithPreferences = userService.findByIdWithPreferences(user.getId())
+                    .orElseThrow(() -> new RuntimeException("User not found"));
 
-        // Get user's apartments
-        Pageable pageable = PageRequest.of(page, size);
-        Page<Apartment> apartments = apartmentService.findApartmentsByUserPreferences(user, pageable);
+            // Get user's apartments with error handling
+            Pageable pageable = PageRequest.of(page, size);
+            Page<Apartment> apartments = null;
+            try {
+                apartments = apartmentService.findApartmentsByUserPreferences(userWithPreferences, pageable);
+            } catch (Exception e) {
+                log.error("Failed to load apartments for user {}: {}", user.getId(), e.getMessage());
+                // Create empty page as fallback
+                apartments = Page.empty(pageable);
+            }
 
-        // Get job info
-        ScrapingJobService.ScrapingJobInfo jobInfo = scrapingJobService.getUserJobInfo(user.getId());
+            // Get job info with error handling
+            ScrapingJobService.ScrapingJobInfo jobInfo = null;
+            try {
+                jobInfo = scrapingJobService.getUserJobInfo(user.getId());
+            } catch (Exception e) {
+                log.error("Failed to load job info for user {}: {}", user.getId(), e.getMessage());
+            }
 
-        // Get statistics
-        ApartmentService.ApartmentStatistics stats = apartmentService.getApartmentStatistics();
+            // Get statistics with error handling
+            ApartmentService.ApartmentStatistics stats = null;
+            boolean hasActiveJob = false;
+            try {
+                stats = apartmentService.getApartmentStatistics();
+                hasActiveJob = scrapingJobService.hasActiveJob(user.getId());
+            } catch (Exception e) {
+                log.error("Failed to load statistics or job status for user {}: {}", user.getId(), e.getMessage());
+                // Create default statistics as fallback
+                stats = new ApartmentService.ApartmentStatistics(0, 0, 0.0, 0.0, 0.0);
+            }
 
-        model.addAttribute("apartments", apartments);
-        model.addAttribute("jobInfo", jobInfo);
-        model.addAttribute("stats", stats);
-        model.addAttribute("hasActiveJob", scrapingJobService.hasActiveJob(user.getId()));
+            model.addAttribute("apartments", apartments);
+            model.addAttribute("jobInfo", jobInfo);
+            model.addAttribute("stats", stats);
+            model.addAttribute("hasActiveJob", hasActiveJob);
 
-        return "dashboard/scraping/index";
+            return "dashboard/scraping/index";
+
+        } catch (Exception e) {
+            log.error("Unexpected error in scraping dashboard for user {}: {}", user.getId(), e.getMessage(), e);
+            model.addAttribute("errorMessage", "Unable to load scraping dashboard. Please try again later.");
+            return "dashboard/scraping/index";
+        }
     }
 
     /**
      * Start scraping job for user
      */
     @PostMapping("/start")
-    public String startScrapingJob(Authentication authentication,
+    public String startScrapingJob(@AuthenticationPrincipal User user,
             @RequestParam(defaultValue = "6") int intervalHours,
             RedirectAttributes redirectAttributes) {
-
-        User user = userService.findByEmail(authentication.getName())
-                .orElseThrow(() -> new RuntimeException("User not found"));
 
         try {
             // Check if user email is verified
@@ -103,10 +129,7 @@ public class ScrapingController {
      * Stop scraping job for user
      */
     @PostMapping("/stop")
-    public String stopScrapingJob(Authentication authentication, RedirectAttributes redirectAttributes) {
-
-        User user = userService.findByEmail(authentication.getName())
-                .orElseThrow(() -> new RuntimeException("User not found"));
+    public String stopScrapingJob(@AuthenticationPrincipal User user, RedirectAttributes redirectAttributes) {
 
         try {
             scrapingJobService.removeUserScrapingJob(user.getId());
@@ -125,10 +148,7 @@ public class ScrapingController {
      * Pause scraping job for user
      */
     @PostMapping("/pause")
-    public String pauseScrapingJob(Authentication authentication, RedirectAttributes redirectAttributes) {
-
-        User user = userService.findByEmail(authentication.getName())
-                .orElseThrow(() -> new RuntimeException("User not found"));
+    public String pauseScrapingJob(@AuthenticationPrincipal User user, RedirectAttributes redirectAttributes) {
 
         try {
             scrapingJobService.pauseUserScrapingJob(user.getId());
@@ -147,10 +167,7 @@ public class ScrapingController {
      * Resume scraping job for user
      */
     @PostMapping("/resume")
-    public String resumeScrapingJob(Authentication authentication, RedirectAttributes redirectAttributes) {
-
-        User user = userService.findByEmail(authentication.getName())
-                .orElseThrow(() -> new RuntimeException("User not found"));
+    public String resumeScrapingJob(@AuthenticationPrincipal User user, RedirectAttributes redirectAttributes) {
 
         try {
             scrapingJobService.resumeUserScrapingJob(user.getId());
@@ -169,10 +186,7 @@ public class ScrapingController {
      * Trigger immediate scraping
      */
     @PostMapping("/run-now")
-    public String runScrapingNow(Authentication authentication, RedirectAttributes redirectAttributes) {
-
-        User user = userService.findByEmail(authentication.getName())
-                .orElseThrow(() -> new RuntimeException("User not found"));
+    public String runScrapingNow(@AuthenticationPrincipal User user, RedirectAttributes redirectAttributes) {
 
         try {
             scrapingJobService.triggerImmediateScraping(user.getId());
@@ -192,7 +206,7 @@ public class ScrapingController {
      * View apartment details
      */
     @GetMapping("/apartment/{id}")
-    public String viewApartment(@PathVariable Long id, Model model, Authentication authentication) {
+    public String viewApartment(@PathVariable Long id, Model model, @AuthenticationPrincipal User user) {
 
         Apartment apartment = apartmentService.findById(id)
                 .orElseThrow(() -> new RuntimeException("Apartment not found"));
@@ -215,12 +229,9 @@ public class ScrapingController {
      * Update scraping interval
      */
     @PostMapping("/update-interval")
-    public String updateScrapingInterval(Authentication authentication,
+    public String updateScrapingInterval(@AuthenticationPrincipal User user,
             @RequestParam int intervalHours,
             RedirectAttributes redirectAttributes) {
-
-        User user = userService.findByEmail(authentication.getName())
-                .orElseThrow(() -> new RuntimeException("User not found"));
 
         try {
             scrapingJobService.updateUserScrapingJobInterval(user.getId(), intervalHours);

@@ -19,13 +19,13 @@ public class DevController {
 
     @GetMapping("/docs")
     public String apiDocs(Model model) {
-        model.addAttribute("pageTitle", "API Documentation - Reality Scraper");
+        model.addAttribute("pageTitle", "API Documentation - Najdi Byt");
         return "dev/api-docs";
     }
 
     @GetMapping("/email-test")
     public String emailTest(Model model) {
-        model.addAttribute("pageTitle", "Email Testing - Reality Scraper");
+        model.addAttribute("pageTitle", "Email Testing - Najdi Byt");
         return "dev/email-test";
     }
 }

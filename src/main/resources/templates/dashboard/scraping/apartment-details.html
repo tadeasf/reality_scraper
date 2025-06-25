@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{base :: layout(~{::title}, ~{::main})}">
+
+<head>
+    <title>Apartment Details - Reality Scraper</title>
+</head>
+
+<main>
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div class="mb-6">
+            <a th:href="@{/dashboard/scraping}" class="text-blue-600 hover:text-blue-800 mb-4 inline-block">
+                ← Back to Scraping Dashboard
+            </a>
+            <h1 class="text-3xl font-bold text-gray-900 dark:text-white"
+                th:text="${apartment.title ?: 'Apartment Details'}">Apartment Details</h1>
+        </div>
+
+        <div class="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- Main Details -->
+                <div>
+                    <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-4">Details</h2>
+
+                    <div class="space-y-3">
+                        <div th:if="${apartment.pricePerMonth}">
+                            <span class="text-sm text-gray-600 dark:text-gray-400">Price per month:</span>
+                            <span class="text-lg font-bold text-green-600 dark:text-green-400 ml-2"
+                                th:text="${apartment.pricePerMonth} + ' CZK'">Price</span>
+                        </div>
+
+                        <div th:if="${apartment.areaSqm}">
+                            <span class="text-sm text-gray-600 dark:text-gray-400">Area:</span>
+                            <span class="ml-2" th:text="${apartment.areaSqm} + ' m²'">Area</span>
+                        </div>
+
+                        <div th:if="${apartment.flatType}">
+                            <span class="text-sm text-gray-600 dark:text-gray-400">Flat type:</span>
+                            <span class="ml-2" th:text="${apartment.flatType.display ?: apartment.flatType}">Type</span>
+                        </div>
+
+                        <div th:if="${apartment.district}">
+                            <span class="text-sm text-gray-600 dark:text-gray-400">District:</span>
+                            <span class="ml-2"
+                                th:text="${apartment.district.display ?: apartment.district}">District</span>
+                        </div>
+
+                        <div th:if="${apartment.address}">
+                            <span class="text-sm text-gray-600 dark:text-gray-400">Address:</span>
+                            <span class="ml-2" th:text="${apartment.address}">Address</span>
+                        </div>
+
+                        <div>
+                            <span class="text-sm text-gray-600 dark:text-gray-400">Source:</span>
+                            <span
+                                class="ml-2 bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 px-2 py-1 rounded text-sm"
+                                th:text="${apartment.source}">Source</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Additional Info -->
+                <div>
+                    <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-4">Additional Information</h2>
+
+                    <div class="space-y-3">
+                        <div>
+                            <span class="text-sm text-gray-600 dark:text-gray-400">First seen:</span>
+                            <span class="ml-2"
+                                th:text="${#temporals.format(apartment.firstSeen, 'dd.MM.yyyy HH:mm')}">Date</span>
+                        </div>
+
+                        <div>
+                            <span class="text-sm text-gray-600 dark:text-gray-400">Last updated:</span>
+                            <span class="ml-2"
+                                th:text="${#temporals.format(apartment.lastSeen, 'dd.MM.yyyy HH:mm')}">Date</span>
+                        </div>
+
+                        <div th:if="${apartment.isActive}">
+                            <span class="text-sm text-gray-600 dark:text-gray-400">Status:</span>
+                            <span
+                                class="ml-2 bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200 px-2 py-1 rounded text-sm">Active</span>
+                        </div>
+
+                        <div th:unless="${apartment.isActive}">
+                            <span class="text-sm text-gray-600 dark:text-gray-400">Status:</span>
+                            <span
+                                class="ml-2 bg-red-100 dark:bg-red-900 text-red-800 dark:text-red-200 px-2 py-1 rounded text-sm">Inactive</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Description -->
+            <div th:if="${apartment.description != null and #strings.length(apartment.description) > 0}" class="mt-6">
+                <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-4">Description</h2>
+                <p class="text-gray-700 dark:text-gray-300 leading-relaxed" th:text="${apartment.description}">
+                    Description</p>
+            </div>
+
+            <!-- Images -->
+            <div th:if="${apartment.imageUrls != null and !apartment.imageUrls.isEmpty()}" class="mt-6">
+                <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-4">Images</h2>
+                <div class="grid grid-cols-2 md:grid-cols-3 gap-4">
+                    <div th:each="imageUrl : ${apartment.imageUrls}"
+                        class="aspect-square bg-gray-200 rounded-lg overflow-hidden">
+                        <img th:src="${imageUrl}" alt="Apartment image"
+                            class="w-full h-full object-cover hover:scale-105 transition-transform">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Actions -->
+            <div class="mt-6 pt-6 border-t border-gray-200 dark:border-gray-600 flex gap-4">
+                <a th:href="${apartment.sourceUrl}" target="_blank"
+                    class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-md">
+                    View Original Listing
+                </a>
+                <a th:href="@{/dashboard/scraping}"
+                    class="bg-gray-500 hover:bg-gray-600 text-white px-6 py-2 rounded-md">
+                    Back to Dashboard
+                </a>
+            </div>
+        </div>
+    </div>
+</main>
+
+</html>
