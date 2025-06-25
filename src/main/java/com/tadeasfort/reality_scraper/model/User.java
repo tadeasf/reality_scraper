@@ -16,6 +16,7 @@ import org.springframework.security.core.userdetails.UserDetails;
 
 import java.time.LocalDateTime;
 import java.util.Collection;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
@@ -24,7 +25,7 @@ import java.util.Set;
 @Data
 @NoArgsConstructor
 @EqualsAndHashCode(of = "id")
-@ToString(exclude = { "preferredFlatTypes", "preferredDistricts" })
+@ToString(exclude = { "preferredFlatTypes", "preferredDistricts", "additionalEmails" })
 public class User implements UserDetails {
 
     @Id
@@ -89,6 +90,11 @@ public class User implements UserDetails {
 
     @Column(name = "notifications_enabled", nullable = false)
     private boolean notificationsEnabled = true;
+
+    @ElementCollection
+    @CollectionTable(name = "user_additional_emails", joinColumns = @JoinColumn(name = "user_id"))
+    @Column(name = "email", length = 100)
+    private Set<String> additionalEmails = new HashSet<>();
 
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)

@@ -11,7 +11,9 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Arrays;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 @Controller
 @RequestMapping("/dashboard")
@@ -53,9 +55,9 @@ public class DashboardController {
     public String preferences(@AuthenticationPrincipal User user, Model model) {
         model.addAttribute("pageTitle", "Preferences - Reality Scraper");
 
-        // Fetch user with eagerly loaded preferences to avoid
+        // Fetch user with eagerly loaded preferences and additional emails to avoid
         // LazyInitializationException
-        User userWithPreferences = userService.findByIdWithPreferences(user.getId())
+        User userWithPreferences = userService.findByIdWithPreferencesAndEmails(user.getId())
                 .orElse(user);
 
         model.addAttribute("user", userWithPreferences);
@@ -71,10 +73,21 @@ public class DashboardController {
             @RequestParam(value = "minPrice", required = false) Integer minPrice,
             @RequestParam(value = "maxPrice", required = false) Integer maxPrice,
             @RequestParam(value = "notificationsEnabled", defaultValue = "false") boolean notificationsEnabled,
+            @RequestParam(value = "additionalEmails", required = false) String additionalEmailsText,
             Model model) {
 
         try {
-            userService.updateUserPreferences(user, flatTypes, districts, minPrice, maxPrice, notificationsEnabled);
+            // Convert additional emails text to Set
+            Set<String> additionalEmails = null;
+            if (additionalEmailsText != null && !additionalEmailsText.trim().isEmpty()) {
+                additionalEmails = Arrays.stream(additionalEmailsText.split("\\n"))
+                        .map(String::trim)
+                        .filter(email -> !email.isEmpty())
+                        .collect(Collectors.toSet());
+            }
+
+            userService.updateUserPreferences(user, flatTypes, districts, minPrice, maxPrice, notificationsEnabled,
+                    additionalEmails);
 
             // Auto-start scraping job if user has valid preferences and doesn't already
             // have an active job
@@ -87,7 +100,10 @@ public class DashboardController {
                             scrapingProperties.getDefaultIntervalHours());
                     log.info("Auto-started scraping job for user {} after preferences update", user.getId());
                     model.addAttribute("success",
-                            "Preferences updated successfully! Automatic apartment scraping has been started.");
+                            "Preferences updated successfully! Automatic apartment scraping has been started (runs every "
+                                    +
+                                    scrapingProperties.getDefaultIntervalHours() + " hour" +
+                                    (scrapingProperties.getDefaultIntervalHours() > 1 ? "s" : "") + ").");
                 } catch (Exception e) {
                     log.warn("Failed to auto-start scraping job for user {}: {}", user.getId(), e.getMessage());
                     model.addAttribute("success",
@@ -106,8 +122,8 @@ public class DashboardController {
 
         model.addAttribute("pageTitle", "Preferences - Reality Scraper");
 
-        // Fetch updated user with eagerly loaded preferences
-        User userWithPreferences = userService.findByIdWithPreferences(user.getId())
+        // Fetch updated user with eagerly loaded preferences and additional emails
+        User userWithPreferences = userService.findByIdWithPreferencesAndEmails(user.getId())
                 .orElse(user);
 
         model.addAttribute("user", userWithPreferences);

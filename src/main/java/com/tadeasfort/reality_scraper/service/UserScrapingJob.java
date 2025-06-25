@@ -33,8 +33,8 @@ public class UserScrapingJob implements Job {
         log.info("Starting scraping job for user {}", userId);
 
         try {
-            // Get user with preferences
-            User user = userService.findByIdWithPreferences(userId)
+            // Get user with preferences and additional emails
+            User user = userService.findByIdWithPreferencesAndEmails(userId)
                     .orElseThrow(() -> new JobExecutionException("User not found: " + userId));
 
             if (!user.isEnabled() || !user.isEmailVerified()) {

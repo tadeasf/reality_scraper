@@ -41,7 +41,7 @@ public class ScrapingJobService {
             int jobsCreated = 0;
             for (com.tadeasfort.reality_scraper.model.User user : usersWithPreferences) {
                 if (!hasActiveJob(user.getId())) {
-                    scheduleUserScrapingJob(user.getId(), 6); // Default 6 hours
+                    scheduleUserScrapingJob(user.getId(), 1); // Default 1 hour
                     jobsCreated++;
                     log.info("Auto-created scraping job for user: {} ({})", user.getEmail(), user.getId());
                 } else {

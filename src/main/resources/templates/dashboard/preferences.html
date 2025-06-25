@@ -117,13 +117,30 @@
                     <!-- Notifications -->
                     <div class="mb-6">
                         <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Notification Settings</h3>
-                        <div class="flex items-center">
+                        <div class="flex items-center mb-4">
                             <input type="checkbox" id="notificationsEnabled" name="notificationsEnabled"
                                 th:checked="${user.notificationsEnabled}"
                                 class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 dark:border-gray-600">
                             <label for="notificationsEnabled" class="ml-2 text-sm text-gray-700 dark:text-gray-300">
                                 Send me email notifications when new flats match my criteria
                             </label>
+                        </div>
+
+                        <!-- Additional Email Addresses -->
+                        <div>
+                            <h4 class="text-md font-medium text-gray-900 dark:text-white mb-2">Additional Email
+                                Addresses</h4>
+                            <p class="text-sm text-gray-600 dark:text-gray-400 mb-3">
+                                Add extra email addresses to receive notifications (one per line):
+                            </p>
+                            <textarea id="additionalEmails" name="additionalEmails" rows="4"
+                                placeholder="partner@example.com&#10;family@example.com"
+                                class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                th:text="${user.additionalEmails != null ? #strings.listJoin(user.additionalEmails, '&#10;') : ''}"></textarea>
+                            <p class="text-xs text-gray-500 dark:text-gray-500 mt-1">
+                                Enter one email address per line. Notifications will be sent to your primary email and
+                                all additional addresses.
+                            </p>
                         </div>
                     </div>
                 </div>

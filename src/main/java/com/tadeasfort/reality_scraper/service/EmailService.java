@@ -150,12 +150,52 @@ public class EmailService {
             context.setVariable("preferencesUrl", baseUrl + "/dashboard/preferences");
             context.setVariable("baseUrl", baseUrl);
 
+            // Add user preferences to email context
+            context.setVariable("userPreferences", user);
+            context.setVariable("scrapingDate", java.time.LocalDateTime.now());
+
+            // Format user preferences for display
+            String preferredFlatTypesDisplay = user.getPreferredFlatTypes() != null
+                    && !user.getPreferredFlatTypes().isEmpty()
+                            ? user.getPreferredFlatTypes().stream()
+                                    .map(ft -> ft.getDisplay())
+                                    .collect(java.util.stream.Collectors.joining(", "))
+                            : "All types";
+
+            String preferredDistrictsDisplay = user.getPreferredDistricts() != null
+                    && !user.getPreferredDistricts().isEmpty()
+                            ? user.getPreferredDistricts().stream()
+                                    .map(d -> d.getDisplay())
+                                    .collect(java.util.stream.Collectors.joining(", "))
+                            : "All districts";
+
+            context.setVariable("preferredFlatTypesDisplay", preferredFlatTypesDisplay);
+            context.setVariable("preferredDistrictsDisplay", preferredDistrictsDisplay);
+
             String htmlContent = templateEngine.process("emails/new-apartments", context);
 
             String subject = String.format("New Apartments Found (%d matches) - Reality Scraper", apartments.size());
+
+            // Send to primary email
             sendHtmlEmail(user.getEmail(), subject, htmlContent);
 
-            log.info("New apartments email sent successfully to: {}", user.getEmail());
+            // Send to additional emails if any
+            if (user.getAdditionalEmails() != null && !user.getAdditionalEmails().isEmpty()) {
+                for (String additionalEmail : user.getAdditionalEmails()) {
+                    if (additionalEmail != null && !additionalEmail.trim().isEmpty()) {
+                        try {
+                            sendHtmlEmail(additionalEmail.trim(), subject, htmlContent);
+                            log.info("New apartments email sent to additional address: {}", additionalEmail);
+                        } catch (Exception e) {
+                            log.error("Failed to send to additional email {}: {}", additionalEmail, e.getMessage());
+                            // Continue with other emails even if one fails
+                        }
+                    }
+                }
+            }
+
+            log.info("New apartments email sent successfully to: {} and {} additional addresses",
+                    user.getEmail(), user.getAdditionalEmails() != null ? user.getAdditionalEmails().size() : 0);
         } catch (Exception e) {
             log.error("Failed to send new apartments email to: {}. Error: {}", user.getEmail(), e.getMessage(), e);
             throw new RuntimeException("Failed to send new apartments email: " + e.getMessage(), e);

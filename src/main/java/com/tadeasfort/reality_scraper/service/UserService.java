@@ -162,12 +162,25 @@ public class UserService implements UserDetailsService {
 
     @Transactional
     public void updateUserPreferences(User user, Set<User.FlatType> flatTypes, Set<User.PragueDistrict> districts,
-            Integer minPrice, Integer maxPrice, boolean notificationsEnabled) {
+            Integer minPrice, Integer maxPrice, boolean notificationsEnabled, Set<String> additionalEmails) {
         user.setPreferredFlatTypes(flatTypes);
         user.setPreferredDistricts(districts);
         user.setMinPrice(minPrice);
         user.setMaxPrice(maxPrice);
         user.setNotificationsEnabled(notificationsEnabled);
+
+        // Clean and validate additional emails
+        if (additionalEmails != null) {
+            Set<String> cleanedEmails = additionalEmails.stream()
+                    .filter(email -> email != null && !email.trim().isEmpty())
+                    .map(String::trim)
+                    .map(String::toLowerCase)
+                    .collect(java.util.stream.Collectors.toSet());
+            user.setAdditionalEmails(cleanedEmails);
+        } else {
+            user.setAdditionalEmails(new java.util.HashSet<>());
+        }
+
         userRepository.save(user);
 
         log.info("Preferences updated for user: {}", user.getEmail());
@@ -218,6 +231,10 @@ public class UserService implements UserDetailsService {
 
     public Optional<User> findByIdWithPreferences(Long id) {
         return userRepository.findByIdWithPreferences(id);
+    }
+
+    public Optional<User> findByIdWithPreferencesAndEmails(Long id) {
+        return userRepository.findByIdWithPreferencesAndEmails(id);
     }
 
     public boolean isUserUnverified(String email) {
@@ -273,7 +290,7 @@ public class UserService implements UserDetailsService {
      */
     @Transactional(readOnly = true)
     public List<User> findUsersWithPreferences() {
-        return userRepository.findAllWithPreferences().stream()
+        return userRepository.findAllWithPreferencesAndEmails().stream()
                 .filter(user -> (user.getPreferredFlatTypes() != null && !user.getPreferredFlatTypes().isEmpty()) ||
                         (user.getPreferredDistricts() != null && !user.getPreferredDistricts().isEmpty()))
                 .toList();

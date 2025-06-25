@@ -127,6 +127,24 @@
             <h1>New Apartments Found!</h1>
             <p>Hi <span th:text="${firstName}">User</span>, we found <span th:text="${apartmentCount}">0</span> new
                 apartments matching your preferences.</p>
+            <p style="font-size: 14px; color: #6c757d;">
+                Scraped on <span th:text="${#temporals.format(scrapingDate, 'dd.MM.yyyy HH:mm')}">Date</span>
+            </p>
+        </div>
+
+        <!-- User Preferences Summary -->
+        <div style="background-color: #f8f9fa; padding: 15px; border-radius: 6px; margin-bottom: 25px;">
+            <h3 style="margin-top: 0; color: #333;">Your Search Preferences</h3>
+            <div style="display: flex; flex-wrap: wrap; gap: 10px; font-size: 14px;">
+                <span class="detail-item"><strong>Flat Types:</strong> <span th:text="${preferredFlatTypesDisplay}">All
+                        types</span></span>
+                <span class="detail-item"><strong>Districts:</strong> <span th:text="${preferredDistrictsDisplay}">All
+                        districts</span></span>
+                <span th:if="${userPreferences.minPrice}" class="detail-item"><strong>Min Price:</strong> <span
+                        th:text="${userPreferences.minPrice} + ' CZK'">Min</span></span>
+                <span th:if="${userPreferences.maxPrice}" class="detail-item"><strong>Max Price:</strong> <span
+                        th:text="${userPreferences.maxPrice} + ' CZK'">Max</span></span>
+            </div>
         </div>
 
         <div th:each="apartment : ${apartments}" class="apartment-card">
@@ -138,14 +156,34 @@
                 <span th:if="${apartment.areaSqm}" class="detail-item"
                     th:text="${apartment.areaSqm} + ' m²'">Area</span>
                 <span th:if="${apartment.flatType}" class="detail-item"
-                    th:text="${apartment.flatType.displayName ?: apartment.flatType}">Flat Type</span>
+                    th:text="${apartment.flatType.display ?: apartment.flatType}">Flat Type</span>
                 <span th:if="${apartment.district}" class="detail-item"
-                    th:text="${apartment.district.displayName ?: apartment.district}">District</span>
+                    th:text="${apartment.district.display ?: apartment.district}">District</span>
+                <span class="detail-item" style="background-color: #007bff; color: white;"
+                    th:text="${apartment.source.toString()}">Source</span>
             </div>
 
             <div th:if="${apartment.address}" class="address" th:text="${apartment.address}">Address</div>
 
-            <a th:href="${apartment.url}" class="view-button" target="_blank">View Listing</a>
+            <!-- Additional details if available -->
+            <div th:if="${apartment.description and #strings.length(apartment.description) > 0}"
+                style="margin-top: 10px; font-size: 14px; color: #555;">
+                <strong>Description:</strong> <span
+                    th:text="${#strings.abbreviate(apartment.description, 200)}">Description</span>
+            </div>
+
+            <!-- Timing information -->
+            <div style="margin-top: 10px; font-size: 12px; color: #6c757d;">
+                <strong>First seen:</strong> <span
+                    th:text="${#temporals.format(apartment.firstSeen, 'dd.MM.yyyy HH:mm')}">Date</span>
+                <span th:if="${apartment.lastSeen != apartment.firstSeen}">
+                    | <strong>Last updated:</strong> <span
+                        th:text="${#temporals.format(apartment.lastSeen, 'dd.MM.yyyy HH:mm')}">Date</span>
+                </span>
+            </div>
+
+            <a th:href="${apartment.url}" class="view-button" target="_blank">View on <span
+                    th:text="${apartment.source}">Source</span></a>
         </div>
 
         <div class="cta-buttons">
@@ -155,9 +193,13 @@
 
         <div class="footer">
             <p>This email was sent because you have apartment notifications enabled.</p>
-            <p>You can manage your preferences or disable notifications in your <a
-                    th:href="${dashboardUrl}">dashboard</a>.</p>
-            <p>&copy; 2024 Reality Scraper. All rights reserved.</p>
+            <p th:if="${userPreferences.additionalEmails != null and !userPreferences.additionalEmails.isEmpty()}">
+                This notification was also sent to your additional email addresses:
+                <span th:text="${#strings.listJoin(userPreferences.additionalEmails, ', ')}">Additional emails</span>
+            </p>
+            <p>You can manage your preferences, add/remove email addresses, or disable notifications in your <a
+                    th:href="${preferencesUrl}">preferences</a>.</p>
+            <p>&copy; 2025 Reality Scraper. All rights reserved.</p>
         </div>
     </div>
 </body>
