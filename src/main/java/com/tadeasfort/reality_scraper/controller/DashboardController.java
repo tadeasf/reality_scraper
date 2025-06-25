@@ -47,7 +47,8 @@ public class DashboardController {
     @GetMapping("/profile")
     public String profile(@AuthenticationPrincipal User user, Model model) {
         model.addAttribute("pageTitle", "Profile - Reality Scraper");
-        model.addAttribute("user", user);
+        User userWithPreferences = userService.findByIdWithPreferences(user.getId()).orElse(user);
+        model.addAttribute("user", userWithPreferences);
         return "dashboard/profile";
     }
 

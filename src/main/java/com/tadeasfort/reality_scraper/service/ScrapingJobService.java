@@ -314,6 +314,20 @@ public class ScrapingJobService {
         }
     }
 
+    @EventListener
+    public void handleUserEmailVerified(UserEmailVerifiedEvent event) {
+        Long userId = event.getUserId();
+        userService.findByIdWithPreferences(userId).ifPresent(user -> {
+            boolean hasPreferences = (user.getPreferredFlatTypes() != null && !user.getPreferredFlatTypes().isEmpty())
+                    ||
+                    (user.getPreferredDistricts() != null && !user.getPreferredDistricts().isEmpty());
+            if (hasPreferences && !hasActiveJob(userId)) {
+                scheduleUserScrapingJob(userId, 1); // Default interval: 1 hour
+                log.info("[Event] Scheduled scraping job for user {} after email verification.", user.getEmail());
+            }
+        });
+    }
+
     // Job info DTO
     public static class ScrapingJobInfo {
         private Long userId;

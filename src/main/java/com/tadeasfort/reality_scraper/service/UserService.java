@@ -8,6 +8,7 @@ import com.tadeasfort.reality_scraper.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
@@ -30,6 +31,7 @@ public class UserService implements UserDetailsService {
     private final TokenRepository tokenRepository;
     private final PasswordEncoder passwordEncoder;
     private final EmailService emailService;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Value("${app.token.expiration-hours}")
     private int tokenExpirationHours;
@@ -110,6 +112,9 @@ public class UserService implements UserDetailsService {
 
         // Send welcome email
         emailService.sendWelcomeEmail(user.getEmail(), user.getFirstName());
+
+        // Publish event for email verification
+        eventPublisher.publishEvent(new UserEmailVerifiedEvent(this, user.getId()));
 
         log.info("Email verified for user: {}", user.getEmail());
         return true;
