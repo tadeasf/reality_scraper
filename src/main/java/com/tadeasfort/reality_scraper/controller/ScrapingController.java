@@ -10,7 +10,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
-import org.springframework.security.core.Authentication;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
@@ -30,16 +30,17 @@ public class ScrapingController {
      * Show scraping dashboard
      */
     @GetMapping
-    public String scrapingDashboard(Model model, Authentication authentication,
+    public String scrapingDashboard(Model model, @AuthenticationPrincipal User user,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
 
-        User user = userService.findByEmail(authentication.getName())
+        // Get user with eagerly loaded preferences to avoid LazyInitializationException
+        User userWithPreferences = userService.findByIdWithPreferences(user.getId())
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
         // Get user's apartments
         Pageable pageable = PageRequest.of(page, size);
-        Page<Apartment> apartments = apartmentService.findApartmentsByUserPreferences(user, pageable);
+        Page<Apartment> apartments = apartmentService.findApartmentsByUserPreferences(userWithPreferences, pageable);
 
         // Get job info
         ScrapingJobService.ScrapingJobInfo jobInfo = scrapingJobService.getUserJobInfo(user.getId());
@@ -59,12 +60,9 @@ public class ScrapingController {
      * Start scraping job for user
      */
     @PostMapping("/start")
-    public String startScrapingJob(Authentication authentication,
+    public String startScrapingJob(@AuthenticationPrincipal User user,
             @RequestParam(defaultValue = "6") int intervalHours,
             RedirectAttributes redirectAttributes) {
-
-        User user = userService.findByEmail(authentication.getName())
-                .orElseThrow(() -> new RuntimeException("User not found"));
 
         try {
             // Check if user email is verified
@@ -103,10 +101,7 @@ public class ScrapingController {
      * Stop scraping job for user
      */
     @PostMapping("/stop")
-    public String stopScrapingJob(Authentication authentication, RedirectAttributes redirectAttributes) {
-
-        User user = userService.findByEmail(authentication.getName())
-                .orElseThrow(() -> new RuntimeException("User not found"));
+    public String stopScrapingJob(@AuthenticationPrincipal User user, RedirectAttributes redirectAttributes) {
 
         try {
             scrapingJobService.removeUserScrapingJob(user.getId());
@@ -125,10 +120,7 @@ public class ScrapingController {
      * Pause scraping job for user
      */
     @PostMapping("/pause")
-    public String pauseScrapingJob(Authentication authentication, RedirectAttributes redirectAttributes) {
-
-        User user = userService.findByEmail(authentication.getName())
-                .orElseThrow(() -> new RuntimeException("User not found"));
+    public String pauseScrapingJob(@AuthenticationPrincipal User user, RedirectAttributes redirectAttributes) {
 
         try {
             scrapingJobService.pauseUserScrapingJob(user.getId());
@@ -147,10 +139,7 @@ public class ScrapingController {
      * Resume scraping job for user
      */
     @PostMapping("/resume")
-    public String resumeScrapingJob(Authentication authentication, RedirectAttributes redirectAttributes) {
-
-        User user = userService.findByEmail(authentication.getName())
-                .orElseThrow(() -> new RuntimeException("User not found"));
+    public String resumeScrapingJob(@AuthenticationPrincipal User user, RedirectAttributes redirectAttributes) {
 
         try {
             scrapingJobService.resumeUserScrapingJob(user.getId());
@@ -169,10 +158,7 @@ public class ScrapingController {
      * Trigger immediate scraping
      */
     @PostMapping("/run-now")
-    public String runScrapingNow(Authentication authentication, RedirectAttributes redirectAttributes) {
-
-        User user = userService.findByEmail(authentication.getName())
-                .orElseThrow(() -> new RuntimeException("User not found"));
+    public String runScrapingNow(@AuthenticationPrincipal User user, RedirectAttributes redirectAttributes) {
 
         try {
             scrapingJobService.triggerImmediateScraping(user.getId());
@@ -192,7 +178,7 @@ public class ScrapingController {
      * View apartment details
      */
     @GetMapping("/apartment/{id}")
-    public String viewApartment(@PathVariable Long id, Model model, Authentication authentication) {
+    public String viewApartment(@PathVariable Long id, Model model, @AuthenticationPrincipal User user) {
 
         Apartment apartment = apartmentService.findById(id)
                 .orElseThrow(() -> new RuntimeException("Apartment not found"));
@@ -215,12 +201,9 @@ public class ScrapingController {
      * Update scraping interval
      */
     @PostMapping("/update-interval")
-    public String updateScrapingInterval(Authentication authentication,
+    public String updateScrapingInterval(@AuthenticationPrincipal User user,
             @RequestParam int intervalHours,
             RedirectAttributes redirectAttributes) {
-
-        User user = userService.findByEmail(authentication.getName())
-                .orElseThrow(() -> new RuntimeException("User not found"));
 
         try {
             scrapingJobService.updateUserScrapingJobInterval(user.getId(), intervalHours);

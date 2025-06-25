@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Support Request - Reality Scraper</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            background-color: #dc2626;
+            color: white;
+            padding: 20px;
+            text-align: center;
+            border-radius: 8px 8px 0 0;
+        }
+
+        .content {
+            padding: 20px;
+            background-color: #f9fafb;
+            border: 1px solid #e5e7eb;
+        }
+
+        .field {
+            margin-bottom: 15px;
+            padding: 10px;
+            background-color: white;
+            border-radius: 4px;
+            border-left: 4px solid #2563eb;
+        }
+
+        .field-label {
+            font-weight: bold;
+            color: #374151;
+        }
+
+        .field-value {
+            margin-top: 5px;
+            color: #111827;
+        }
+
+        .message-content {
+            background-color: white;
+            padding: 15px;
+            border-radius: 4px;
+            border: 1px solid #d1d5db;
+            white-space: pre-wrap;
+            font-family: inherit;
+        }
+
+        .footer {
+            padding: 20px;
+            text-align: center;
+            color: #666;
+            font-size: 14px;
+            background-color: #f3f4f6;
+            border-radius: 0 0 8px 8px;
+        }
+
+        .category-badge {
+            display: inline-block;
+            background-color: #2563eb;
+            color: white;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            text-transform: uppercase;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="header">
+        <h1>🎫 New Support Request</h1>
+        <p>Reality Scraper Support System</p>
+    </div>
+
+    <div class="content">
+        <div class="field">
+            <div class="field-label">From:</div>
+            <div class="field-value" th:text="${name} + ' (' + ${email} + ')'">Customer Name (email@example.com)</div>
+        </div>
+
+        <div class="field">
+            <div class="field-label">Category:</div>
+            <div class="field-value">
+                <span class="category-badge" th:text="${category}">Category</span>
+            </div>
+        </div>
+
+        <div class="field">
+            <div class="field-label">Subject:</div>
+            <div class="field-value" th:text="${subject}">Subject line</div>
+        </div>
+
+        <div class="field">
+            <div class="field-label">Message:</div>
+            <div class="message-content" th:text="${message}">Customer message content goes here...</div>
+        </div>
+
+        <div class="field">
+            <div class="field-label">Actions Required:</div>
+            <div class="field-value">
+                <ul>
+                    <li>Reply to customer at: <strong th:text="${email}">customer-email</strong></li>
+                    <li>Review and resolve the issue</li>
+                    <li>Update internal documentation if needed</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <div class="footer">
+        <p><strong>Reality Scraper Support Team</strong></p>
+        <p>This ticket was submitted through the Reality Scraper Help Center</p>
+        <p th:text="${baseUrl}">https://realityscraper.com</p>
+        <p><small>Timestamp: <span
+                    th:text="${#dates.format(#dates.createNow(), 'dd.MM.yyyy HH:mm:ss')}">Now</span></small></p>
+    </div>
+</body>
+
+</html>

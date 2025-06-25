@@ -147,6 +147,7 @@
             </div>
         </div>
 
+        <!-- Apartments List -->
         <div th:each="apartment : ${apartments}" class="apartment-card">
             <div class="apartment-title" th:text="${apartment.title ?: 'Apartment Listing'}">Apartment Title</div>
 
@@ -166,7 +167,7 @@
             <div th:if="${apartment.address}" class="address" th:text="${apartment.address}">Address</div>
 
             <!-- Additional details if available -->
-            <div th:if="${apartment.description and #strings.length(apartment.description) > 0}"
+            <div th:if="${apartment.description != null and #strings.length(apartment.description) > 0}"
                 style="margin-top: 10px; font-size: 14px; color: #555;">
                 <strong>Description:</strong> <span
                     th:text="${#strings.abbreviate(apartment.description, 200)}">Description</span>
@@ -182,7 +183,7 @@
                 </span>
             </div>
 
-            <a th:href="${apartment.url}" class="view-button" target="_blank">View on <span
+            <a th:href="${apartment.sourceUrl}" class="view-button" target="_blank">View on <span
                     th:text="${apartment.source}">Source</span></a>
         </div>
 

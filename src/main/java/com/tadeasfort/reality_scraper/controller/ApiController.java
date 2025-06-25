@@ -22,7 +22,7 @@ import java.math.BigDecimal;
 @RestController
 @RequestMapping("/api/v1")
 @RequiredArgsConstructor
-@Tag(name = "Reality Scraper API", description = "API endpoints for apartment search and user management")
+@Tag(name = "Najdi Byt API", description = "API endpoints for apartment search and user management")
 public class ApiController {
 
         private final ApartmentService apartmentService;

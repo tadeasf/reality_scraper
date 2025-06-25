@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Scraping Dashboard - Reality Scraper</title>
+    <title>Scraping Dashboard - Najdi Byt</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
@@ -173,7 +173,7 @@
                                     th:text="${apartment.address}">Address</p>
                             </div>
                             <div class="ml-4 flex flex-col gap-2">
-                                <a th:href="${apartment.url}" target="_blank"
+                                <a th:href="${apartment.sourceUrl}" target="_blank"
                                     class="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded text-sm">
                                     View Listing
                                 </a>

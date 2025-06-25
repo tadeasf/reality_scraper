@@ -44,7 +44,7 @@ public class AuthController {
             return "redirect:/dashboard";
         }
 
-        model.addAttribute("pageTitle", "Login - Reality Scraper");
+        model.addAttribute("pageTitle", "Login - Najdi Byt");
         model.addAttribute("loginDto", new LoginDto());
 
         if (error != null) {
@@ -75,27 +75,54 @@ public class AuthController {
             return "redirect:/dashboard";
         }
 
-        model.addAttribute("pageTitle", "Register - Reality Scraper");
+        model.addAttribute("pageTitle", "Register - Najdi Byt");
         model.addAttribute("registrationDto", new RegistrationDto());
         return "auth/register";
     }
 
     @PostMapping("/register")
-    public String register(@Valid @ModelAttribute RegistrationDto registrationDto,
+    public ModelAndView register(@Valid @ModelAttribute RegistrationDto registrationDto,
+            BindingResult bindingResult,
             Model model,
-            RedirectAttributes redirectAttributes) {
+            RedirectAttributes redirectAttributes,
+            HttpServletRequest request,
+            HttpServletResponse response) {
+
+        boolean isHtmxRequest = request.getHeader("HX-Request") != null;
+
+        if (bindingResult.hasErrors()) {
+            model.addAttribute("pageTitle", "Register - Najdi Byt");
+            if (isHtmxRequest) {
+                return new ModelAndView("auth/register :: registration-form");
+            } else {
+                return new ModelAndView("auth/register");
+            }
+        }
 
         try {
             userService.registerUser(registrationDto);
-            redirectAttributes.addFlashAttribute("success",
-                    "Registration successful! Please check your email to verify your account before signing in.");
-            return "redirect:/auth/login";
+
+            if (isHtmxRequest) {
+                // For HTMX requests, use HX-Redirect header to trigger client-side redirect
+                response.setHeader("HX-Redirect",
+                        "/auth/login?success=Registration successful! Please check your email to verify your account before signing in.");
+                return new ModelAndView();
+            } else {
+                redirectAttributes.addFlashAttribute("success",
+                        "Registration successful! Please check your email to verify your account before signing in.");
+                return new ModelAndView("redirect:/auth/login");
+            }
 
         } catch (Exception e) {
             log.error("Registration failed for {}: {}", registrationDto.getEmail(), e.getMessage());
             model.addAttribute("error", e.getMessage());
-            model.addAttribute("pageTitle", "Register - Reality Scraper");
-            return "auth/register";
+            model.addAttribute("pageTitle", "Register - Najdi Byt");
+
+            if (isHtmxRequest) {
+                return new ModelAndView("auth/register :: registration-form");
+            } else {
+                return new ModelAndView("auth/register");
+            }
         }
     }
 
@@ -277,5 +304,37 @@ public class AuthController {
             model.addAttribute("pageTitle", "Reset Password - Reality Scraper");
             return "auth/reset-password";
         }
+    }
+
+    @PostMapping("/login")
+    public ModelAndView processLogin(@Valid @ModelAttribute LoginDto loginDto,
+            BindingResult bindingResult,
+            Model model,
+            HttpServletRequest request,
+            HttpServletResponse response) {
+
+        boolean isHtmxRequest = request.getHeader("HX-Request") != null;
+
+        if (bindingResult.hasErrors()) {
+            model.addAttribute("pageTitle", "Login - Najdi Byt");
+            if (isHtmxRequest) {
+                return new ModelAndView("auth/login :: login-form");
+            } else {
+                return new ModelAndView("auth/login");
+            }
+        }
+
+        // Let Spring Security handle the actual authentication
+        // This method should not interfere with Spring Security's authentication
+        // process
+        // If we reach here during an HTMX request, it means authentication will be
+        // handled by Spring Security
+
+        if (isHtmxRequest) {
+            // Return empty response for HTMX - Spring Security will handle the redirect
+            return new ModelAndView();
+        }
+
+        return new ModelAndView("auth/login");
     }
 }

@@ -166,9 +166,14 @@ public class ApartmentService {
     public ApartmentStatistics getApartmentStatistics() {
         Object[] stats = apartmentRepository.getApartmentStatistics(LocalDateTime.now().minusDays(1));
 
+        // Handle null or empty results safely
+        if (stats == null || stats.length == 0) {
+            return new ApartmentStatistics(0, 0, 0.0, 0.0, 0.0);
+        }
+
         return new ApartmentStatistics(
-                ((Number) stats[0]).longValue(), // total
-                ((Number) stats[1]).longValue(), // newToday
+                stats[0] != null ? ((Number) stats[0]).longValue() : 0L, // total
+                stats[1] != null ? ((Number) stats[1]).longValue() : 0L, // newToday
                 stats[2] != null ? ((Number) stats[2]).doubleValue() : 0.0, // avgPrice
                 stats[3] != null ? ((Number) stats[3]).doubleValue() : 0.0, // minPrice
                 stats[4] != null ? ((Number) stats[4]).doubleValue() : 0.0 // maxPrice
