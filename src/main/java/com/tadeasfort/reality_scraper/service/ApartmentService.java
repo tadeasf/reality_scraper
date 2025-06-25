@@ -165,66 +165,23 @@ public class ApartmentService {
      */
     public ApartmentStatistics getApartmentStatistics() {
         try {
-            Object[] stats = apartmentRepository.getApartmentStatistics(LocalDateTime.now().minusDays(1));
+            LocalDateTime since = LocalDateTime.now().minusDays(1);
 
-            // Handle null or empty results safely
-            if (stats == null || stats.length == 0) {
-                return new ApartmentStatistics(0, 0, 0.0, 0.0, 0.0);
-            }
+            // Get individual statistics safely
+            Long totalApartments = apartmentRepository.getTotalApartmentCount();
+            Long newToday = apartmentRepository.getNewApartmentCount(since);
+            Double averagePrice = apartmentRepository.getAveragePrice();
+            Double minPrice = apartmentRepository.getMinPrice();
+            Double maxPrice = apartmentRepository.getMaxPrice();
 
-            // Safely cast and handle potential null values
-            long totalApartments = 0L;
-            long newToday = 0L;
-            double averagePrice = 0.0;
-            double minPrice = 0.0;
-            double maxPrice = 0.0;
+            // Handle null values safely
+            long total = totalApartments != null ? totalApartments : 0L;
+            long newTodayCount = newToday != null ? newToday : 0L;
+            double avgPrice = averagePrice != null ? averagePrice : 0.0;
+            double minPriceValue = minPrice != null ? minPrice : 0.0;
+            double maxPriceValue = maxPrice != null ? maxPrice : 0.0;
 
-            // Total apartments
-            if (stats[0] != null) {
-                if (stats[0] instanceof Number) {
-                    totalApartments = ((Number) stats[0]).longValue();
-                } else {
-                    log.warn("Expected Number for totalApartments, got: {}", stats[0].getClass().getName());
-                }
-            }
-
-            // New today
-            if (stats[1] != null) {
-                if (stats[1] instanceof Number) {
-                    newToday = ((Number) stats[1]).longValue();
-                } else {
-                    log.warn("Expected Number for newToday, got: {}", stats[1].getClass().getName());
-                }
-            }
-
-            // Average price
-            if (stats[2] != null) {
-                if (stats[2] instanceof Number) {
-                    averagePrice = ((Number) stats[2]).doubleValue();
-                } else {
-                    log.warn("Expected Number for averagePrice, got: {}", stats[2].getClass().getName());
-                }
-            }
-
-            // Min price
-            if (stats[3] != null) {
-                if (stats[3] instanceof Number) {
-                    minPrice = ((Number) stats[3]).doubleValue();
-                } else {
-                    log.warn("Expected Number for minPrice, got: {}", stats[3].getClass().getName());
-                }
-            }
-
-            // Max price
-            if (stats[4] != null) {
-                if (stats[4] instanceof Number) {
-                    maxPrice = ((Number) stats[4]).doubleValue();
-                } else {
-                    log.warn("Expected Number for maxPrice, got: {}", stats[4].getClass().getName());
-                }
-            }
-
-            return new ApartmentStatistics(totalApartments, newToday, averagePrice, minPrice, maxPrice);
+            return new ApartmentStatistics(total, newTodayCount, avgPrice, minPriceValue, maxPriceValue);
 
         } catch (Exception e) {
             log.error("Failed to get apartment statistics: {}", e.getMessage(), e);

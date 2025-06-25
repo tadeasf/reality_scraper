@@ -113,16 +113,34 @@ public interface ApartmentRepository extends JpaRepository<Apartment, Long> {
         List<Object[]> countActiveApartmentsBySource();
 
         /**
-         * Get statistics for dashboard
+         * Get total apartment count
          */
-        @Query("SELECT " +
-                        "COUNT(a) as total, " +
-                        "COUNT(CASE WHEN a.createdAt > :since THEN 1 END) as newToday, " +
-                        "AVG(a.pricePerMonth) as avgPrice, " +
-                        "MIN(a.pricePerMonth) as minPrice, " +
-                        "MAX(a.pricePerMonth) as maxPrice " +
-                        "FROM Apartment a WHERE a.isActive = true")
-        Object[] getApartmentStatistics(@Param("since") LocalDateTime since);
+        @Query("SELECT COUNT(a) FROM Apartment a WHERE a.isActive = true")
+        Long getTotalApartmentCount();
+
+        /**
+         * Get new apartments count since date
+         */
+        @Query("SELECT COUNT(a) FROM Apartment a WHERE a.isActive = true AND a.createdAt > :since")
+        Long getNewApartmentCount(@Param("since") LocalDateTime since);
+
+        /**
+         * Get average price
+         */
+        @Query("SELECT AVG(a.pricePerMonth) FROM Apartment a WHERE a.isActive = true")
+        Double getAveragePrice();
+
+        /**
+         * Get minimum price
+         */
+        @Query("SELECT MIN(a.pricePerMonth) FROM Apartment a WHERE a.isActive = true")
+        Double getMinPrice();
+
+        /**
+         * Get maximum price
+         */
+        @Query("SELECT MAX(a.pricePerMonth) FROM Apartment a WHERE a.isActive = true")
+        Double getMaxPrice();
 
         /**
          * Find duplicates by similar properties

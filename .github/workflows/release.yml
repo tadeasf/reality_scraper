@@ -1,0 +1,226 @@
+name: 🚀 Release & Build
+
+on:
+  # Manual trigger
+  workflow_dispatch:
+    inputs:
+      version_bump:
+        description: "Version bump type"
+        required: true
+        default: "patch"
+        type: choice
+        options:
+          - patch
+          - minor
+          - major
+      release_notes:
+        description: "Custom release notes (optional)"
+        required: false
+        type: string
+
+  # Trigger on PR merge to main
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - "**.md"
+      - ".github/**"
+      - "!.github/workflows/release.yml"
+
+  # Trigger when creating a release manually
+  release:
+    types: [created]
+
+jobs:
+  release:
+    name: 🏗️ Build & Release
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: write
+      pull-requests: read
+
+    steps:
+      - name: 📚 Checkout Repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: ☕ Setup Java
+        uses: actions/setup-java@v4
+        with:
+          java-version: "21"
+          distribution: "temurin"
+          cache: maven
+
+      - name: 🔍 Get Current Version
+        id: current_version
+        run: |
+          CURRENT_VERSION=$(mvn help:evaluate -Dexpression=project.version -q -DforceStdout)
+          echo "version=$CURRENT_VERSION" >> $GITHUB_OUTPUT
+          echo "Current version: $CURRENT_VERSION"
+
+      - name: 📈 Calculate Next Version
+        id: next_version
+        run: |
+          CURRENT_VERSION="${{ steps.current_version.outputs.version }}"
+          # Remove -SNAPSHOT if present
+          VERSION=$(echo $CURRENT_VERSION | sed 's/-SNAPSHOT//')
+
+          # Determine version bump type
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+            BUMP_TYPE="${{ github.event.inputs.version_bump }}"
+          elif [[ "${{ github.event_name }}" == "push" ]]; then
+            # Check commit messages for version bump hints
+            COMMITS=$(git log --pretty=format:"%s" ${{ github.event.before }}..${{ github.event.after }})
+            if echo "$COMMITS" | grep -qE "^(BREAKING|breaking)"; then
+              BUMP_TYPE="major"
+            elif echo "$COMMITS" | grep -qE "^(feat|feature)"; then
+              BUMP_TYPE="minor"
+            else
+              BUMP_TYPE="patch"
+            fi
+          else
+            BUMP_TYPE="patch"
+          fi
+
+          # Parse version
+          IFS='.' read -r -a version_parts <<< "$VERSION"
+          major=${version_parts[0]}
+          minor=${version_parts[1]}
+          patch=${version_parts[2]}
+
+          # Bump version
+          case $BUMP_TYPE in
+            major)
+              major=$((major + 1))
+              minor=0
+              patch=0
+              ;;
+            minor)
+              minor=$((minor + 1))
+              patch=0
+              ;;
+            patch)
+              patch=$((patch + 1))
+              ;;
+          esac
+
+          NEW_VERSION="${major}.${minor}.${patch}"
+          echo "version=$NEW_VERSION" >> $GITHUB_OUTPUT
+          echo "bump_type=$BUMP_TYPE" >> $GITHUB_OUTPUT
+          echo "Next version: $NEW_VERSION (bump: $BUMP_TYPE)"
+
+      - name: 🏷️ Update Version in POM
+        run: |
+          NEW_VERSION="${{ steps.next_version.outputs.version }}"
+          mvn versions:set -DnewVersion=$NEW_VERSION
+          mvn versions:commit
+
+      - name: 🔨 Build Application
+        run: |
+          mvn clean compile test package -DskipTests=false
+
+      - name: 📋 Generate Changelog
+        id: changelog
+        run: |
+          NEW_VERSION="${{ steps.next_version.outputs.version }}"
+
+          # Get commits since last tag
+          LAST_TAG=$(git describe --tags --abbrev=0 2>/dev/null || echo "")
+          if [[ -n "$LAST_TAG" ]]; then
+            COMMIT_RANGE="$LAST_TAG..HEAD"
+          else
+            COMMIT_RANGE="HEAD"
+          fi
+
+          # Generate changelog
+          CHANGELOG="## What's Changed in v$NEW_VERSION\n\n"
+
+          # Get commits and categorize them
+          FEATURES=$(git log --pretty=format:"- %s (%h)" $COMMIT_RANGE | grep -E "^- (feat|feature)" || true)
+          FIXES=$(git log --pretty=format:"- %s (%h)" $COMMIT_RANGE | grep -E "^- (fix|bug)" || true)
+          BREAKING=$(git log --pretty=format:"- %s (%h)" $COMMIT_RANGE | grep -E "^- (BREAKING|breaking)" || true)
+          OTHER=$(git log --pretty=format:"- %s (%h)" $COMMIT_RANGE | grep -vE "^- (feat|feature|fix|bug|BREAKING|breaking)" || true)
+
+          if [[ -n "$BREAKING" ]]; then
+            CHANGELOG="${CHANGELOG}### 💥 Breaking Changes\n$BREAKING\n\n"
+          fi
+
+          if [[ -n "$FEATURES" ]]; then
+            CHANGELOG="${CHANGELOG}### ✨ New Features\n$FEATURES\n\n"
+          fi
+
+          if [[ -n "$FIXES" ]]; then
+            CHANGELOG="${CHANGELOG}### 🐛 Bug Fixes\n$FIXES\n\n"
+          fi
+
+          if [[ -n "$OTHER" ]]; then
+            CHANGELOG="${CHANGELOG}### 📦 Other Changes\n$OTHER\n\n"
+          fi
+
+          # Add custom release notes if provided
+          if [[ -n "${{ github.event.inputs.release_notes }}" ]]; then
+            CHANGELOG="${CHANGELOG}### 📝 Additional Notes\n${{ github.event.inputs.release_notes }}\n\n"
+          fi
+
+          CHANGELOG="${CHANGELOG}**Full Changelog**: https://github.com/${{ github.repository }}/compare/$LAST_TAG...v$NEW_VERSION"
+
+          # Save to file for use in release
+          echo -e "$CHANGELOG" > CHANGELOG.md
+          echo "Generated changelog for version v$NEW_VERSION"
+
+      - name: 📦 Prepare Release Assets
+        run: |
+          NEW_VERSION="${{ steps.next_version.outputs.version }}"
+
+          # Find the JAR file
+          JAR_FILE=$(find target -name "*.jar" -not -name "*-sources.jar" -not -name "*-javadoc.jar" | head -1)
+
+          if [[ -z "$JAR_FILE" ]]; then
+            echo "Error: No JAR file found in target directory"
+            exit 1
+          fi
+
+          # Copy and rename JAR for release
+          cp "$JAR_FILE" "reality-scraper-v$NEW_VERSION.jar"
+
+          echo "jar_path=reality-scraper-v$NEW_VERSION.jar" >> $GITHUB_ENV
+          echo "jar_name=reality-scraper-v$NEW_VERSION.jar" >> $GITHUB_ENV
+
+      - name: 🏷️ Create Git Tag
+        run: |
+          NEW_VERSION="${{ steps.next_version.outputs.version }}"
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add pom.xml
+          git commit -m "🔖 Bump version to v$NEW_VERSION" || true
+          git tag -a "v$NEW_VERSION" -m "Release v$NEW_VERSION"
+          git push origin main
+          git push origin "v$NEW_VERSION"
+
+      - name: 🚀 Create GitHub Release
+        uses: softprops/action-gh-release@v1
+        with:
+          tag_name: v${{ steps.next_version.outputs.version }}
+          name: 🏠 Reality Scraper v${{ steps.next_version.outputs.version }}
+          body_path: CHANGELOG.md
+          files: |
+            ${{ env.jar_path }}
+          draft: false
+          prerelease: false
+          generate_release_notes: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: 📊 Release Summary
+        run: |
+          NEW_VERSION="${{ steps.next_version.outputs.version }}"
+          BUMP_TYPE="${{ steps.next_version.outputs.bump_type }}"
+
+          echo "🎉 Release completed successfully!"
+          echo "📦 Version: v$NEW_VERSION"
+          echo "📈 Bump type: $BUMP_TYPE"
+          echo "🔗 Release URL: https://github.com/${{ github.repository }}/releases/tag/v$NEW_VERSION"
+          echo "📁 JAR file: ${{ env.jar_name }}"
