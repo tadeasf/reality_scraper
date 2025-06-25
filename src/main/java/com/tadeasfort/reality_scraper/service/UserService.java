@@ -16,6 +16,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -265,5 +266,16 @@ public class UserService implements UserDetailsService {
         emailService.sendVerificationEmail(user.getEmail(), user.getFirstName(), verificationToken);
 
         log.info("Verification email resent to: {}", user.getEmail());
+    }
+
+    /**
+     * Find all users who have preferences set and are eligible for auto-scraping
+     */
+    @Transactional(readOnly = true)
+    public List<User> findUsersWithPreferences() {
+        return userRepository.findAllWithPreferences().stream()
+                .filter(user -> (user.getPreferredFlatTypes() != null && !user.getPreferredFlatTypes().isEmpty()) ||
+                        (user.getPreferredDistricts() != null && !user.getPreferredDistricts().isEmpty()))
+                .toList();
     }
 }

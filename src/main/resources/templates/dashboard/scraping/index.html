@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Scraping Dashboard - Reality Scraper</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+        }
+    </script>
+</head>
+
+<body class="bg-gray-50 dark:bg-gray-900 min-h-screen">
+    <div th:replace="~{fragments/header :: header}"></div>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div class="mb-8">
+            <h1 class="text-3xl font-bold text-gray-900 dark:text-white">Apartment Scraping</h1>
+            <p class="mt-2 text-gray-600 dark:text-gray-300">Monitor and manage your apartment search automation</p>
+        </div>
+
+        <div th:replace="~{fragments/messages :: messages}"></div>
+
+        <!-- Job Status Card -->
+        <div class="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 mb-8">
+            <div class="p-6">
+                <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-4">Scraping Job Status</h2>
+
+                <div th:if="${jobInfo != null}" class="space-y-4">
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div class="bg-gray-50 dark:bg-gray-700 p-4 rounded-lg">
+                            <div class="text-sm text-gray-600 dark:text-gray-400">Status</div>
+                            <div class="text-lg font-semibold"
+                                th:class="${jobInfo.active} ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'"
+                                th:text="${jobInfo.active} ? 'Active' : 'Inactive'">Status</div>
+                        </div>
+                        <div class="bg-gray-50 dark:bg-gray-700 p-4 rounded-lg">
+                            <div class="text-sm text-gray-600 dark:text-gray-400">Interval</div>
+                            <div class="text-lg font-semibold text-gray-900 dark:text-white"
+                                th:text="${jobInfo.intervalHours} + ' hours'">Interval</div>
+                        </div>
+                        <div class="bg-gray-50 dark:bg-gray-700 p-4 rounded-lg">
+                            <div class="text-sm text-gray-600 dark:text-gray-400">Last Run</div>
+                            <div class="text-lg font-semibold text-gray-900 dark:text-white"
+                                th:text="${jobInfo.lastExecution != null} ? ${#temporals.format(jobInfo.lastExecution, 'MMM dd, HH:mm')} : 'Never'">
+                                Last Run</div>
+                        </div>
+                    </div>
+
+                    <!-- Job Controls -->
+                    <div class="flex flex-wrap gap-3 pt-4 border-t border-gray-200 dark:border-gray-600">
+                        <form th:if="${!hasActiveJob}" th:action="@{/dashboard/scraping/start}" method="post"
+                            class="inline">
+                            <select name="intervalHours"
+                                class="mr-2 px-3 py-1 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
+                                <option value="1">Every hour</option>
+                                <option value="3">Every 3 hours</option>
+                                <option value="6" selected>Every 6 hours</option>
+                                <option value="12">Every 12 hours</option>
+                                <option value="24">Daily</option>
+                            </select>
+                            <button type="submit"
+                                class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-md">
+                                Start Scraping
+                            </button>
+                        </form>
+
+                        <form th:if="${hasActiveJob}" th:action="@{/dashboard/scraping/stop}" method="post"
+                            class="inline">
+                            <button type="submit" class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-md">
+                                Stop Scraping
+                            </button>
+                        </form>
+
+                        <form th:if="${hasActiveJob && jobInfo.active}" th:action="@{/dashboard/scraping/pause}"
+                            method="post" class="inline">
+                            <button type="submit"
+                                class="bg-yellow-600 hover:bg-yellow-700 text-white px-4 py-2 rounded-md">
+                                Pause
+                            </button>
+                        </form>
+
+                        <form th:if="${hasActiveJob && !jobInfo.active}" th:action="@{/dashboard/scraping/resume}"
+                            method="post" class="inline">
+                            <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md">
+                                Resume
+                            </button>
+                        </form>
+
+                        <form th:if="${hasActiveJob}" th:action="@{/dashboard/scraping/run-now}" method="post"
+                            class="inline">
+                            <button type="submit"
+                                class="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-md">
+                                Run Now
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <div th:if="${jobInfo == null}" class="text-center py-8">
+                    <div class="text-gray-500 dark:text-gray-400 mb-4">No scraping job configured</div>
+                    <form th:action="@{/dashboard/scraping/start}" method="post" class="inline">
+                        <select name="intervalHours"
+                            class="mr-2 px-3 py-1 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
+                            <option value="1">Every hour</option>
+                            <option value="3">Every 3 hours</option>
+                            <option value="6" selected>Every 6 hours</option>
+                            <option value="12">Every 12 hours</option>
+                            <option value="24">Daily</option>
+                        </select>
+                        <button type="submit" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-md">
+                            Start Scraping
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Statistics -->
+        <div th:if="${stats != null}" class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+            <div class="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6">
+                <div class="text-sm text-gray-600 dark:text-gray-400">Total Apartments</div>
+                <div class="text-2xl font-bold text-gray-900 dark:text-white" th:text="${stats.totalApartments}">0</div>
+            </div>
+            <div class="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6">
+                <div class="text-sm text-gray-600 dark:text-gray-400">New Today</div>
+                <div class="text-2xl font-bold text-green-600 dark:text-green-400" th:text="${stats.newToday}">0</div>
+            </div>
+            <div class="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6">
+                <div class="text-sm text-gray-600 dark:text-gray-400">Average Price</div>
+                <div class="text-2xl font-bold text-blue-600 dark:text-blue-400"
+                    th:text="${#numbers.formatDecimal(stats.averagePrice, 0, 0)} + ' CZK'">0 CZK</div>
+            </div>
+            <div class="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6">
+                <div class="text-sm text-gray-600 dark:text-gray-400">Price Range</div>
+                <div class="text-lg font-bold text-gray-900 dark:text-white">
+                    <span th:text="${#numbers.formatDecimal(stats.minPrice, 0, 0)}">0</span> -
+                    <span th:text="${#numbers.formatDecimal(stats.maxPrice, 0, 0)}">0</span> CZK
+                </div>
+            </div>
+        </div>
+
+        <!-- Apartments List -->
+        <div class="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700">
+            <div class="p-6">
+                <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-4">Recent Apartments</h2>
+
+                <div th:if="${apartments != null && apartments.hasContent()}" class="space-y-4">
+                    <div th:each="apartment : ${apartments.content}"
+                        class="border border-gray-200 dark:border-gray-600 rounded-lg p-4 hover:bg-gray-50 dark:hover:bg-gray-700">
+                        <div class="flex justify-between items-start">
+                            <div class="flex-1">
+                                <h3 class="font-semibold text-gray-900 dark:text-white"
+                                    th:text="${apartment.title ?: 'Apartment Listing'}">Title</h3>
+                                <div class="flex flex-wrap gap-2 mt-2">
+                                    <span th:if="${apartment.pricePerMonth}"
+                                        class="bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200 px-2 py-1 rounded text-sm"
+                                        th:text="${apartment.pricePerMonth} + ' CZK/month'">Price</span>
+                                    <span th:if="${apartment.areaSqm}"
+                                        class="bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 px-2 py-1 rounded text-sm"
+                                        th:text="${apartment.areaSqm} + ' m²'">Area</span>
+                                    <span th:if="${apartment.flatType}"
+                                        class="bg-purple-100 dark:bg-purple-900 text-purple-800 dark:text-purple-200 px-2 py-1 rounded text-sm"
+                                        th:text="${apartment.flatType}">Type</span>
+                                    <span th:if="${apartment.district}"
+                                        class="bg-yellow-100 dark:bg-yellow-900 text-yellow-800 dark:text-yellow-200 px-2 py-1 rounded text-sm"
+                                        th:text="${apartment.district}">District</span>
+                                </div>
+                                <p th:if="${apartment.address}" class="text-gray-600 dark:text-gray-400 mt-2"
+                                    th:text="${apartment.address}">Address</p>
+                            </div>
+                            <div class="ml-4 flex flex-col gap-2">
+                                <a th:href="${apartment.url}" target="_blank"
+                                    class="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded text-sm">
+                                    View Listing
+                                </a>
+                                <span class="text-xs text-gray-500 dark:text-gray-400"
+                                    th:text="'Found ' + ${#temporals.format(apartment.firstSeen, 'MMM dd')}">Date</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Pagination -->
+                    <div th:if="${apartments.totalPages > 1}" class="flex justify-center mt-6">
+                        <nav class="flex space-x-2">
+                            <a th:if="${apartments.hasPrevious()}"
+                                th:href="@{/dashboard/scraping(page=${apartments.number - 1})}"
+                                class="px-3 py-2 text-sm bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded hover:bg-gray-300 dark:hover:bg-gray-600">
+                                Previous
+                            </a>
+                            <span class="px-3 py-2 text-sm text-gray-700 dark:text-gray-300">
+                                Page <span th:text="${apartments.number + 1}">1</span> of <span
+                                    th:text="${apartments.totalPages}">1</span>
+                            </span>
+                            <a th:if="${apartments.hasNext()}"
+                                th:href="@{/dashboard/scraping(page=${apartments.number + 1})}"
+                                class="px-3 py-2 text-sm bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded hover:bg-gray-300 dark:hover:bg-gray-600">
+                                Next
+                            </a>
+                        </nav>
+                    </div>
+                </div>
+
+                <div th:if="${apartments == null || !apartments.hasContent()}" class="text-center py-8">
+                    <div class="text-gray-500 dark:text-gray-400">No apartments found yet</div>
+                    <p class="text-sm text-gray-400 dark:text-gray-500 mt-2">
+                        Make sure you have set your preferences and started scraping
+                    </p>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <div th:replace="~{fragments/footer :: footer}"></div>
+</body>
+
+</html>

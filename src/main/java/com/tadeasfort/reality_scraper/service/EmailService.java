@@ -1,5 +1,7 @@
 package com.tadeasfort.reality_scraper.service;
 
+import com.tadeasfort.reality_scraper.model.Apartment;
+import com.tadeasfort.reality_scraper.model.User;
 import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
 import lombok.RequiredArgsConstructor;
@@ -11,6 +13,8 @@ import org.springframework.mail.javamail.JavaMailSenderImpl;
 import org.springframework.stereotype.Service;
 import org.thymeleaf.TemplateEngine;
 import org.thymeleaf.context.Context;
+
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -130,6 +134,31 @@ public class EmailService {
         } catch (Exception e) {
             log.error("Email configuration test failed: {}", e.getMessage());
             return false;
+        }
+    }
+
+    public void sendNewApartmentsEmail(User user, List<Apartment> apartments) {
+        try {
+            log.info("Attempting to send new apartments email to: {} with {} apartments",
+                    user.getEmail(), apartments.size());
+
+            Context context = new Context();
+            context.setVariable("firstName", user.getFirstName());
+            context.setVariable("apartments", apartments);
+            context.setVariable("apartmentCount", apartments.size());
+            context.setVariable("dashboardUrl", baseUrl + "/dashboard/scraping");
+            context.setVariable("preferencesUrl", baseUrl + "/dashboard/preferences");
+            context.setVariable("baseUrl", baseUrl);
+
+            String htmlContent = templateEngine.process("emails/new-apartments", context);
+
+            String subject = String.format("New Apartments Found (%d matches) - Reality Scraper", apartments.size());
+            sendHtmlEmail(user.getEmail(), subject, htmlContent);
+
+            log.info("New apartments email sent successfully to: {}", user.getEmail());
+        } catch (Exception e) {
+            log.error("Failed to send new apartments email to: {}. Error: {}", user.getEmail(), e.getMessage(), e);
+            throw new RuntimeException("Failed to send new apartments email: " + e.getMessage(), e);
         }
     }
 }

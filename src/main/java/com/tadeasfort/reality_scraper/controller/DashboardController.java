@@ -1,8 +1,11 @@
 package com.tadeasfort.reality_scraper.controller;
 
+import com.tadeasfort.reality_scraper.config.ScrapingProperties;
 import com.tadeasfort.reality_scraper.model.User;
+import com.tadeasfort.reality_scraper.service.ScrapingJobService;
 import com.tadeasfort.reality_scraper.service.UserService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -13,9 +16,12 @@ import java.util.Set;
 @Controller
 @RequestMapping("/dashboard")
 @RequiredArgsConstructor
+@Slf4j
 public class DashboardController {
 
     private final UserService userService;
+    private final ScrapingJobService scrapingJobService;
+    private final ScrapingProperties scrapingProperties;
 
     @GetMapping
     public String dashboard(@AuthenticationPrincipal User user, Model model) {
@@ -69,7 +75,31 @@ public class DashboardController {
 
         try {
             userService.updateUserPreferences(user, flatTypes, districts, minPrice, maxPrice, notificationsEnabled);
-            model.addAttribute("success", "Preferences updated successfully!");
+
+            // Auto-start scraping job if user has valid preferences and doesn't already
+            // have an active job
+            boolean hasValidPreferences = (flatTypes != null && !flatTypes.isEmpty()) ||
+                    (districts != null && !districts.isEmpty());
+
+            if (hasValidPreferences && !scrapingJobService.hasActiveJob(user.getId())) {
+                try {
+                    scrapingJobService.scheduleUserScrapingJob(user.getId(),
+                            scrapingProperties.getDefaultIntervalHours());
+                    log.info("Auto-started scraping job for user {} after preferences update", user.getId());
+                    model.addAttribute("success",
+                            "Preferences updated successfully! Automatic apartment scraping has been started.");
+                } catch (Exception e) {
+                    log.warn("Failed to auto-start scraping job for user {}: {}", user.getId(), e.getMessage());
+                    model.addAttribute("success",
+                            "Preferences updated successfully! You can manually start scraping from the scraping dashboard.");
+                }
+            } else if (hasValidPreferences && scrapingJobService.hasActiveJob(user.getId())) {
+                model.addAttribute("success",
+                        "Preferences updated successfully! Your existing scraping job will use the new preferences.");
+            } else {
+                model.addAttribute("success", "Preferences updated successfully!");
+            }
+
         } catch (Exception e) {
             model.addAttribute("error", "Failed to update preferences: " + e.getMessage());
         }

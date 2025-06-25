@@ -60,6 +60,10 @@
                                     class="block px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700">
                                     Preferences
                                 </a>
+                                <a th:href="@{/dashboard/scraping}"
+                                    class="block px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700">
+                                    Scraping
+                                </a>
                                 <hr class="border-gray-200 dark:border-gray-700">
                                 <form th:action="@{/auth/logout}" method="post" class="block">
                                     <button type="submit"
@@ -127,6 +131,10 @@
                         <a th:href="@{/dashboard/preferences}"
                             class="block px-3 py-2 text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400">
                             Preferences
+                        </a>
+                        <a th:href="@{/dashboard/scraping}"
+                            class="block px-3 py-2 text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400">
+                            Scraping
                         </a>
                         <form th:action="@{/auth/logout}" method="post" class="mt-2">
                             <button type="submit"

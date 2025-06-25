@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>New Apartments Found</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f8f9fa;
+        }
+
+        .container {
+            background-color: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 2px solid #e9ecef;
+        }
+
+        .logo {
+            font-size: 24px;
+            font-weight: bold;
+            color: #007bff;
+            margin-bottom: 10px;
+        }
+
+        .apartment-card {
+            border: 1px solid #e9ecef;
+            border-radius: 6px;
+            padding: 20px;
+            margin-bottom: 20px;
+            background-color: #fafafa;
+        }
+
+        .apartment-title {
+            font-size: 18px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .apartment-details {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 10px;
+        }
+
+        .detail-item {
+            background-color: #e9ecef;
+            padding: 5px 10px;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+
+        .price {
+            color: #28a745;
+            font-weight: bold;
+            font-size: 16px;
+        }
+
+        .address {
+            color: #6c757d;
+            font-style: italic;
+            margin-top: 5px;
+        }
+
+        .view-button {
+            display: inline-block;
+            background-color: #007bff;
+            color: white;
+            padding: 8px 16px;
+            text-decoration: none;
+            border-radius: 4px;
+            font-size: 14px;
+            margin-top: 10px;
+        }
+
+        .footer {
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid #e9ecef;
+            text-align: center;
+            color: #6c757d;
+            font-size: 14px;
+        }
+
+        .cta-buttons {
+            text-align: center;
+            margin: 30px 0;
+        }
+
+        .cta-button {
+            display: inline-block;
+            background-color: #28a745;
+            color: white;
+            padding: 12px 24px;
+            text-decoration: none;
+            border-radius: 4px;
+            margin: 0 10px;
+            font-weight: bold;
+        }
+
+        .cta-button.secondary {
+            background-color: #6c757d;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="logo">Reality Scraper</div>
+            <h1>New Apartments Found!</h1>
+            <p>Hi <span th:text="${firstName}">User</span>, we found <span th:text="${apartmentCount}">0</span> new
+                apartments matching your preferences.</p>
+        </div>
+
+        <div th:each="apartment : ${apartments}" class="apartment-card">
+            <div class="apartment-title" th:text="${apartment.title ?: 'Apartment Listing'}">Apartment Title</div>
+
+            <div class="apartment-details">
+                <span th:if="${apartment.pricePerMonth}" class="detail-item price"
+                    th:text="${apartment.pricePerMonth} + ' CZK/month'">Price</span>
+                <span th:if="${apartment.areaSqm}" class="detail-item"
+                    th:text="${apartment.areaSqm} + ' m²'">Area</span>
+                <span th:if="${apartment.flatType}" class="detail-item"
+                    th:text="${apartment.flatType.displayName ?: apartment.flatType}">Flat Type</span>
+                <span th:if="${apartment.district}" class="detail-item"
+                    th:text="${apartment.district.displayName ?: apartment.district}">District</span>
+            </div>
+
+            <div th:if="${apartment.address}" class="address" th:text="${apartment.address}">Address</div>
+
+            <a th:href="${apartment.url}" class="view-button" target="_blank">View Listing</a>
+        </div>
+
+        <div class="cta-buttons">
+            <a th:href="${dashboardUrl}" class="cta-button">View All Results</a>
+            <a th:href="${preferencesUrl}" class="cta-button secondary">Update Preferences</a>
+        </div>
+
+        <div class="footer">
+            <p>This email was sent because you have apartment notifications enabled.</p>
+            <p>You can manage your preferences or disable notifications in your <a
+                    th:href="${dashboardUrl}">dashboard</a>.</p>
+            <p>&copy; 2024 Reality Scraper. All rights reserved.</p>
+        </div>
+    </div>
+</body>
+
+</html>
