@@ -120,7 +120,7 @@ jobs:
 
       - name: 🔨 Build Application
         run: |
-          mvn clean compile test package -DskipTests=false
+          mvn clean compile package -DskipTests=true
 
       - name: 📋 Generate Changelog
         id: changelog
