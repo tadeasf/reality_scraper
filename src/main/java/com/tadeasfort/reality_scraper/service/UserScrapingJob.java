@@ -76,23 +76,24 @@ public class UserScrapingJob implements Job {
         try {
             log.info("Sending email notification to {} about {} new apartments", user.getEmail(), newApartments);
 
-            // Get apartments that match user preferences from last 24 hours
-            List<Apartment> recentApartments = apartmentService.findNewApartmentsForUser(user,
-                    LocalDateTime.now().minusHours(24));
+            // Get all apartments that match user preferences
+            // We'll send notifications for the newly scraped apartments
+            List<Apartment> matchingApartments = apartmentService.findApartmentsByUserPreferences(user,
+                    org.springframework.data.domain.PageRequest.of(0, 100)).getContent();
 
-            if (recentApartments.isEmpty()) {
-                log.debug("No recent apartments found for user {}", user.getEmail());
+            if (matchingApartments.isEmpty()) {
+                log.debug("No apartments found matching user preferences for user {}", user.getEmail());
                 return;
             }
 
             // Filter out apartments that have already been sent to this user
             Set<Long> sentApartmentIds = apartmentNotificationRepository.findSentApartmentIdsByUser(user);
-            List<Apartment> unsentApartments = recentApartments.stream()
+            List<Apartment> unsentApartments = matchingApartments.stream()
                     .filter(apartment -> !sentApartmentIds.contains(apartment.getId()))
                     .collect(Collectors.toList());
 
             if (unsentApartments.isEmpty()) {
-                log.debug("All recent apartments have already been sent to user {}", user.getEmail());
+                log.debug("All matching apartments have already been sent to user {}", user.getEmail());
                 return;
             }
 
