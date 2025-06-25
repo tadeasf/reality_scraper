@@ -35,11 +35,11 @@ public interface ApartmentRepository extends JpaRepository<Apartment, Long> {
         List<Apartment> findBySourceAndIsActiveTrue(Apartment.ApartmentSource source);
 
         /**
-         * Find apartments matching user preferences
+         * Find apartments matching user preferences with multiple districts support
          */
-        @Query("SELECT a FROM Apartment a WHERE " +
+        @Query("SELECT DISTINCT a FROM Apartment a LEFT JOIN a.districts d WHERE " +
                         "a.isActive = true AND " +
-                        "(:districts IS NULL OR a.district IN :districts) AND " +
+                        "(:districts IS NULL OR d IN :districts) AND " +
                         "(:flatTypes IS NULL OR a.flatType IN :flatTypes) AND " +
                         "a.pricePerMonth >= :minPrice AND " +
                         "a.pricePerMonth <= :maxPrice " +
@@ -52,12 +52,13 @@ public interface ApartmentRepository extends JpaRepository<Apartment, Long> {
                         Pageable pageable);
 
         /**
-         * Find new apartments matching user preferences (since last check)
+         * Find new apartments matching user preferences (since last check) with
+         * multiple districts support
          */
-        @Query("SELECT a FROM Apartment a WHERE " +
+        @Query("SELECT DISTINCT a FROM Apartment a LEFT JOIN a.districts d WHERE " +
                         "a.isActive = true AND " +
                         "a.createdAt > :since AND " +
-                        "(:districts IS NULL OR a.district IN :districts) AND " +
+                        "(:districts IS NULL OR d IN :districts) AND " +
                         "(:flatTypes IS NULL OR a.flatType IN :flatTypes) AND " +
                         "a.pricePerMonth >= :minPrice AND " +
                         "a.pricePerMonth <= :maxPrice " +
@@ -85,10 +86,12 @@ public interface ApartmentRepository extends JpaRepository<Apartment, Long> {
         void markAsInactive(@Param("ids") List<Long> ids);
 
         /**
-         * Find apartments by district
+         * Find apartments by district (supports multiple districts per apartment)
          */
+        @Query("SELECT DISTINCT a FROM Apartment a JOIN a.districts d WHERE " +
+                        "d = :district AND a.isActive = true ORDER BY a.createdAt DESC")
         Page<Apartment> findByDistrictAndIsActiveTrueOrderByCreatedAtDesc(
-                        User.PragueDistrict district,
+                        @Param("district") User.PragueDistrict district,
                         Pageable pageable);
 
         /**
@@ -143,22 +146,41 @@ public interface ApartmentRepository extends JpaRepository<Apartment, Long> {
         Double getMaxPrice();
 
         /**
-         * Find duplicates by similar properties
+         * Find duplicates by similar properties (updated for multiple districts)
          */
-        @Query("SELECT a FROM Apartment a WHERE " +
+        @Query("SELECT DISTINCT a FROM Apartment a LEFT JOIN a.districts d WHERE " +
                         "a.id != :apartmentId AND " +
                         "a.isActive = true AND " +
                         "a.address = :address AND " +
                         "a.flatType = :flatType AND " +
-                        "ABS(a.pricePerMonth - :price) < 1000")
+                        "ABS(a.pricePerMonth - :price) < 1000 AND " +
+                        "d IN :districts")
         List<Apartment> findPotentialDuplicates(
                         @Param("apartmentId") Long apartmentId,
                         @Param("address") String address,
                         @Param("flatType") User.FlatType flatType,
-                        @Param("price") BigDecimal price);
+                        @Param("price") BigDecimal price,
+                        @Param("districts") Set<User.PragueDistrict> districts);
 
         /**
          * Find apartments created after a specific time
          */
-        List<Apartment> findByCreatedAtAfterAndIsActiveTrue(LocalDateTime createdAfter);
+        @Query("SELECT a FROM Apartment a WHERE a.createdAt > :createdAt AND a.isActive = true ORDER BY a.createdAt DESC")
+        List<Apartment> findByCreatedAtAfterAndIsActiveTrue(@Param("createdAt") LocalDateTime createdAt);
+
+        /**
+         * Find apartments that have any of the specified districts
+         */
+        @Query("SELECT DISTINCT a FROM Apartment a JOIN a.districts d WHERE " +
+                        "d IN :districts AND a.isActive = true ORDER BY a.createdAt DESC")
+        List<Apartment> findByDistrictsInAndIsActiveTrue(@Param("districts") Set<User.PragueDistrict> districts);
+
+        /**
+         * Count apartments by district (handles multiple districts per apartment)
+         */
+        @Query("SELECT d, COUNT(DISTINCT a) FROM Apartment a JOIN a.districts d WHERE a.isActive = true GROUP BY d")
+        List<Object[]> countActiveApartmentsByDistrict();
+
+        @Query("SELECT a FROM Apartment a LEFT JOIN FETCH a.districts WHERE a.createdAt > :createdAt AND a.isActive = true ORDER BY a.createdAt DESC")
+        List<Apartment> findByCreatedAtAfterAndIsActiveTrueWithDistricts(@Param("createdAt") LocalDateTime createdAt);
 }

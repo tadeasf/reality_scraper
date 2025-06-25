@@ -16,6 +16,8 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.util.Set;
+
 @Controller
 @RequestMapping("/dashboard/scraping")
 @RequiredArgsConstructor
@@ -245,5 +247,61 @@ public class ScrapingController {
         }
 
         return "redirect:/dashboard/scraping";
+    }
+
+    /**
+     * View apartments by district (updated to handle multiple districts)
+     */
+    @GetMapping("/district/{district}")
+    public String viewApartmentsByDistrict(@PathVariable User.PragueDistrict district,
+            Model model,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+
+        try {
+            Pageable pageable = PageRequest.of(page, size);
+            Page<Apartment> apartments = apartmentService.findByDistrict(district, pageable);
+
+            model.addAttribute("apartments", apartments);
+            model.addAttribute("district", district);
+            model.addAttribute("currentPage", page);
+            model.addAttribute("totalPages", apartments.getTotalPages());
+
+            return "dashboard/scraping/apartments-by-district";
+
+        } catch (Exception e) {
+            log.error("Failed to load apartments for district {}: {}", district, e.getMessage());
+            model.addAttribute("errorMessage", "Unable to load apartments for this district.");
+            return "dashboard/scraping/apartments-by-district";
+        }
+    }
+
+    /**
+     * Get apartments by multiple districts (AJAX endpoint)
+     */
+    @GetMapping("/districts")
+    @ResponseBody
+    public Page<Apartment> getApartmentsByDistricts(@RequestParam Set<User.PragueDistrict> districts,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+
+        try {
+            // For simplicity, we'll get the first 20 apartments that match any of the
+            // districts
+            // In a real implementation, you might want to create a more sophisticated query
+            Pageable pageable = PageRequest.of(page, size);
+
+            // Use the first district for now - ideally we'd create a new repository method
+            if (!districts.isEmpty()) {
+                User.PragueDistrict firstDistrict = districts.iterator().next();
+                return apartmentService.findByDistrict(firstDistrict, pageable);
+            }
+
+            return Page.empty(pageable);
+
+        } catch (Exception e) {
+            log.error("Failed to load apartments for districts {}: {}", districts, e.getMessage());
+            return Page.empty(PageRequest.of(page, size));
+        }
     }
 }

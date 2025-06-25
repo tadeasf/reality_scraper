@@ -79,9 +79,11 @@ public class UserScrapingJob implements Job {
         try {
             log.info("Sending email notification to {} about {} new apartments", user.getEmail(), newApartments);
 
-            // Get all recently created apartments (last 2 hours to be safe)
+            // Get all recently created apartments (last 2 hours to be safe) with districts
+            // eagerly loaded
             LocalDateTime recentTime = LocalDateTime.now().minusHours(2);
-            List<Apartment> recentApartments = apartmentRepository.findByCreatedAtAfterAndIsActiveTrue(recentTime);
+            List<Apartment> recentApartments = apartmentRepository
+                    .findByCreatedAtAfterAndIsActiveTrueWithDistricts(recentTime);
 
             log.debug("Found {} recently created apartments in total", recentApartments.size());
 
@@ -133,11 +135,11 @@ public class UserScrapingJob implements Job {
     }
 
     private boolean apartmentMatchesUserPreferences(Apartment apartment, User user) {
-        // Check districts
+        // Check districts - use new multiple districts support
         if (user.getPreferredDistricts() != null && !user.getPreferredDistricts().isEmpty()) {
-            if (apartment.getDistrict() == null || !user.getPreferredDistricts().contains(apartment.getDistrict())) {
-                log.debug("Apartment {} doesn't match district preference. Apartment district: {}, User districts: {}",
-                        apartment.getId(), apartment.getDistrict(), user.getPreferredDistricts());
+            if (!apartment.hasAnyDistrict(user.getPreferredDistricts())) {
+                log.debug("Apartment {} doesn't match district preference. Apartment districts: {}, User districts: {}",
+                        apartment.getId(), apartment.getDistrictsDisplay(), user.getPreferredDistricts());
                 return false;
             }
         }

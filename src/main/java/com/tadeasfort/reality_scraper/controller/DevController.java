@@ -9,6 +9,9 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 
+// TODO: implement proper dev ui for /dev
+// TODO: implement proper dev ui for /dev/email-test
+
 @Controller
 @RequestMapping("/dev")
 @RequiredArgsConstructor

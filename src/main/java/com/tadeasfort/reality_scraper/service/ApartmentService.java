@@ -19,6 +19,9 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
+import com.tadeasfort.reality_scraper.service.scraping.BezrealitkyScraper;
+import com.tadeasfort.reality_scraper.config.ScrapingProperties;
+
 @Service
 @RequiredArgsConstructor
 @Slf4j
@@ -27,45 +30,107 @@ public class ApartmentService {
     private final ApartmentRepository apartmentRepository;
     private final ApartmentNotificationRepository apartmentNotificationRepository;
     private final SrealityScraper srealityScraper;
+    private final BezrealitkyScraper bezrealitkyScraper;
+    private final ScrapingProperties scrapingProperties;
 
     /**
-     * Scrape apartments based on user preferences
+     * Scrape apartments based on user preferences from multiple sources
      */
     @Transactional
     public int scrapeApartmentsForUser(User user) {
+        int totalNewApartments = 0;
+
         try {
-            // Build search URL based on user preferences
-            String searchUrl = srealityScraper.buildSearchUrl(
-                    user.getPreferredDistricts(),
-                    user.getPreferredFlatTypes(),
-                    user.getMinPrice() != null ? new BigDecimal(user.getMinPrice()) : null,
-                    user.getMaxPrice() != null ? new BigDecimal(user.getMaxPrice()) : null);
+            // Scrape from Sreality if enabled
+            if (scrapingProperties.isSrealityEnabled()) {
+                totalNewApartments += scrapeFromSreality(user);
 
-            log.info("Scraping apartments for user {} with URL: {}", user.getEmail(), searchUrl);
-
-            // Scrape apartments
-            List<Apartment> scrapedApartments = srealityScraper.scrapeApartments(searchUrl);
-
-            int newApartments = 0;
-            int updatedApartments = 0;
-
-            for (Apartment apartment : scrapedApartments) {
-                if (saveOrUpdateApartment(apartment)) {
-                    newApartments++;
-                } else {
-                    updatedApartments++;
+                // Add delay between different sources
+                if (scrapingProperties.isBezrealitkyEnabled()) {
+                    Thread.sleep(scrapingProperties.getRequestDelayMs());
                 }
             }
 
-            log.info("Scraping completed for user {}: {} new, {} updated apartments",
-                    user.getEmail(), newApartments, updatedApartments);
+            // Scrape from Bezrealitky if enabled
+            if (scrapingProperties.isBezrealitkyEnabled()) {
+                totalNewApartments += scrapeFromBezrealitky(user);
+            }
 
-            return newApartments;
+            log.info("Total scraping completed for user {}: {} new apartments from all sources",
+                    user.getEmail(), totalNewApartments);
 
-        } catch (IOException e) {
+        } catch (Exception e) {
             log.error("Failed to scrape apartments for user {}: {}", user.getEmail(), e.getMessage());
             throw new RuntimeException("Scraping failed", e);
         }
+
+        return totalNewApartments;
+    }
+
+    /**
+     * Scrape apartments from Sreality
+     */
+    private int scrapeFromSreality(User user) throws IOException, InterruptedException {
+        // Build search URL based on user preferences
+        String searchUrl = srealityScraper.buildSearchUrl(
+                user.getPreferredDistricts(),
+                user.getPreferredFlatTypes(),
+                user.getMinPrice() != null ? new BigDecimal(user.getMinPrice()) : null,
+                user.getMaxPrice() != null ? new BigDecimal(user.getMaxPrice()) : null);
+
+        log.info("Scraping Sreality for user {} with URL: {}", user.getEmail(), searchUrl);
+
+        // Scrape apartments
+        List<Apartment> scrapedApartments = srealityScraper.scrapeApartments(searchUrl);
+
+        int newApartments = 0;
+        int updatedApartments = 0;
+
+        for (Apartment apartment : scrapedApartments) {
+            if (saveOrUpdateApartment(apartment)) {
+                newApartments++;
+            } else {
+                updatedApartments++;
+            }
+        }
+
+        log.info("Sreality scraping completed for user {}: {} new, {} updated apartments",
+                user.getEmail(), newApartments, updatedApartments);
+
+        return newApartments;
+    }
+
+    /**
+     * Scrape apartments from Bezrealitky
+     */
+    private int scrapeFromBezrealitky(User user) throws IOException, InterruptedException {
+        // Build search URL based on user preferences
+        String searchUrl = bezrealitkyScraper.buildSearchUrl(
+                user.getPreferredDistricts(),
+                user.getPreferredFlatTypes(),
+                user.getMinPrice() != null ? new BigDecimal(user.getMinPrice()) : null,
+                user.getMaxPrice() != null ? new BigDecimal(user.getMaxPrice()) : null);
+
+        log.info("Scraping Bezrealitky for user {} with URL: {}", user.getEmail(), searchUrl);
+
+        // Scrape apartments
+        List<Apartment> scrapedApartments = bezrealitkyScraper.scrapeApartments(searchUrl);
+
+        int newApartments = 0;
+        int updatedApartments = 0;
+
+        for (Apartment apartment : scrapedApartments) {
+            if (saveOrUpdateApartment(apartment)) {
+                newApartments++;
+            } else {
+                updatedApartments++;
+            }
+        }
+
+        log.info("Bezrealitky scraping completed for user {}: {} new, {} updated apartments",
+                user.getEmail(), newApartments, updatedApartments);
+
+        return newApartments;
     }
 
     /**
@@ -110,6 +175,12 @@ public class ApartmentService {
         }
         if (scraped.getMainImageUrl() != null) {
             existing.setMainImageUrl(scraped.getMainImageUrl());
+        }
+
+        // Update districts if provided
+        if (scraped.getDistricts() != null && !scraped.getDistricts().isEmpty()) {
+            existing.getDistricts().clear();
+            existing.getDistricts().addAll(scraped.getDistricts());
         }
 
         // Update scraped data for debugging
