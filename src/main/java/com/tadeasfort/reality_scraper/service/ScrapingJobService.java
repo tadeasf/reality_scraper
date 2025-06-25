@@ -40,10 +40,14 @@ public class ScrapingJobService {
 
             int jobsCreated = 0;
             for (com.tadeasfort.reality_scraper.model.User user : usersWithPreferences) {
-                if (!hasActiveJob(user.getId())) {
+                // Only create jobs for email-verified users
+                if (user.isEmailVerified() && !hasActiveJob(user.getId())) {
                     scheduleUserScrapingJob(user.getId(), 1); // Default 1 hour
                     jobsCreated++;
                     log.info("Auto-created scraping job for user: {} ({})", user.getEmail(), user.getId());
+                } else if (!user.isEmailVerified()) {
+                    log.debug("User {} has preferences but email not verified - skipping job creation",
+                            user.getEmail());
                 } else {
                     log.debug("User {} already has an active scraping job", user.getEmail());
                 }

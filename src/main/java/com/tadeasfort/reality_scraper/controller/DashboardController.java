@@ -95,19 +95,25 @@ public class DashboardController {
                     (districts != null && !districts.isEmpty());
 
             if (hasValidPreferences && !scrapingJobService.hasActiveJob(user.getId())) {
-                try {
-                    scrapingJobService.scheduleUserScrapingJob(user.getId(),
-                            scrapingProperties.getDefaultIntervalHours());
-                    log.info("Auto-started scraping job for user {} after preferences update", user.getId());
-                    model.addAttribute("success",
-                            "Preferences updated successfully! Automatic apartment scraping has been started (runs every "
-                                    +
-                                    scrapingProperties.getDefaultIntervalHours() + " hour" +
-                                    (scrapingProperties.getDefaultIntervalHours() > 1 ? "s" : "") + ").");
-                } catch (Exception e) {
-                    log.warn("Failed to auto-start scraping job for user {}: {}", user.getId(), e.getMessage());
-                    model.addAttribute("success",
-                            "Preferences updated successfully! You can manually start scraping from the scraping dashboard.");
+                if (!user.isEmailVerified()) {
+                    // Don't auto-start for unverified users, but show a helpful message
+                    model.addAttribute("info",
+                            "Preferences updated successfully! To start automatic scraping, please verify your email address first.");
+                } else {
+                    try {
+                        scrapingJobService.scheduleUserScrapingJob(user.getId(),
+                                scrapingProperties.getDefaultIntervalHours());
+                        log.info("Auto-started scraping job for user {} after preferences update", user.getId());
+                        model.addAttribute("success",
+                                "Preferences updated successfully! Automatic apartment scraping has been started (runs every "
+                                        +
+                                        scrapingProperties.getDefaultIntervalHours() + " hour" +
+                                        (scrapingProperties.getDefaultIntervalHours() > 1 ? "s" : "") + ").");
+                    } catch (Exception e) {
+                        log.warn("Failed to auto-start scraping job for user {}: {}", user.getId(), e.getMessage());
+                        model.addAttribute("success",
+                                "Preferences updated successfully! You can manually start scraping from the scraping dashboard.");
+                    }
                 }
             } else if (hasValidPreferences && scrapingJobService.hasActiveJob(user.getId())) {
                 model.addAttribute("success",

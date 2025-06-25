@@ -3,6 +3,7 @@ package com.tadeasfort.reality_scraper.service;
 import com.tadeasfort.reality_scraper.model.Apartment;
 import com.tadeasfort.reality_scraper.model.User;
 import com.tadeasfort.reality_scraper.repository.ApartmentRepository;
+import com.tadeasfort.reality_scraper.service.scraping.SrealityScraper;
 import com.tadeasfort.reality_scraper.repository.ApartmentNotificationRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

@@ -67,6 +67,13 @@ public class ScrapingController {
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
         try {
+            // Check if user email is verified
+            if (!user.isEmailVerified()) {
+                redirectAttributes.addFlashAttribute("errorMessage",
+                        "Please verify your email address before starting automatic scraping. Check your inbox for the verification link.");
+                return "redirect:/dashboard/scraping";
+            }
+
             // Check if user has preferences set
             User userWithPrefs = userService.findByIdWithPreferences(user.getId())
                     .orElseThrow(() -> new RuntimeException("User not found"));

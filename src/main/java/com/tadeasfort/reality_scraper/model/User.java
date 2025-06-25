@@ -132,7 +132,9 @@ public class User implements UserDetails {
 
     @Override
     public boolean isEnabled() {
-        return enabled && emailVerified;
+        // Allow login even without email verification
+        // Email verification is checked separately for scraping job eligibility
+        return enabled;
     }
 
     public String getFullName() {

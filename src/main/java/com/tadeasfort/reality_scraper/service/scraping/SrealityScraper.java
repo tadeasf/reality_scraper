@@ -1,4 +1,4 @@
-package com.tadeasfort.reality_scraper.service;
+package com.tadeasfort.reality_scraper.service.scraping;
 
 import com.tadeasfort.reality_scraper.model.Apartment;
 import com.tadeasfort.reality_scraper.model.User;

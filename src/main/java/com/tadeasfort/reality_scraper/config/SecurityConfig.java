@@ -94,11 +94,20 @@ public class SecurityConfig {
                                                 // Actuator endpoints
                                                 .requestMatchers("/actuator/health").permitAll()
 
+                                                // API documentation endpoints (Swagger/OpenAPI)
+                                                .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/api-docs/**",
+                                                                "/v3/api-docs/**", "/swagger-resources/**")
+                                                .permitAll()
+
+                                                // Development endpoints (only available in dev profile)
+                                                .requestMatchers("/dev/**").permitAll()
+
                                                 // API endpoints
                                                 .requestMatchers("/api/public/**").permitAll()
 
                                                 // Protected endpoints
-                                                .requestMatchers("/dashboard/**", "/profile/**", "/api/user/**")
+                                                .requestMatchers("/dashboard/**", "/profile/**", "/api/user/**",
+                                                                "/api/v1/**")
                                                 .authenticated()
 
                                                 // Admin endpoints
