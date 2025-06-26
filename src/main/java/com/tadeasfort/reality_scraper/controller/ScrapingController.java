@@ -16,6 +16,7 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.util.Arrays;
 import java.util.Set;
 
 @Controller
@@ -34,7 +35,8 @@ public class ScrapingController {
     @GetMapping
     public String scrapingDashboard(Model model, @AuthenticationPrincipal User user,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size) {
+            @RequestParam(defaultValue = "20") int size,
+            @RequestParam(required = false) Set<Apartment.ApartmentSource> sources) {
 
         try {
             // Get user with eagerly loaded preferences to avoid LazyInitializationException
@@ -45,8 +47,13 @@ public class ScrapingController {
             Pageable pageable = PageRequest.of(page, size);
             Page<Apartment> apartments = null;
             try {
-                apartments = apartmentService.findApartmentsByUserPreferencesWithDistricts(userWithPreferences,
-                        pageable);
+                if (sources != null && !sources.isEmpty()) {
+                    apartments = apartmentService.findApartmentsByUserPreferencesWithDistrictsAndSources(
+                            userWithPreferences, sources, pageable);
+                } else {
+                    apartments = apartmentService.findApartmentsByUserPreferencesWithDistricts(userWithPreferences,
+                            pageable);
+                }
             } catch (Exception e) {
                 log.error("Failed to load apartments for user {}: {}", user.getId(), e.getMessage());
                 // Create empty page as fallback
@@ -77,6 +84,10 @@ public class ScrapingController {
             model.addAttribute("jobInfo", jobInfo);
             model.addAttribute("stats", stats);
             model.addAttribute("hasActiveJob", hasActiveJob);
+
+            // Add available sources for filtering
+            model.addAttribute("availableSources", Arrays.asList(Apartment.ApartmentSource.values()));
+            model.addAttribute("selectedSources", sources);
 
             return "dashboard/scraping/index";
 

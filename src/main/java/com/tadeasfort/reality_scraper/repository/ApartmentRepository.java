@@ -42,12 +42,14 @@ public interface ApartmentRepository extends JpaRepository<Apartment, Long> {
                         "a.isActive = true AND " +
                         "(:districts IS NULL OR d IN :districts) AND " +
                         "(:flatTypes IS NULL OR a.flatType IN :flatTypes) AND " +
+                        "(:sources IS NULL OR a.source IN :sources) AND " +
                         "a.pricePerMonth >= :minPrice AND " +
                         "a.pricePerMonth <= :maxPrice " +
                         "ORDER BY a.createdAt DESC")
         Page<Apartment> findByUserPreferencesWithDistricts(
                         @Param("districts") Set<User.PragueDistrict> districts,
                         @Param("flatTypes") Set<User.FlatType> flatTypes,
+                        @Param("sources") Set<Apartment.ApartmentSource> sources,
                         @Param("minPrice") BigDecimal minPrice,
                         @Param("maxPrice") BigDecimal maxPrice,
                         Pageable pageable);
@@ -59,12 +61,14 @@ public interface ApartmentRepository extends JpaRepository<Apartment, Long> {
                         "a.isActive = true AND " +
                         "(:districts IS NULL OR d IN :districts) AND " +
                         "(:flatTypes IS NULL OR a.flatType IN :flatTypes) AND " +
+                        "(:sources IS NULL OR a.source IN :sources) AND " +
                         "a.pricePerMonth >= :minPrice AND " +
                         "a.pricePerMonth <= :maxPrice " +
                         "ORDER BY a.createdAt DESC")
         Page<Apartment> findByUserPreferences(
                         @Param("districts") Set<User.PragueDistrict> districts,
                         @Param("flatTypes") Set<User.FlatType> flatTypes,
+                        @Param("sources") Set<Apartment.ApartmentSource> sources,
                         @Param("minPrice") BigDecimal minPrice,
                         @Param("maxPrice") BigDecimal maxPrice,
                         Pageable pageable);
@@ -125,6 +129,13 @@ public interface ApartmentRepository extends JpaRepository<Apartment, Long> {
         Page<Apartment> findByPricePerMonthBetweenAndIsActiveTrueOrderByPricePerMonthAsc(
                         BigDecimal minPrice,
                         BigDecimal maxPrice,
+                        Pageable pageable);
+
+        /**
+         * Find apartments by source
+         */
+        Page<Apartment> findBySourceAndIsActiveTrueOrderByCreatedAtDesc(
+                        Apartment.ApartmentSource source,
                         Pageable pageable);
 
         /**

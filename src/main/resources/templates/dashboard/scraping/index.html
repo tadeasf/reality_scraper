@@ -150,7 +150,41 @@
         <!-- Apartments List -->
         <div class="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700">
             <div class="p-6">
-                <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-4">Recent Apartments</h2>
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-xl font-semibold text-gray-900 dark:text-white">Recent Apartments</h2>
+
+                    <!-- Source Filter -->
+                    <div class="flex items-center gap-3">
+                        <label class="text-sm text-gray-600 dark:text-gray-400">Filter by source:</label>
+                        <form method="get" class="flex items-center gap-3">
+                            <input type="hidden" name="page" value="0">
+                            <input type="hidden" name="size" th:value="${apartments?.size ?: 20}">
+
+                            <div class="flex gap-2">
+                                <div th:each="source : ${availableSources}" class="flex items-center">
+                                    <input type="checkbox" th:id="${'source-' + source}" name="sources"
+                                        th:value="${source}"
+                                        th:checked="${selectedSources != null and selectedSources.contains(source)}"
+                                        class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 dark:border-gray-600">
+                                    <label th:for="${'source-' + source}"
+                                        class="ml-1 text-sm text-gray-700 dark:text-gray-300"
+                                        th:text="${source.displayName}">
+                                        Source
+                                    </label>
+                                </div>
+                            </div>
+
+                            <button type="submit"
+                                class="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded text-sm">
+                                Filter
+                            </button>
+
+                            <a th:href="@{/dashboard/scraping}" class="text-gray-500 hover:text-gray-700 text-sm">
+                                Clear
+                            </a>
+                        </form>
+                    </div>
+                </div>
 
                 <div th:if="${apartments != null && apartments.hasContent()}" class="space-y-4">
                     <div th:each="apartment : ${apartments.content}"
@@ -172,6 +206,9 @@
                                     <span th:if="${apartment.districts != null and !apartment.districts.isEmpty()}"
                                         class="bg-yellow-100 dark:bg-yellow-900 text-yellow-800 dark:text-yellow-200 px-2 py-1 rounded text-sm"
                                         th:text="${apartment.districtsDisplay}">Districts</span>
+                                    <span
+                                        class="bg-gray-100 dark:bg-gray-900 text-gray-800 dark:text-gray-200 px-2 py-1 rounded text-sm"
+                                        th:text="${apartment.source.displayName}">Source</span>
                                 </div>
                                 <p th:if="${apartment.address}" class="text-gray-600 dark:text-gray-400 mt-2"
                                     th:text="${apartment.address}">Address</p>
@@ -191,7 +228,7 @@
                     <div th:if="${apartments.totalPages > 1}" class="flex justify-center mt-6">
                         <nav class="flex space-x-2">
                             <a th:if="${apartments.hasPrevious()}"
-                                th:href="@{/dashboard/scraping(page=${apartments.number - 1})}"
+                                th:href="@{/dashboard/scraping(page=${apartments.number - 1}, sources=${selectedSources})}"
                                 class="px-3 py-2 text-sm bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded hover:bg-gray-300 dark:hover:bg-gray-600">
                                 Previous
                             </a>
@@ -200,7 +237,7 @@
                                     th:text="${apartments.totalPages}">1</span>
                             </span>
                             <a th:if="${apartments.hasNext()}"
-                                th:href="@{/dashboard/scraping(page=${apartments.number + 1})}"
+                                th:href="@{/dashboard/scraping(page=${apartments.number + 1}, sources=${selectedSources})}"
                                 class="px-3 py-2 text-sm bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded hover:bg-gray-300 dark:hover:bg-gray-600">
                                 Next
                             </a>

@@ -18,6 +18,7 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 import com.tadeasfort.reality_scraper.service.scraping.BezrealitkyScraper;
 import com.tadeasfort.reality_scraper.config.ScrapingProperties;
@@ -274,6 +275,22 @@ public class ApartmentService {
         return apartmentRepository.findByUserPreferencesWithDistricts(
                 user.getPreferredDistricts(),
                 user.getPreferredFlatTypes(),
+                null, // No source filtering by default
+                user.getMinPrice() != null ? new BigDecimal(user.getMinPrice()) : BigDecimal.ZERO,
+                user.getMaxPrice() != null ? new BigDecimal(user.getMaxPrice()) : new BigDecimal(100000),
+                pageable);
+    }
+
+    /**
+     * Find apartments matching user preferences with eagerly loaded districts and
+     * source filtering
+     */
+    public Page<Apartment> findApartmentsByUserPreferencesWithDistrictsAndSources(User user,
+            Set<Apartment.ApartmentSource> sources, Pageable pageable) {
+        return apartmentRepository.findByUserPreferencesWithDistricts(
+                user.getPreferredDistricts(),
+                user.getPreferredFlatTypes(),
+                sources,
                 user.getMinPrice() != null ? new BigDecimal(user.getMinPrice()) : BigDecimal.ZERO,
                 user.getMaxPrice() != null ? new BigDecimal(user.getMaxPrice()) : new BigDecimal(100000),
                 pageable);
@@ -286,6 +303,7 @@ public class ApartmentService {
         return apartmentRepository.findByUserPreferences(
                 user.getPreferredDistricts(),
                 user.getPreferredFlatTypes(),
+                null, // No source filtering by default
                 user.getMinPrice() != null ? new BigDecimal(user.getMinPrice()) : BigDecimal.ZERO,
                 user.getMaxPrice() != null ? new BigDecimal(user.getMaxPrice()) : new BigDecimal(100000),
                 pageable);
@@ -384,6 +402,13 @@ public class ApartmentService {
     public Page<Apartment> findByPriceRange(BigDecimal minPrice, BigDecimal maxPrice, Pageable pageable) {
         return apartmentRepository.findByPricePerMonthBetweenAndIsActiveTrueOrderByPricePerMonthAsc(
                 minPrice, maxPrice, pageable);
+    }
+
+    /**
+     * Find apartments by source
+     */
+    public Page<Apartment> findBySource(Apartment.ApartmentSource source, Pageable pageable) {
+        return apartmentRepository.findBySourceAndIsActiveTrueOrderByCreatedAtDesc(source, pageable);
     }
 
     /**
