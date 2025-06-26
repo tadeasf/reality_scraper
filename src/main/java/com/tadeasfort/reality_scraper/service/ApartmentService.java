@@ -22,6 +22,7 @@ import java.util.Set;
 
 import com.tadeasfort.reality_scraper.service.scraping.BezrealitkyScraper;
 import com.tadeasfort.reality_scraper.service.scraping.ERealityScraper;
+import com.tadeasfort.reality_scraper.service.scraping.RealityIdnesScraper;
 import com.tadeasfort.reality_scraper.config.ScrapingProperties;
 
 @Service
@@ -34,6 +35,7 @@ public class ApartmentService {
     private final SrealityScraper srealityScraper;
     private final BezrealitkyScraper bezrealitkyScraper;
     private final ERealityScraper erealityScraper;
+    private final RealityIdnesScraper realityIdnesScraper;
     private final ScrapingProperties scrapingProperties;
 
     /**
@@ -67,6 +69,16 @@ public class ApartmentService {
             // Scrape from eReality if enabled
             if (scrapingProperties.isErealityEnabled()) {
                 totalNewApartments += scrapeFromEReality(user);
+
+                // Add delay between different sources
+                if (scrapingProperties.isRealityidnesEnabled()) {
+                    Thread.sleep(scrapingProperties.getRequestDelayMs());
+                }
+            }
+
+            // Scrape from RealityIdnes if enabled
+            if (scrapingProperties.isRealityidnesEnabled()) {
+                totalNewApartments += scrapeFromRealityIdnes(user);
             }
 
             log.info("Total scraping completed for user {}: {} new apartments from all sources",
@@ -198,6 +210,47 @@ public class ApartmentService {
         }
 
         log.info("eReality scraping completed for user {}: {} new, {} updated, {} failed apartments",
+                user.getEmail(), newApartments, updatedApartments, failedApartments);
+
+        return newApartments;
+    }
+
+    /**
+     * Scrape apartments from RealityIdnes
+     */
+    private int scrapeFromRealityIdnes(User user) throws IOException, InterruptedException {
+        // Build search URL based on user preferences
+        String searchUrl = realityIdnesScraper.buildSearchUrl(
+                user.getPreferredDistricts(),
+                user.getPreferredFlatTypes(),
+                user.getMinPrice() != null ? new BigDecimal(user.getMinPrice()) : null,
+                user.getMaxPrice() != null ? new BigDecimal(user.getMaxPrice()) : null);
+
+        log.info("Scraping RealityIdnes for user {} with URL: {}", user.getEmail(), searchUrl);
+
+        // Scrape apartments
+        List<Apartment> scrapedApartments = realityIdnesScraper.scrapeApartments(searchUrl);
+
+        int newApartments = 0;
+        int updatedApartments = 0;
+        int failedApartments = 0;
+
+        for (Apartment apartment : scrapedApartments) {
+            try {
+                if (saveOrUpdateApartment(apartment)) {
+                    newApartments++;
+                } else {
+                    updatedApartments++;
+                }
+            } catch (Exception e) {
+                failedApartments++;
+                log.error("Failed to save apartment {} from RealityIdnes: {}",
+                        apartment.getExternalId(), e.getMessage());
+                // Continue with next apartment instead of failing entire scraping
+            }
+        }
+
+        log.info("RealityIdnes scraping completed for user {}: {} new, {} updated, {} failed apartments",
                 user.getEmail(), newApartments, updatedApartments, failedApartments);
 
         return newApartments;
