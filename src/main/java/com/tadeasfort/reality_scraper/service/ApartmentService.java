@@ -15,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.io.IOException;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
@@ -543,13 +544,45 @@ public class ApartmentService {
      */
     public Page<Apartment> findApartmentsByUserPreferencesWithDistrictsAndSources(User user,
             Set<Apartment.ApartmentSource> sources, Pageable pageable) {
-        return apartmentRepository.findByUserPreferencesWithDistricts(
-                user.getPreferredDistricts(),
-                user.getPreferredFlatTypes(),
-                sources,
-                user.getMinPrice() != null ? new BigDecimal(user.getMinPrice()) : BigDecimal.ZERO,
-                user.getMaxPrice() != null ? new BigDecimal(user.getMaxPrice()) : new BigDecimal(100000),
+        Set<User.PragueDistrict> districts = user.getPreferredDistricts();
+        Set<User.FlatType> flatTypes = user.getPreferredFlatTypes();
+        BigDecimal minPrice = user.getMinPrice() != null ? BigDecimal.valueOf(user.getMinPrice()) : BigDecimal.ZERO;
+        BigDecimal maxPrice = user.getMaxPrice() != null ? BigDecimal.valueOf(user.getMaxPrice())
+                : BigDecimal.valueOf(100000);
+
+        return apartmentRepository.findByUserPreferencesWithDistricts(districts, flatTypes, sources, minPrice, maxPrice,
                 pageable);
+    }
+
+    /**
+     * Find apartments by user preferences with sources and date range filtering
+     */
+    public Page<Apartment> findApartmentsByUserPreferencesWithDistrictsAndSourcesAndDateRange(User user,
+            Set<Apartment.ApartmentSource> sources, Set<User.PragueDistrict> districts, Set<User.FlatType> flatTypes,
+            BigDecimal minPrice, BigDecimal maxPrice, LocalDate fromDate, LocalDate toDate, Pageable pageable) {
+
+        // Convert LocalDate to LocalDateTime for the start and end of day
+        // Use reasonable defaults if dates are null to avoid Hibernate 6 null parameter
+        // issues
+        LocalDateTime fromDateTime;
+        LocalDateTime toDateTime;
+
+        if (fromDate != null) {
+            fromDateTime = fromDate.atStartOfDay();
+        } else {
+            // Default to 6 months ago if no fromDate specified
+            fromDateTime = LocalDateTime.now().minusMonths(6);
+        }
+
+        if (toDate != null) {
+            toDateTime = toDate.atTime(23, 59, 59);
+        } else {
+            // Default to now if no toDate specified
+            toDateTime = LocalDateTime.now();
+        }
+
+        return apartmentRepository.findByUserPreferencesWithDistrictsAndDateRange(
+                districts, flatTypes, sources, minPrice, maxPrice, fromDateTime, toDateTime, pageable);
     }
 
     /**

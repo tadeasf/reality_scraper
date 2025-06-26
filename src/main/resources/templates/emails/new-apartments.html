@@ -37,56 +37,87 @@
             margin-bottom: 10px;
         }
 
-        .apartment-card {
-            border: 1px solid #e9ecef;
-            border-radius: 6px;
-            padding: 20px;
-            margin-bottom: 20px;
-            background-color: #fafafa;
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 20px;
+            margin: 30px 0;
         }
 
-        .apartment-title {
+        .stat-card {
+            background-color: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+            border-left: 4px solid #007bff;
+        }
+
+        .stat-number {
+            font-size: 2em;
+            font-weight: bold;
+            color: #007bff;
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            color: #6c757d;
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .cta-section {
+            text-align: center;
+            margin: 40px 0;
+            padding: 30px;
+            background: linear-gradient(135deg, #007bff, #0056b3);
+            border-radius: 8px;
+            color: white;
+        }
+
+        .cta-title {
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 15px;
+        }
+
+        .cta-button {
+            display: inline-block;
+            background-color: white;
+            color: #007bff;
+            padding: 15px 30px;
+            text-decoration: none;
+            border-radius: 25px;
+            font-weight: bold;
             font-size: 18px;
+            margin-top: 15px;
+            transition: transform 0.2s;
+        }
+
+        .cta-button:hover {
+            transform: translateY(-2px);
+        }
+
+        .preferences-summary {
+            background-color: #f8f9fa;
+            padding: 20px;
+            border-radius: 6px;
+            margin: 25px 0;
+        }
+
+        .preferences-title {
             font-weight: bold;
             color: #333;
             margin-bottom: 10px;
         }
 
-        .apartment-details {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 15px;
-            margin-bottom: 10px;
-        }
-
-        .detail-item {
+        .preference-item {
+            display: inline-block;
             background-color: #e9ecef;
             padding: 5px 10px;
             border-radius: 4px;
             font-size: 14px;
-        }
-
-        .price {
-            color: #28a745;
-            font-weight: bold;
-            font-size: 16px;
-        }
-
-        .address {
-            color: #6c757d;
-            font-style: italic;
-            margin-top: 5px;
-        }
-
-        .view-button {
-            display: inline-block;
-            background-color: #007bff;
-            color: white;
-            padding: 8px 16px;
-            text-decoration: none;
-            border-radius: 4px;
-            font-size: 14px;
-            margin-top: 10px;
+            margin: 2px;
         }
 
         .footer {
@@ -98,24 +129,15 @@
             font-size: 14px;
         }
 
-        .cta-buttons {
-            text-align: center;
-            margin: 30px 0;
-        }
-
-        .cta-button {
+        .secondary-cta {
             display: inline-block;
-            background-color: #28a745;
+            background-color: #6c757d;
             color: white;
-            padding: 12px 24px;
+            padding: 10px 20px;
             text-decoration: none;
             border-radius: 4px;
-            margin: 0 10px;
-            font-weight: bold;
-        }
-
-        .cta-button.secondary {
-            background-color: #6c757d;
+            margin: 10px 5px;
+            font-size: 14px;
         }
     </style>
 </head>
@@ -124,82 +146,70 @@
     <div class="container">
         <div class="header">
             <div class="logo">Najdi Byt</div>
-            <h1>New Apartments Found!</h1>
-            <p>Hi <span th:text="${firstName}">User</span>, we found <span th:text="${apartmentCount}">0</span> new
-                apartments matching your preferences.</p>
+            <h1>🎉 New Apartments Found!</h1>
+            <p>Hi <span th:text="${firstName}">User</span>, great news! We found new apartments matching your
+                preferences.</p>
             <p style="font-size: 14px; color: #6c757d;">
                 Scraped on <span th:text="${#temporals.format(scrapingDate, 'dd.MM.yyyy HH:mm')}">Date</span>
             </p>
         </div>
 
-        <!-- User Preferences Summary -->
-        <div style="background-color: #f8f9fa; padding: 15px; border-radius: 6px; margin-bottom: 25px;">
-            <h3 style="margin-top: 0; color: #333;">Your Search Preferences</h3>
-            <div style="display: flex; flex-wrap: wrap; gap: 10px; font-size: 14px;">
-                <span class="detail-item"><strong>Flat Types:</strong> <span th:text="${preferredFlatTypesDisplay}">All
+        <!-- Statistics -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-number" th:text="${apartmentCount}">0</div>
+                <div class="stat-label">New Apartments</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" th:text="${sourceCount ?: '5'}">5</div>
+                <div class="stat-label">Sources Checked</div>
+            </div>
+            <div class="stat-card" th:if="${avgPrice}">
+                <div class="stat-number" th:text="${#numbers.formatDecimal(avgPrice, 0, 0)}">25000</div>
+                <div class="stat-label">Avg Price (CZK)</div>
+            </div>
+            <div class="stat-card" th:if="${priceRange}">
+                <div class="stat-number" th:text="${priceRange}">15k-35k</div>
+                <div class="stat-label">Price Range</div>
+            </div>
+        </div>
+
+        <!-- Your Preferences Summary -->
+        <div class="preferences-summary">
+            <div class="preferences-title">Your Search Preferences</div>
+            <div>
+                <span class="preference-item"><strong>Types:</strong> <span th:text="${preferredFlatTypesDisplay}">All
                         types</span></span>
-                <span class="detail-item"><strong>Districts:</strong> <span th:text="${preferredDistrictsDisplay}">All
-                        districts</span></span>
-                <span th:if="${userPreferences.minPrice}" class="detail-item"><strong>Min Price:</strong> <span
+                <span class="preference-item"><strong>Districts:</strong> <span
+                        th:text="${preferredDistrictsDisplay}">All districts</span></span>
+                <span th:if="${userPreferences.minPrice}" class="preference-item"><strong>Min:</strong> <span
                         th:text="${userPreferences.minPrice} + ' CZK'">Min</span></span>
-                <span th:if="${userPreferences.maxPrice}" class="detail-item"><strong>Max Price:</strong> <span
+                <span th:if="${userPreferences.maxPrice}" class="preference-item"><strong>Max:</strong> <span
                         th:text="${userPreferences.maxPrice} + ' CZK'">Max</span></span>
             </div>
         </div>
 
-        <!-- Apartments List -->
-        <div th:each="apartment : ${apartments}" class="apartment-card">
-            <div class="apartment-title" th:text="${apartment.title ?: 'Apartment Listing'}">Apartment Title</div>
-
-            <div class="apartment-details">
-                <span th:if="${apartment.pricePerMonth}" class="detail-item price"
-                    th:text="${apartment.pricePerMonth} + ' CZK/month'">Price</span>
-                <span th:if="${apartment.areaSqm}" class="detail-item"
-                    th:text="${apartment.areaSqm} + ' m²'">Area</span>
-                <span th:if="${apartment.flatType}" class="detail-item"
-                    th:text="${apartment.flatType.display ?: apartment.flatType}">Flat Type</span>
-                <span th:if="${apartment.districts != null and !apartment.districts.isEmpty()}" class="detail-item"
-                    th:text="${apartment.districtsDisplay}">Districts</span>
-                <span class="detail-item" style="background-color: #007bff; color: white;"
-                    th:text="${apartment.source.toString()}">Source</span>
-            </div>
-
-            <div th:if="${apartment.address}" class="address" th:text="${apartment.address}">Address</div>
-
-            <!-- Additional details if available -->
-            <div th:if="${apartment.description != null and #strings.length(apartment.description) > 0}"
-                style="margin-top: 10px; font-size: 14px; color: #555;">
-                <strong>Description:</strong> <span
-                    th:text="${#strings.abbreviate(apartment.description, 200)}">Description</span>
-            </div>
-
-            <!-- Timing information -->
-            <div style="margin-top: 10px; font-size: 12px; color: #6c757d;">
-                <strong>First seen:</strong> <span
-                    th:text="${#temporals.format(apartment.firstSeen, 'dd.MM.yyyy HH:mm')}">Date</span>
-                <span th:if="${apartment.lastSeen != apartment.firstSeen}">
-                    | <strong>Last updated:</strong> <span
-                        th:text="${#temporals.format(apartment.lastSeen, 'dd.MM.yyyy HH:mm')}">Date</span>
-                </span>
-            </div>
-
-            <a th:href="${apartment.sourceUrl}" class="view-button" target="_blank">View on <span
-                    th:text="${apartment.source}">Source</span></a>
+        <!-- Call to Action -->
+        <div class="cta-section">
+            <div class="cta-title">Ready to Find Your Perfect Flat?</div>
+            <p>View all new apartments, filter by your preferences, and never miss the perfect opportunity!</p>
+            <a th:href="${dashboardUrl}" class="cta-button">View All New Apartments →</a>
         </div>
 
-        <div class="cta-buttons">
-            <a th:href="${dashboardUrl}" class="cta-button">View All Results</a>
-            <a th:href="${preferencesUrl}" class="cta-button secondary">Update Preferences</a>
+        <!-- Secondary Actions -->
+        <div style="text-align: center; margin: 20px 0;">
+            <a th:href="${preferencesUrl}" class="secondary-cta">Update Preferences</a>
+            <a th:href="${dashboardUrl}" class="secondary-cta">Browse All Listings</a>
         </div>
 
         <div class="footer">
             <p>This email was sent because you have apartment notifications enabled.</p>
             <p th:if="${userPreferences.additionalEmails != null and !userPreferences.additionalEmails.isEmpty()}">
-                This notification was also sent to your additional email addresses:
-                <span th:text="${#strings.listJoin(userPreferences.additionalEmails, ', ')}">Additional emails</span>
+                This notification was also sent to: <span
+                    th:text="${#strings.listJoin(userPreferences.additionalEmails, ', ')}">Additional emails</span>
             </p>
-            <p>You can manage your preferences, add/remove email addresses, or disable notifications in your <a
-                    th:href="${preferencesUrl}">preferences</a>.</p>
+            <p>You can manage your preferences or disable notifications in your <a
+                    th:href="${preferencesUrl}">dashboard</a>.</p>
             <p>&copy; 2025 Najdi Byt. All rights reserved.</p>
         </div>
     </div>
