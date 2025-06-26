@@ -16,6 +16,7 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.util.List;
 import java.util.Set;
 
 @Controller
@@ -34,18 +35,25 @@ public class ScrapingController {
     @GetMapping
     public String scrapingDashboard(Model model, @AuthenticationPrincipal User user,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size) {
+            @RequestParam(defaultValue = "20") int size,
+            @RequestParam(required = false) Set<Apartment.ApartmentSource> sources) {
 
         try {
             // Get user with eagerly loaded preferences to avoid LazyInitializationException
             User userWithPreferences = userService.findByIdWithPreferences(user.getId())
                     .orElseThrow(() -> new RuntimeException("User not found"));
 
-            // Get user's apartments with error handling
+            // Get user's apartments with error handling and eager loading of districts
             Pageable pageable = PageRequest.of(page, size);
             Page<Apartment> apartments = null;
             try {
-                apartments = apartmentService.findApartmentsByUserPreferences(userWithPreferences, pageable);
+                if (sources != null && !sources.isEmpty()) {
+                    apartments = apartmentService.findApartmentsByUserPreferencesWithDistrictsAndSources(
+                            userWithPreferences, sources, pageable);
+                } else {
+                    apartments = apartmentService.findApartmentsByUserPreferencesWithDistricts(userWithPreferences,
+                            pageable);
+                }
             } catch (Exception e) {
                 log.error("Failed to load apartments for user {}: {}", user.getId(), e.getMessage());
                 // Create empty page as fallback
@@ -76,6 +84,15 @@ public class ScrapingController {
             model.addAttribute("jobInfo", jobInfo);
             model.addAttribute("stats", stats);
             model.addAttribute("hasActiveJob", hasActiveJob);
+
+            // Add available sources for filtering (only sources that have data in the
+            // database)
+            List<Apartment.ApartmentSource> availableSources = apartmentService.getActiveApartmentsBySource()
+                    .stream()
+                    .map(ApartmentService.SourceStats::source)
+                    .toList();
+            model.addAttribute("availableSources", availableSources);
+            model.addAttribute("selectedSources", sources);
 
             return "dashboard/scraping/index";
 
@@ -210,7 +227,7 @@ public class ScrapingController {
     @GetMapping("/apartment/{id}")
     public String viewApartment(@PathVariable Long id, Model model, @AuthenticationPrincipal User user) {
 
-        Apartment apartment = apartmentService.findById(id)
+        Apartment apartment = apartmentService.findByIdWithDistricts(id)
                 .orElseThrow(() -> new RuntimeException("Apartment not found"));
 
         model.addAttribute("apartment", apartment);

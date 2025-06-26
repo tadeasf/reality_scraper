@@ -18,6 +18,7 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 import com.tadeasfort.reality_scraper.service.scraping.BezrealitkyScraper;
 import com.tadeasfort.reality_scraper.config.ScrapingProperties;
@@ -85,17 +86,25 @@ public class ApartmentService {
 
         int newApartments = 0;
         int updatedApartments = 0;
+        int failedApartments = 0;
 
         for (Apartment apartment : scrapedApartments) {
-            if (saveOrUpdateApartment(apartment)) {
-                newApartments++;
-            } else {
-                updatedApartments++;
+            try {
+                if (saveOrUpdateApartment(apartment)) {
+                    newApartments++;
+                } else {
+                    updatedApartments++;
+                }
+            } catch (Exception e) {
+                failedApartments++;
+                log.error("Failed to save apartment {} from Sreality: {}",
+                        apartment.getExternalId(), e.getMessage());
+                // Continue with next apartment instead of failing entire scraping
             }
         }
 
-        log.info("Sreality scraping completed for user {}: {} new, {} updated apartments",
-                user.getEmail(), newApartments, updatedApartments);
+        log.info("Sreality scraping completed for user {}: {} new, {} updated, {} failed apartments",
+                user.getEmail(), newApartments, updatedApartments, failedApartments);
 
         return newApartments;
     }
@@ -118,17 +127,25 @@ public class ApartmentService {
 
         int newApartments = 0;
         int updatedApartments = 0;
+        int failedApartments = 0;
 
         for (Apartment apartment : scrapedApartments) {
-            if (saveOrUpdateApartment(apartment)) {
-                newApartments++;
-            } else {
-                updatedApartments++;
+            try {
+                if (saveOrUpdateApartment(apartment)) {
+                    newApartments++;
+                } else {
+                    updatedApartments++;
+                }
+            } catch (Exception e) {
+                failedApartments++;
+                log.error("Failed to save apartment {} from Bezrealitky: {}",
+                        apartment.getExternalId(), e.getMessage());
+                // Continue with next apartment instead of failing entire scraping
             }
         }
 
-        log.info("Bezrealitky scraping completed for user {}: {} new, {} updated apartments",
-                user.getEmail(), newApartments, updatedApartments);
+        log.info("Bezrealitky scraping completed for user {}: {} new, {} updated, {} failed apartments",
+                user.getEmail(), newApartments, updatedApartments, failedApartments);
 
         return newApartments;
     }
@@ -138,6 +155,12 @@ public class ApartmentService {
      */
     @Transactional
     public boolean saveOrUpdateApartment(Apartment apartment) {
+        // Validate apartment before saving
+        if (!isValidApartment(apartment)) {
+            log.warn("Skipping invalid apartment: {}", apartment.getExternalId());
+            return false;
+        }
+
         Optional<Apartment> existingApartment = apartmentRepository.findBySourceAndExternalId(
                 apartment.getSource(),
                 apartment.getExternalId());
@@ -154,6 +177,61 @@ public class ApartmentService {
             apartmentRepository.save(apartment);
             return true; // New
         }
+    }
+
+    /**
+     * Validate apartment data before saving
+     */
+    private boolean isValidApartment(Apartment apartment) {
+        if (apartment == null) {
+            log.debug("Apartment is null");
+            return false;
+        }
+
+        if (apartment.getSource() == null) {
+            log.debug("Apartment source is null for apartment {}", apartment.getExternalId());
+            return false;
+        }
+
+        if (apartment.getExternalId() == null || apartment.getExternalId().trim().isEmpty()) {
+            log.debug("Apartment external ID is null or empty");
+            return false;
+        }
+
+        if (apartment.getSourceUrl() == null || apartment.getSourceUrl().trim().isEmpty()) {
+            log.debug("Apartment source URL is null or empty for apartment {}", apartment.getExternalId());
+            return false;
+        }
+
+        if (apartment.getTitle() == null || apartment.getTitle().trim().isEmpty()) {
+            log.debug("Apartment title is null or empty for apartment {}", apartment.getExternalId());
+            return false;
+        }
+
+        if (apartment.getAddress() == null || apartment.getAddress().trim().isEmpty()) {
+            log.debug("Apartment address is null or empty for apartment {}", apartment.getExternalId());
+            return false;
+        }
+
+        if (apartment.getPricePerMonth() == null) {
+            log.debug("Apartment price is null for apartment {}", apartment.getExternalId());
+            return false;
+        }
+
+        if (apartment.getPricePerMonth().compareTo(BigDecimal.ZERO) <= 0) {
+            log.debug("Apartment price is zero or negative for apartment {}: {}",
+                    apartment.getExternalId(), apartment.getPricePerMonth());
+            return false;
+        }
+
+        // Price sanity check - reject apartments with unrealistic prices
+        if (apartment.getPricePerMonth().compareTo(new BigDecimal(200000)) > 0) {
+            log.debug("Apartment price is unrealistically high for apartment {}: {}",
+                    apartment.getExternalId(), apartment.getPricePerMonth());
+            return false;
+        }
+
+        return true;
     }
 
     /**
@@ -191,12 +269,41 @@ public class ApartmentService {
     }
 
     /**
+     * Find apartments matching user preferences with eagerly loaded districts
+     */
+    public Page<Apartment> findApartmentsByUserPreferencesWithDistricts(User user, Pageable pageable) {
+        return apartmentRepository.findByUserPreferencesWithDistricts(
+                user.getPreferredDistricts(),
+                user.getPreferredFlatTypes(),
+                null, // No source filtering by default
+                user.getMinPrice() != null ? new BigDecimal(user.getMinPrice()) : BigDecimal.ZERO,
+                user.getMaxPrice() != null ? new BigDecimal(user.getMaxPrice()) : new BigDecimal(100000),
+                pageable);
+    }
+
+    /**
+     * Find apartments matching user preferences with eagerly loaded districts and
+     * source filtering
+     */
+    public Page<Apartment> findApartmentsByUserPreferencesWithDistrictsAndSources(User user,
+            Set<Apartment.ApartmentSource> sources, Pageable pageable) {
+        return apartmentRepository.findByUserPreferencesWithDistricts(
+                user.getPreferredDistricts(),
+                user.getPreferredFlatTypes(),
+                sources,
+                user.getMinPrice() != null ? new BigDecimal(user.getMinPrice()) : BigDecimal.ZERO,
+                user.getMaxPrice() != null ? new BigDecimal(user.getMaxPrice()) : new BigDecimal(100000),
+                pageable);
+    }
+
+    /**
      * Find apartments matching user preferences
      */
     public Page<Apartment> findApartmentsByUserPreferences(User user, Pageable pageable) {
         return apartmentRepository.findByUserPreferences(
                 user.getPreferredDistricts(),
                 user.getPreferredFlatTypes(),
+                null, // No source filtering by default
                 user.getMinPrice() != null ? new BigDecimal(user.getMinPrice()) : BigDecimal.ZERO,
                 user.getMaxPrice() != null ? new BigDecimal(user.getMaxPrice()) : new BigDecimal(100000),
                 pageable);
@@ -262,6 +369,13 @@ public class ApartmentService {
     }
 
     /**
+     * Find apartment by ID with eagerly loaded districts
+     */
+    public Optional<Apartment> findByIdWithDistricts(Long id) {
+        return apartmentRepository.findByIdWithDistricts(id);
+    }
+
+    /**
      * Find apartment by ID
      */
     public Optional<Apartment> findById(Long id) {
@@ -288,6 +402,13 @@ public class ApartmentService {
     public Page<Apartment> findByPriceRange(BigDecimal minPrice, BigDecimal maxPrice, Pageable pageable) {
         return apartmentRepository.findByPricePerMonthBetweenAndIsActiveTrueOrderByPricePerMonthAsc(
                 minPrice, maxPrice, pageable);
+    }
+
+    /**
+     * Find apartments by source
+     */
+    public Page<Apartment> findBySource(Apartment.ApartmentSource source, Pageable pageable) {
+        return apartmentRepository.findBySourceAndIsActiveTrueOrderByCreatedAtDesc(source, pageable);
     }
 
     /**
