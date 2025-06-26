@@ -1,0 +1,512 @@
+package com.tadeasfort.reality_scraper.service.scraping;
+
+import com.tadeasfort.reality_scraper.model.Apartment;
+import com.tadeasfort.reality_scraper.model.User;
+import lombok.extern.slf4j.Slf4j;
+import org.jsoup.Jsoup;
+import org.jsoup.nodes.Document;
+import org.jsoup.nodes.Element;
+import org.jsoup.select.Elements;
+import org.springframework.stereotype.Service;
+
+import java.io.IOException;
+import java.math.BigDecimal;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.time.LocalDateTime;
+import java.util.*;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+@Service
+@Slf4j
+public class RealityIdnesScraper {
+
+    private static final String BASE_URL = "https://reality.idnes.cz";
+    private static final String SEARCH_PATH = "/s/pronajem/byty/";
+
+    // Patterns for extracting data
+    private static final Pattern PRICE_PATTERN = Pattern.compile("([0-9\\s]+)\\s*Kč/měsíc");
+    private static final Pattern AREA_PATTERN = Pattern.compile("([0-9]+)\\s*m²");
+    private static final Pattern FLAT_TYPE_PATTERN = Pattern.compile("(\\d+\\+(?:kk|\\d+))");
+    private static final Pattern LISTING_ID_PATTERN = Pattern.compile("/detail/[^/]+/[^/]+/[^/]+/([a-f0-9]+)/?");
+
+    // RealityIdnes flat type parameter mappings
+    private static final Map<User.FlatType, String> FLAT_TYPE_MAPPING = new HashMap<>() {
+        {
+            put(User.FlatType.ONE_ROOM, "1");
+            put(User.FlatType.ONE_PLUS_KK, "1k");
+            put(User.FlatType.ONE_PLUS_ONE, "11");
+            put(User.FlatType.TWO_PLUS_KK, "2k");
+            put(User.FlatType.TWO_PLUS_ONE, "21");
+            put(User.FlatType.THREE_PLUS_KK, "3k");
+            put(User.FlatType.THREE_PLUS_ONE, "31");
+            put(User.FlatType.FOUR_PLUS_KK, "4k");
+            put(User.FlatType.FOUR_PLUS_ONE, "41");
+            put(User.FlatType.FIVE_PLUS_KK, "5k");
+            put(User.FlatType.FIVE_PLUS_ONE, "51");
+            put(User.FlatType.SIX_PLUS, "6k");
+        }
+    };
+
+    // District pattern for extracting Prague districts from address
+    private static final Pattern DISTRICT_PATTERN = Pattern.compile("Praha\\s+(\\d+)");
+
+    /**
+     * Build search URL based on user preferences
+     */
+    public String buildSearchUrl(Set<User.PragueDistrict> districts,
+            Set<User.FlatType> flatTypes,
+            BigDecimal minPrice,
+            BigDecimal maxPrice) {
+
+        StringBuilder url = new StringBuilder(BASE_URL + SEARCH_PATH);
+
+        // Build price range part of URL
+        if (minPrice != null && maxPrice != null) {
+            url.append("nad-").append(minPrice.intValue())
+                    .append("-do-").append(maxPrice.intValue())
+                    .append("-za-mesic/");
+        } else if (minPrice != null) {
+            url.append("nad-").append(minPrice.intValue()).append("-za-mesic/");
+        } else if (maxPrice != null) {
+            url.append("do-").append(maxPrice.intValue()).append("-za-mesic/");
+        }
+
+        // Always search in Prague
+        url.append("praha/");
+
+        // Build query parameters
+        List<String> params = new ArrayList<>();
+
+        // Flat types - add as array parameters (URL encoded)
+        if (flatTypes != null && !flatTypes.isEmpty()) {
+            int index = 0;
+            for (User.FlatType flatType : flatTypes) {
+                String flatTypeParam = FLAT_TYPE_MAPPING.get(flatType);
+                if (flatTypeParam != null) {
+                    params.add(URLEncoder.encode("s-qc[subtypeFlat][" + index + "]", StandardCharsets.UTF_8) + "=" +
+                            URLEncoder.encode(flatTypeParam, StandardCharsets.UTF_8));
+                    index++;
+                }
+            }
+        }
+
+        // Add page parameter
+        params.add("page=1");
+
+        if (!params.isEmpty()) {
+            url.append("?").append(String.join("&", params));
+        }
+
+        return url.toString();
+    }
+
+    /**
+     * Scrape apartments from RealityIdnes based on search URL
+     */
+    public List<Apartment> scrapeApartments(String searchUrl) throws IOException, InterruptedException {
+        log.info("Starting to scrape apartments from: {}", searchUrl);
+
+        List<Apartment> apartments = new ArrayList<>();
+        int currentPage = 1;
+        int maxPages = 10; // Limit to prevent infinite loops
+
+        while (currentPage <= maxPages) {
+            String pageUrl = updatePageInUrl(searchUrl, currentPage);
+            log.info("Scraping page {}: {}", currentPage, pageUrl);
+
+            try {
+                Document doc = Jsoup.connect(pageUrl)
+                        .userAgent("Mozilla/5.0 (X11; Linux x86_64; rv:139.0) Gecko/20100101 Firefox/139.0")
+                        .header("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8")
+                        .header("Accept-Language", "en-US,en;q=0.5")
+                        .header("Accept-Encoding", "gzip, deflate, br, zstd")
+                        .header("Connection", "keep-alive")
+                        .header("Upgrade-Insecure-Requests", "1")
+                        .timeout(30000)
+                        .followRedirects(true)
+                        .get();
+
+                // Find apartment listing elements - based on the structure we can see
+                // RealityIdnes uses /detail/ URLs inside c-products__inner divs
+                Elements apartmentElements = doc.select("div.c-products__inner a.c-products__link[href*='/detail/']");
+
+                if (apartmentElements.isEmpty()) {
+                    log.info("No more apartments found on page {}, stopping", currentPage);
+                    break;
+                }
+
+                log.info("Found {} apartment links on page {}", apartmentElements.size(), currentPage);
+
+                for (Element apartmentElement : apartmentElements) {
+                    try {
+                        Apartment apartment = parseApartmentElement(apartmentElement);
+                        if (apartment != null) {
+                            apartments.add(apartment);
+                        }
+
+                        // Add small delay between requests to be respectful
+                        Thread.sleep(1500);
+                    } catch (Exception e) {
+                        log.warn("Error parsing apartment element: {}", e.getMessage());
+                    }
+                }
+
+                currentPage++;
+
+                // Add delay between pages
+                Thread.sleep(2000);
+
+            } catch (IOException e) {
+                log.error("Error scraping page {}: {}", currentPage, e.getMessage());
+                break;
+            }
+        }
+
+        log.info("Successfully scraped {} apartments from {} pages", apartments.size(), currentPage - 1);
+        return apartments;
+    }
+
+    /**
+     * Parse individual apartment element to create Apartment object
+     */
+    private Apartment parseApartmentElement(Element apartmentElement) {
+        try {
+            String href = apartmentElement.attr("href");
+            if (href.isEmpty()) {
+                return null;
+            }
+
+            // Extract listing ID from the data attributes or URL
+            String listingId = extractListingId(apartmentElement, href);
+            if (listingId == null) {
+                return null;
+            }
+
+            // Build full URL
+            String fullUrl = href.startsWith("http") ? href : BASE_URL + href;
+
+            // Create apartment object
+            Apartment apartment = new Apartment(Apartment.ApartmentSource.REALITYIDNES, listingId, fullUrl);
+
+            // Extract title from the link text or nearby elements
+            String title = extractTitle(apartmentElement);
+            if (title != null && !title.trim().isEmpty()) {
+                apartment.setTitle(title);
+            }
+
+            // Extract price from the apartment card
+            BigDecimal price = extractPrice(apartmentElement);
+            if (price != null) {
+                apartment.setPricePerMonth(price);
+            }
+
+            // Extract location/address
+            String address = extractAddress(apartmentElement);
+            if (address != null && !address.trim().isEmpty()) {
+                apartment.setAddress(address);
+            }
+
+            // Extract area if available
+            Integer area = extractArea(apartmentElement);
+            if (area != null) {
+                apartment.setAreaSqm(area);
+            }
+
+            // Extract flat type from title or other elements
+            User.FlatType flatType = extractFlatType(title != null ? title : "");
+            if (flatType != null) {
+                apartment.setFlatType(flatType);
+            }
+
+            // Extract district from address
+            Set<User.PragueDistrict> districts = extractDistrictsFromAddress(address);
+            if (!districts.isEmpty()) {
+                apartment.addDistricts(districts);
+            }
+
+            // Set timestamps
+            apartment.setFirstSeen(LocalDateTime.now());
+            apartment.setLastSeen(LocalDateTime.now());
+
+            // Store raw data for debugging
+            apartment.setScrapedData(apartmentElement.toString());
+
+            return apartment;
+
+        } catch (Exception e) {
+            log.warn("Error parsing apartment element: {}", e.getMessage());
+            return null;
+        }
+    }
+
+    /**
+     * Extract listing ID from element or URL
+     */
+    private String extractListingId(Element element, String href) {
+        // Try to find listing ID from detail URL pattern
+        Matcher matcher = LISTING_ID_PATTERN.matcher(href);
+        if (matcher.find()) {
+            return matcher.group(1);
+        }
+
+        // Try to find ID in data attributes
+        String dataId = element.attr("data-id");
+        if (!dataId.isEmpty()) {
+            return dataId;
+        }
+
+        // Fallback: extract from href path (look for long hex strings)
+        String[] pathParts = href.split("/");
+        for (String part : pathParts) {
+            if (part.length() > 20 && part.matches("[a-f0-9]+")) {
+                return part;
+            }
+        }
+
+        // Last resort: generate from href hash
+        return String.valueOf(Math.abs(href.hashCode()));
+    }
+
+    /**
+     * Extract title from apartment element
+     */
+    private String extractTitle(Element element) {
+        // Look for title in the c-products__content div
+        Element titleElement = element.select("h2.c-products__title").first();
+        if (titleElement != null) {
+            return titleElement.text().trim();
+        }
+
+        // Fallback: look in the element's text content
+        String text = element.text();
+        if (text != null && !text.trim().isEmpty()) {
+            return text.trim();
+        }
+
+        // Look for title in nearby elements (going up the DOM tree)
+        Element parent = element.parent();
+        while (parent != null) {
+            Element titleElement2 = parent.selectFirst("h2, h3, .title, [class*='title']");
+            if (titleElement2 != null) {
+                return titleElement2.text().trim();
+            }
+            parent = parent.parent();
+            if (parent.tagName().equals("body"))
+                break; // Don't go too far up
+        }
+
+        return null;
+    }
+
+    /**
+     * Extract price from apartment element
+     */
+    private BigDecimal extractPrice(Element element) {
+        // Look for price in the c-products__price strong element
+        Element priceElement = element.select("p.c-products__price strong").first();
+        if (priceElement != null) {
+            String priceText = priceElement.text();
+            Matcher matcher = PRICE_PATTERN.matcher(priceText);
+            if (matcher.find()) {
+                try {
+                    String priceStr = matcher.group(1).replaceAll("\\s+", "");
+                    return new BigDecimal(priceStr);
+                } catch (NumberFormatException e) {
+                    log.debug("Could not parse price: {}", matcher.group(1));
+                }
+            }
+        }
+
+        // Fallback: look in the element's text content and nearby elements
+        Element current = element;
+        for (int i = 0; i < 3; i++) { // Check element and up to 2 parents
+            if (current == null)
+                break;
+
+            String text = current.text();
+            Matcher matcher = PRICE_PATTERN.matcher(text);
+            if (matcher.find()) {
+                try {
+                    String priceStr = matcher.group(1).replaceAll("\\s+", "");
+                    return new BigDecimal(priceStr);
+                } catch (NumberFormatException e) {
+                    log.debug("Could not parse price: {}", matcher.group(1));
+                }
+            }
+
+            current = current.parent();
+        }
+
+        return null;
+    }
+
+    /**
+     * Extract address from apartment element
+     */
+    private String extractAddress(Element element) {
+        // Look for address in the c-products__info element
+        Element addressElement = element.select("p.c-products__info").first();
+        if (addressElement != null) {
+            return addressElement.text().trim();
+        }
+
+        // Fallback: Look in the element's text content
+        String text = element.text();
+
+        // Look for patterns like "street, Praha X - district"
+        String[] parts = text.split(",");
+        for (String part : parts) {
+            part = part.trim();
+            if (part.toLowerCase().contains("praha")) {
+                return part;
+            }
+        }
+
+        // If no address found in direct text, look in parent elements
+        Element parent = element.parent();
+        while (parent != null) {
+            Elements addressElements = parent.select(".address, .location, [class*='info']");
+            for (Element addrElement : addressElements) {
+                String addrText = addrElement.text().trim();
+                if (addrText.toLowerCase().contains("praha")) {
+                    return addrText;
+                }
+            }
+            parent = parent.parent();
+            if (parent.tagName().equals("body"))
+                break;
+        }
+
+        return text; // Return full text as fallback
+    }
+
+    /**
+     * Extract area from text
+     */
+    private Integer extractArea(Element element) {
+        String text = element.text();
+        Matcher matcher = AREA_PATTERN.matcher(text);
+        if (matcher.find()) {
+            try {
+                return Integer.parseInt(matcher.group(1));
+            } catch (NumberFormatException e) {
+                log.debug("Could not parse area: {}", matcher.group(1));
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Extract flat type from text
+     */
+    private User.FlatType extractFlatType(String text) {
+        if (text == null)
+            return null;
+
+        Matcher matcher = FLAT_TYPE_PATTERN.matcher(text);
+        if (matcher.find()) {
+            String flatTypeStr = matcher.group(1);
+            return parseFlatType(flatTypeStr);
+        }
+
+        return null;
+    }
+
+    /**
+     * Parse flat type from string
+     */
+    private User.FlatType parseFlatType(String flatTypeStr) {
+        if (flatTypeStr == null)
+            return null;
+
+        String normalized = flatTypeStr.toLowerCase().trim();
+
+        return switch (normalized) {
+            case "1+0" -> User.FlatType.ONE_ROOM;
+            case "1+kk" -> User.FlatType.ONE_PLUS_KK;
+            case "1+1" -> User.FlatType.ONE_PLUS_ONE;
+            case "2+kk" -> User.FlatType.TWO_PLUS_KK;
+            case "2+1" -> User.FlatType.TWO_PLUS_ONE;
+            case "3+kk" -> User.FlatType.THREE_PLUS_KK;
+            case "3+1" -> User.FlatType.THREE_PLUS_ONE;
+            case "4+kk" -> User.FlatType.FOUR_PLUS_KK;
+            case "4+1" -> User.FlatType.FOUR_PLUS_ONE;
+            case "5+kk" -> User.FlatType.FIVE_PLUS_KK;
+            case "5+1" -> User.FlatType.FIVE_PLUS_ONE;
+            case "6+kk", "6+1", "6+" -> User.FlatType.SIX_PLUS;
+            default -> null;
+        };
+    }
+
+    /**
+     * Extract districts from address text
+     */
+    private Set<User.PragueDistrict> extractDistrictsFromAddress(String address) {
+        Set<User.PragueDistrict> districts = new HashSet<>();
+
+        if (address == null)
+            return districts;
+
+        Matcher matcher = DISTRICT_PATTERN.matcher(address);
+        if (matcher.find()) {
+            String districtNumber = matcher.group(1);
+            User.PragueDistrict district = parseDistrictNumber(districtNumber);
+            if (district != null) {
+                districts.add(district);
+            }
+        }
+
+        return districts;
+    }
+
+    /**
+     * Parse district number to PragueDistrict enum
+     */
+    private User.PragueDistrict parseDistrictNumber(String districtNumber) {
+        try {
+            int number = Integer.parseInt(districtNumber);
+            return switch (number) {
+                case 1 -> User.PragueDistrict.PRAGUE_1;
+                case 2 -> User.PragueDistrict.PRAGUE_2;
+                case 3 -> User.PragueDistrict.PRAGUE_3;
+                case 4 -> User.PragueDistrict.PRAGUE_4;
+                case 5 -> User.PragueDistrict.PRAGUE_5;
+                case 6 -> User.PragueDistrict.PRAGUE_6;
+                case 7 -> User.PragueDistrict.PRAGUE_7;
+                case 8 -> User.PragueDistrict.PRAGUE_8;
+                case 9 -> User.PragueDistrict.PRAGUE_9;
+                case 10 -> User.PragueDistrict.PRAGUE_10;
+                case 11 -> User.PragueDistrict.PRAGUE_11;
+                case 12 -> User.PragueDistrict.PRAGUE_12;
+                case 13 -> User.PragueDistrict.PRAGUE_13;
+                case 14 -> User.PragueDistrict.PRAGUE_14;
+                case 15 -> User.PragueDistrict.PRAGUE_15;
+                case 16 -> User.PragueDistrict.PRAGUE_16;
+                case 17 -> User.PragueDistrict.PRAGUE_17;
+                case 18 -> User.PragueDistrict.PRAGUE_18;
+                case 19 -> User.PragueDistrict.PRAGUE_19;
+                case 20 -> User.PragueDistrict.PRAGUE_20;
+                case 21 -> User.PragueDistrict.PRAGUE_21;
+                case 22 -> User.PragueDistrict.PRAGUE_22;
+                default -> null;
+            };
+        } catch (NumberFormatException e) {
+            log.warn("Could not parse district number: {}", districtNumber);
+            return null;
+        }
+    }
+
+    /**
+     * Update page number in URL
+     */
+    private String updatePageInUrl(String url, int page) {
+        if (url.contains("page=")) {
+            return url.replaceAll("page=\\d+", "page=" + page);
+        } else {
+            String separator = url.contains("?") ? "&" : "?";
+            return url + separator + "page=" + page;
+        }
+    }
+}
