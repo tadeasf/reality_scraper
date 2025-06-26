@@ -331,18 +331,45 @@ public class BezrealitkyScraper {
                     log.debug("Extracted districts {} from address: {}", districts, address);
                 } else {
                     log.debug("No districts found for address: {}", address);
+                    // Skip apartments that are not in Prague - this filters out listings like
+                    // "Bádensko-Württembersko"
+                    if (address != null && !address.toLowerCase().contains("praha")) {
+                        log.debug("Skipping apartment {} - not in Prague: {}", listingId, address);
+                        return null;
+                    }
                 }
             }
 
-            // Extract price
+            // Extract price - this is REQUIRED
             Element priceElement = propertyCard.select(".PropertyPrice_propertyPriceAmount__WdEE1").first();
+            BigDecimal price = null;
             if (priceElement != null) {
                 String priceText = priceElement.text().trim();
-                BigDecimal price = extractPrice(priceText);
-                if (price != null) {
-                    apartment.setPricePerMonth(price);
+                price = extractPrice(priceText);
+            }
+
+            // If no price found, try alternative selectors
+            if (price == null) {
+                Elements alternativePriceElements = propertyCard
+                        .select(".PropertyPrice_propertyPrice__5jYQ6, .price, [class*='price']");
+                for (Element altPriceElement : alternativePriceElements) {
+                    String priceText = altPriceElement.text().trim();
+                    price = extractPrice(priceText);
+                    if (price != null) {
+                        log.debug("Found price using alternative selector: {}", priceText);
+                        break;
+                    }
                 }
             }
+
+            // Skip apartments without price - this is required field
+            if (price == null) {
+                log.warn("Skipping apartment {} - no price found. HTML: {}", listingId,
+                        propertyCard.outerHtml().substring(0, Math.min(500, propertyCard.outerHtml().length())));
+                return null;
+            }
+
+            apartment.setPricePerMonth(price);
 
             // Extract additional fees
             Element additionalFeesElement = propertyCard.select(".PropertyPrice_propertyPriceAdditional__5jYQ6")
@@ -390,6 +417,20 @@ public class BezrealitkyScraper {
             // Store raw HTML for debugging
             apartment.setScrapedData(propertyCard.outerHtml());
 
+            // Final validation before returning
+            if (apartment.getTitle() == null || apartment.getTitle().trim().isEmpty()) {
+                log.warn("Skipping apartment {} - no title found", listingId);
+                return null;
+            }
+
+            if (apartment.getAddress() == null || apartment.getAddress().trim().isEmpty()) {
+                log.warn("Skipping apartment {} - no address found", listingId);
+                return null;
+            }
+
+            log.debug("Successfully parsed apartment: {} - {} - {} CZK",
+                    listingId, apartment.getTitle(), apartment.getPricePerMonth());
+
             return apartment;
 
         } catch (Exception e) {
@@ -406,17 +447,57 @@ public class BezrealitkyScraper {
             return null;
         }
 
+        log.debug("Attempting to extract price from: '{}'", priceText);
+
+        // Try the main pattern first
         Matcher priceMatcher = PRICE_PATTERN.matcher(priceText);
         if (priceMatcher.find()) {
             String priceStr = priceMatcher.group(1)
                     .replaceAll("\\s+", "")
                     .replaceAll(",", "");
             try {
-                return new BigDecimal(priceStr);
+                BigDecimal price = new BigDecimal(priceStr);
+                log.debug("Successfully extracted price: {}", price);
+                return price;
             } catch (NumberFormatException e) {
-                log.debug("Could not parse price: {}", priceMatcher.group(1));
+                log.debug("Could not parse price from pattern match: {}", priceMatcher.group(1));
             }
         }
+
+        // Try alternative patterns for different price formats
+        String[] alternativePatterns = {
+                "([0-9\\s,]+)\\s*CZK", // "25000 CZK"
+                "([0-9\\s,]+)\\s*czk", // "25000 czk"
+                "([0-9\\s,]+)\\s*Kč/měsíc", // "25000 Kč/měsíc"
+                "([0-9\\s,]+)\\s*/\\s*měsíc", // "25000 / měsíc"
+                "([0-9\\s,]+)\\s*za\\s*měsíc", // "25000 za měsíc"
+                "([0-9\\s,]+)", // Just numbers
+        };
+
+        for (String patternStr : alternativePatterns) {
+            Pattern pattern = Pattern.compile(patternStr);
+            Matcher matcher = pattern.matcher(priceText);
+            if (matcher.find()) {
+                String priceStr = matcher.group(1)
+                        .replaceAll("\\s+", "")
+                        .replaceAll(",", "");
+                try {
+                    BigDecimal price = new BigDecimal(priceStr);
+                    // Sanity check - price should be reasonable for Prague rentals
+                    if (price.compareTo(new BigDecimal(5000)) >= 0 &&
+                            price.compareTo(new BigDecimal(200000)) <= 0) {
+                        log.debug("Successfully extracted price using alternative pattern '{}': {}", patternStr, price);
+                        return price;
+                    } else {
+                        log.debug("Price {} from pattern '{}' failed sanity check", price, patternStr);
+                    }
+                } catch (NumberFormatException e) {
+                    log.debug("Could not parse price from alternative pattern '{}': {}", patternStr, matcher.group(1));
+                }
+            }
+        }
+
+        log.debug("Failed to extract price from: '{}'", priceText);
         return null;
     }
 

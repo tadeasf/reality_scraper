@@ -85,17 +85,25 @@ public class ApartmentService {
 
         int newApartments = 0;
         int updatedApartments = 0;
+        int failedApartments = 0;
 
         for (Apartment apartment : scrapedApartments) {
-            if (saveOrUpdateApartment(apartment)) {
-                newApartments++;
-            } else {
-                updatedApartments++;
+            try {
+                if (saveOrUpdateApartment(apartment)) {
+                    newApartments++;
+                } else {
+                    updatedApartments++;
+                }
+            } catch (Exception e) {
+                failedApartments++;
+                log.error("Failed to save apartment {} from Sreality: {}",
+                        apartment.getExternalId(), e.getMessage());
+                // Continue with next apartment instead of failing entire scraping
             }
         }
 
-        log.info("Sreality scraping completed for user {}: {} new, {} updated apartments",
-                user.getEmail(), newApartments, updatedApartments);
+        log.info("Sreality scraping completed for user {}: {} new, {} updated, {} failed apartments",
+                user.getEmail(), newApartments, updatedApartments, failedApartments);
 
         return newApartments;
     }
@@ -118,17 +126,25 @@ public class ApartmentService {
 
         int newApartments = 0;
         int updatedApartments = 0;
+        int failedApartments = 0;
 
         for (Apartment apartment : scrapedApartments) {
-            if (saveOrUpdateApartment(apartment)) {
-                newApartments++;
-            } else {
-                updatedApartments++;
+            try {
+                if (saveOrUpdateApartment(apartment)) {
+                    newApartments++;
+                } else {
+                    updatedApartments++;
+                }
+            } catch (Exception e) {
+                failedApartments++;
+                log.error("Failed to save apartment {} from Bezrealitky: {}",
+                        apartment.getExternalId(), e.getMessage());
+                // Continue with next apartment instead of failing entire scraping
             }
         }
 
-        log.info("Bezrealitky scraping completed for user {}: {} new, {} updated apartments",
-                user.getEmail(), newApartments, updatedApartments);
+        log.info("Bezrealitky scraping completed for user {}: {} new, {} updated, {} failed apartments",
+                user.getEmail(), newApartments, updatedApartments, failedApartments);
 
         return newApartments;
     }
@@ -138,6 +154,12 @@ public class ApartmentService {
      */
     @Transactional
     public boolean saveOrUpdateApartment(Apartment apartment) {
+        // Validate apartment before saving
+        if (!isValidApartment(apartment)) {
+            log.warn("Skipping invalid apartment: {}", apartment.getExternalId());
+            return false;
+        }
+
         Optional<Apartment> existingApartment = apartmentRepository.findBySourceAndExternalId(
                 apartment.getSource(),
                 apartment.getExternalId());
@@ -154,6 +176,61 @@ public class ApartmentService {
             apartmentRepository.save(apartment);
             return true; // New
         }
+    }
+
+    /**
+     * Validate apartment data before saving
+     */
+    private boolean isValidApartment(Apartment apartment) {
+        if (apartment == null) {
+            log.debug("Apartment is null");
+            return false;
+        }
+
+        if (apartment.getSource() == null) {
+            log.debug("Apartment source is null for apartment {}", apartment.getExternalId());
+            return false;
+        }
+
+        if (apartment.getExternalId() == null || apartment.getExternalId().trim().isEmpty()) {
+            log.debug("Apartment external ID is null or empty");
+            return false;
+        }
+
+        if (apartment.getSourceUrl() == null || apartment.getSourceUrl().trim().isEmpty()) {
+            log.debug("Apartment source URL is null or empty for apartment {}", apartment.getExternalId());
+            return false;
+        }
+
+        if (apartment.getTitle() == null || apartment.getTitle().trim().isEmpty()) {
+            log.debug("Apartment title is null or empty for apartment {}", apartment.getExternalId());
+            return false;
+        }
+
+        if (apartment.getAddress() == null || apartment.getAddress().trim().isEmpty()) {
+            log.debug("Apartment address is null or empty for apartment {}", apartment.getExternalId());
+            return false;
+        }
+
+        if (apartment.getPricePerMonth() == null) {
+            log.debug("Apartment price is null for apartment {}", apartment.getExternalId());
+            return false;
+        }
+
+        if (apartment.getPricePerMonth().compareTo(BigDecimal.ZERO) <= 0) {
+            log.debug("Apartment price is zero or negative for apartment {}: {}",
+                    apartment.getExternalId(), apartment.getPricePerMonth());
+            return false;
+        }
+
+        // Price sanity check - reject apartments with unrealistic prices
+        if (apartment.getPricePerMonth().compareTo(new BigDecimal(200000)) > 0) {
+            log.debug("Apartment price is unrealistically high for apartment {}: {}",
+                    apartment.getExternalId(), apartment.getPricePerMonth());
+            return false;
+        }
+
+        return true;
     }
 
     /**

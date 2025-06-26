@@ -1,0 +1,1 @@
+- include concise logging for the individual scraping jobs
