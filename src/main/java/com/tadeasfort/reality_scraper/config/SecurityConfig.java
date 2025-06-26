@@ -5,6 +5,7 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -13,7 +14,6 @@ import org.springframework.security.config.annotation.authentication.configurati
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
-import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.web.SecurityFilterChain;
@@ -33,6 +33,9 @@ public class SecurityConfig {
 
         @Autowired
         private UserService userService;
+
+        @Value("${app.base-url}")
+        private String baseUrl;
 
         @Bean
         public AuthenticationManager authenticationManager(AuthenticationConfiguration config) throws Exception {
@@ -179,9 +182,7 @@ public class SecurityConfig {
                                                 .sessionFixation().migrateSession()
                                                 .maximumSessions(3)
                                                 .maxSessionsPreventsLogin(false))
-                                .csrf(AbstractHttpConfigurer::disable) // Disabled for HTMX simplicity, enable in
-                                                                       // production with proper
-                                                                       // CSRF tokens
+                                .csrf(csrf -> csrf.disable())
                                 .headers(headers -> headers
                                                 .frameOptions(Customizer.withDefaults())
                                                 .contentTypeOptions(Customizer.withDefaults())
