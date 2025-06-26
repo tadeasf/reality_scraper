@@ -14,7 +14,9 @@ import org.springframework.stereotype.Service;
 import org.thymeleaf.TemplateEngine;
 import org.thymeleaf.context.Context;
 
+import java.math.BigDecimal;
 import java.util.List;
+import java.util.Objects;
 
 @Service
 @RequiredArgsConstructor
@@ -142,17 +144,42 @@ public class EmailService {
             log.info("Attempting to send new apartments email to: {} with {} apartments",
                     user.getEmail(), apartments.size());
 
+            // Calculate aggregated statistics
+            int apartmentCount = apartments.size();
+            long sourceCount = apartments.stream()
+                    .map(Apartment::getSource)
+                    .distinct()
+                    .count();
+
+            Double avgPrice = null;
+            String priceRange = null;
+
+            if (!apartments.isEmpty()) {
+                List<BigDecimal> prices = apartments.stream()
+                        .map(Apartment::getPricePerMonth)
+                        .filter(Objects::nonNull)
+                        .toList();
+
+                if (!prices.isEmpty()) {
+                    avgPrice = prices.stream()
+                            .mapToDouble(BigDecimal::doubleValue)
+                            .average()
+                            .orElse(0.0);
+
+                    BigDecimal minPrice = prices.stream().min(BigDecimal::compareTo).orElse(BigDecimal.ZERO);
+                    BigDecimal maxPrice = prices.stream().max(BigDecimal::compareTo).orElse(BigDecimal.ZERO);
+                    priceRange = formatPriceRange(minPrice, maxPrice);
+                }
+            }
+
             Context context = new Context();
             context.setVariable("firstName", user.getFirstName());
-            context.setVariable("apartments", apartments);
-            context.setVariable("apartmentCount", apartments.size());
-            context.setVariable("dashboardUrl", baseUrl + "/dashboard/scraping");
-            context.setVariable("preferencesUrl", baseUrl + "/dashboard/preferences");
-            context.setVariable("baseUrl", baseUrl);
-
-            // Add user preferences to email context
-            context.setVariable("userPreferences", user);
+            context.setVariable("apartmentCount", apartmentCount);
+            context.setVariable("sourceCount", sourceCount);
+            context.setVariable("avgPrice", avgPrice);
+            context.setVariable("priceRange", priceRange);
             context.setVariable("scrapingDate", java.time.LocalDateTime.now());
+            context.setVariable("userPreferences", user);
 
             // Format user preferences for display
             String preferredFlatTypesDisplay = user.getPreferredFlatTypes() != null
@@ -171,10 +198,12 @@ public class EmailService {
 
             context.setVariable("preferredFlatTypesDisplay", preferredFlatTypesDisplay);
             context.setVariable("preferredDistrictsDisplay", preferredDistrictsDisplay);
+            context.setVariable("dashboardUrl", baseUrl + "/dashboard/scraping");
+            context.setVariable("preferencesUrl", baseUrl + "/dashboard/preferences");
+            context.setVariable("baseUrl", baseUrl);
 
             String htmlContent = templateEngine.process("emails/new-apartments", context);
-
-            String subject = String.format("New Apartments Found (%d matches) - Reality Scraper", apartments.size());
+            String subject = String.format("🏠 New Apartments Found (%d matches) - Najdi Byt", apartments.size());
 
             // Send to primary email
             sendHtmlEmail(user.getEmail(), subject, htmlContent);
@@ -196,10 +225,25 @@ public class EmailService {
 
             log.info("New apartments email sent successfully to: {} and {} additional addresses",
                     user.getEmail(), user.getAdditionalEmails() != null ? user.getAdditionalEmails().size() : 0);
+
         } catch (Exception e) {
             log.error("Failed to send new apartments email to: {}. Error: {}", user.getEmail(), e.getMessage(), e);
             throw new RuntimeException("Failed to send new apartments email: " + e.getMessage(), e);
         }
+    }
+
+    private String formatPriceRange(BigDecimal minPrice, BigDecimal maxPrice) {
+        if (minPrice.equals(maxPrice)) {
+            return formatPrice(minPrice);
+        }
+        return formatPrice(minPrice) + " - " + formatPrice(maxPrice);
+    }
+
+    private String formatPrice(BigDecimal price) {
+        if (price.compareTo(BigDecimal.valueOf(1000)) >= 0) {
+            return String.format("%.0fk", price.doubleValue() / 1000);
+        }
+        return String.format("%.0f", price.doubleValue());
     }
 
     public void sendSupportRequestEmail(String name, String email, String category, String subject, String message) {

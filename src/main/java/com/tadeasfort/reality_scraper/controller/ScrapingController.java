@@ -2,7 +2,6 @@ package com.tadeasfort.reality_scraper.controller;
 
 import com.tadeasfort.reality_scraper.model.Apartment;
 import com.tadeasfort.reality_scraper.model.User;
-import com.tadeasfort.reality_scraper.repository.ApartmentRepository;
 import com.tadeasfort.reality_scraper.service.ApartmentService;
 import com.tadeasfort.reality_scraper.service.ScrapingJobService;
 import com.tadeasfort.reality_scraper.service.UserService;
@@ -11,13 +10,17 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import org.springframework.format.annotation.DateTimeFormat;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
 
@@ -27,7 +30,6 @@ import java.util.Set;
 @Slf4j
 public class ScrapingController {
 
-    private final ApartmentRepository apartmentRepository;
     private final ApartmentService apartmentService;
     private final ScrapingJobService scrapingJobService;
     private final UserService userService;
@@ -43,86 +45,93 @@ public class ScrapingController {
             @RequestParam(required = false) Set<User.PragueDistrict> districts,
             @RequestParam(required = false) Set<User.FlatType> flatTypes,
             @RequestParam(required = false) BigDecimal minPrice,
-            @RequestParam(required = false) BigDecimal maxPrice) {
+            @RequestParam(required = false) BigDecimal maxPrice,
+            @RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate fromDate,
+            @RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate toDate) {
 
         try {
-            // Get user with eagerly loaded preferences to avoid LazyInitializationException
-            User userWithPreferences = userService.findByIdWithPreferences(user.getId())
-                    .orElseThrow(() -> new RuntimeException("User not found"));
+            // Get user with preferences for filtering
+            User userWithPrefs = userService.findByIdWithPreferencesAndEmails(user.getId())
+                    .orElse(user);
 
-            // Get user's apartments with error handling and eager loading of districts
-            Pageable pageable = PageRequest.of(page, size);
-            Page<Apartment> apartments = null;
-            try {
-                // Use filter parameters if provided, otherwise fall back to user preferences
-                Set<User.PragueDistrict> finalDistricts = districts != null && !districts.isEmpty()
-                        ? districts
-                        : userWithPreferences.getPreferredDistricts();
-                Set<User.FlatType> finalFlatTypes = flatTypes != null && !flatTypes.isEmpty()
-                        ? flatTypes
-                        : userWithPreferences.getPreferredFlatTypes();
-                BigDecimal finalMinPrice = minPrice != null ? minPrice
-                        : (userWithPreferences.getMinPrice() != null ? new BigDecimal(userWithPreferences.getMinPrice())
-                                : BigDecimal.ZERO);
-                BigDecimal finalMaxPrice = maxPrice != null ? maxPrice
-                        : (userWithPreferences.getMaxPrice() != null ? new BigDecimal(userWithPreferences.getMaxPrice())
-                                : new BigDecimal(100000));
+            // Get job info
+            ScrapingJobService.ScrapingJobInfo jobInfo = scrapingJobService.getUserJobInfo(user.getId());
+            boolean hasActiveJob = scrapingJobService.hasActiveJob(user.getId());
 
-                apartments = apartmentRepository.findByUserPreferencesWithDistricts(
-                        finalDistricts, finalFlatTypes, sources, finalMinPrice, finalMaxPrice, pageable);
-            } catch (Exception e) {
-                log.error("Failed to load apartments for user {}: {}", user.getId(), e.getMessage());
-                // Create empty page as fallback
-                apartments = Page.empty(pageable);
+            // Set default date range if not specified
+            if (fromDate == null && toDate == null && jobInfo != null && jobInfo.getLastExecution() != null) {
+                // Default to last run
+                fromDate = jobInfo.getLastExecution().toLocalDate();
+                toDate = LocalDate.now();
+            } else if (fromDate == null && toDate == null) {
+                // Default to last week if no last run
+                fromDate = LocalDate.now().minusWeeks(1);
+                toDate = LocalDate.now();
             }
 
-            // Get job info with error handling
-            ScrapingJobService.ScrapingJobInfo jobInfo = null;
-            try {
-                jobInfo = scrapingJobService.getUserJobInfo(user.getId());
-            } catch (Exception e) {
-                log.error("Failed to load job info for user {}: {}", user.getId(), e.getMessage());
+            // Apply user's default filters if no specific filters are provided
+            if (districts == null || districts.isEmpty()) {
+                districts = userWithPrefs.getPreferredDistricts();
+            }
+            if (flatTypes == null || flatTypes.isEmpty()) {
+                flatTypes = userWithPrefs.getPreferredFlatTypes();
+            }
+            if (minPrice == null && userWithPrefs.getMinPrice() != null) {
+                minPrice = BigDecimal.valueOf(userWithPrefs.getMinPrice());
+            }
+            if (maxPrice == null && userWithPrefs.getMaxPrice() != null) {
+                maxPrice = BigDecimal.valueOf(userWithPrefs.getMaxPrice());
             }
 
-            // Get statistics with error handling
-            ApartmentService.ApartmentStatistics stats = null;
-            boolean hasActiveJob = false;
-            try {
-                stats = apartmentService.getApartmentStatistics();
-                hasActiveJob = scrapingJobService.hasActiveJob(user.getId());
-            } catch (Exception e) {
-                log.error("Failed to load statistics or job status for user {}: {}", user.getId(), e.getMessage());
-                // Create default statistics as fallback
-                stats = new ApartmentService.ApartmentStatistics(0, 0, 0.0, 0.0, 0.0);
+            // Set reasonable defaults for price range if still null
+            if (minPrice == null) {
+                minPrice = BigDecimal.ZERO;
+            }
+            if (maxPrice == null) {
+                maxPrice = BigDecimal.valueOf(100000); // 100k CZK
             }
 
-            model.addAttribute("apartments", apartments);
+            // Get apartments with filtering
+            Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
+            Page<Apartment> apartments = apartmentService
+                    .findApartmentsByUserPreferencesWithDistrictsAndSourcesAndDateRange(
+                            userWithPrefs, sources, districts, flatTypes, minPrice, maxPrice, fromDate, toDate,
+                            pageable);
+
+            // Get all available values for filters
+            List<Apartment.ApartmentSource> availableSources = Arrays.asList(Apartment.ApartmentSource.values());
+            List<User.PragueDistrict> allDistricts = Arrays.asList(User.PragueDistrict.values());
+            List<User.FlatType> allFlatTypes = Arrays.asList(User.FlatType.values());
+
+            // Get statistics
+            ApartmentService.ApartmentStatistics stats = apartmentService.getApartmentStatistics();
+
+            // Add attributes to model
+            model.addAttribute("user", userWithPrefs);
             model.addAttribute("jobInfo", jobInfo);
-            model.addAttribute("stats", stats);
             model.addAttribute("hasActiveJob", hasActiveJob);
+            model.addAttribute("apartments", apartments);
+            model.addAttribute("stats", stats);
 
-            // Add available sources for filtering (only sources that have data in the
-            // database)
-            List<Apartment.ApartmentSource> availableSources = apartmentService.getActiveApartmentsBySource()
-                    .stream()
-                    .map(ApartmentService.SourceStats::source)
-                    .toList();
+            // Filter options
             model.addAttribute("availableSources", availableSources);
-            model.addAttribute("selectedSources", sources);
+            model.addAttribute("allDistricts", allDistricts);
+            model.addAttribute("allFlatTypes", allFlatTypes);
 
-            // Add filter attributes for the template
+            // Selected filters
+            model.addAttribute("selectedSources", sources);
             model.addAttribute("selectedDistricts", districts);
             model.addAttribute("selectedFlatTypes", flatTypes);
             model.addAttribute("selectedMinPrice", minPrice);
             model.addAttribute("selectedMaxPrice", maxPrice);
-            model.addAttribute("allDistricts", User.PragueDistrict.values());
-            model.addAttribute("allFlatTypes", User.FlatType.values());
+            model.addAttribute("selectedFromDate", fromDate);
+            model.addAttribute("selectedToDate", toDate);
 
             return "dashboard/scraping/index";
 
         } catch (Exception e) {
-            log.error("Unexpected error in scraping dashboard for user {}: {}", user.getId(), e.getMessage(), e);
-            model.addAttribute("errorMessage", "Unable to load scraping dashboard. Please try again later.");
+            log.error("Error loading scraping dashboard for user {}: {}", user.getId(), e.getMessage(), e);
+            model.addAttribute("errorMessage", "Unable to load scraping dashboard. Please try again.");
             return "dashboard/scraping/index";
         }
     }
@@ -132,7 +141,7 @@ public class ScrapingController {
      */
     @PostMapping("/start")
     public String startScrapingJob(@AuthenticationPrincipal User user,
-            @RequestParam(defaultValue = "6") int intervalHours,
+            @RequestParam(defaultValue = "1") int intervalHours,
             RedirectAttributes redirectAttributes) {
 
         try {
@@ -182,64 +191,6 @@ public class ScrapingController {
             log.error("Failed to stop scraping job for user {}: {}", user.getId(), e.getMessage());
             redirectAttributes.addFlashAttribute("errorMessage",
                     "Failed to stop scraping job: " + e.getMessage());
-        }
-
-        return "redirect:/dashboard/scraping";
-    }
-
-    /**
-     * Pause scraping job for user
-     */
-    @PostMapping("/pause")
-    public String pauseScrapingJob(@AuthenticationPrincipal User user, RedirectAttributes redirectAttributes) {
-
-        try {
-            scrapingJobService.pauseUserScrapingJob(user.getId());
-            redirectAttributes.addFlashAttribute("successMessage", "Scraping job paused successfully.");
-
-        } catch (Exception e) {
-            log.error("Failed to pause scraping job for user {}: {}", user.getId(), e.getMessage());
-            redirectAttributes.addFlashAttribute("errorMessage",
-                    "Failed to pause scraping job: " + e.getMessage());
-        }
-
-        return "redirect:/dashboard/scraping";
-    }
-
-    /**
-     * Resume scraping job for user
-     */
-    @PostMapping("/resume")
-    public String resumeScrapingJob(@AuthenticationPrincipal User user, RedirectAttributes redirectAttributes) {
-
-        try {
-            scrapingJobService.resumeUserScrapingJob(user.getId());
-            redirectAttributes.addFlashAttribute("successMessage", "Scraping job resumed successfully.");
-
-        } catch (Exception e) {
-            log.error("Failed to resume scraping job for user {}: {}", user.getId(), e.getMessage());
-            redirectAttributes.addFlashAttribute("errorMessage",
-                    "Failed to resume scraping job: " + e.getMessage());
-        }
-
-        return "redirect:/dashboard/scraping";
-    }
-
-    /**
-     * Trigger immediate scraping
-     */
-    @PostMapping("/run-now")
-    public String runScrapingNow(@AuthenticationPrincipal User user, RedirectAttributes redirectAttributes) {
-
-        try {
-            scrapingJobService.triggerImmediateScraping(user.getId());
-            redirectAttributes.addFlashAttribute("successMessage",
-                    "Scraping job triggered successfully. Check back in a few minutes for results.");
-
-        } catch (Exception e) {
-            log.error("Failed to trigger scraping for user {}: {}", user.getId(), e.getMessage());
-            redirectAttributes.addFlashAttribute("errorMessage",
-                    "Failed to trigger scraping: " + e.getMessage());
         }
 
         return "redirect:/dashboard/scraping";

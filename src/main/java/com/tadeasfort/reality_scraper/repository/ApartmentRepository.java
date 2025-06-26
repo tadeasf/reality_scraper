@@ -60,6 +60,30 @@ public interface ApartmentRepository extends JpaRepository<Apartment, Long> {
                         Pageable pageable);
 
         /**
+         * Find apartments matching user preferences with multiple districts support,
+         * sources, and date range
+         */
+        @Query("SELECT DISTINCT a FROM Apartment a LEFT JOIN FETCH a.districts d WHERE " +
+                        "a.isActive = true AND " +
+                        "(:districts IS NULL OR d IN :districts) AND " +
+                        "(:flatTypes IS NULL OR a.flatType IN :flatTypes) AND " +
+                        "(:sources IS NULL OR a.source IN :sources) AND " +
+                        "a.pricePerMonth >= :minPrice AND " +
+                        "a.pricePerMonth <= :maxPrice AND " +
+                        "(:fromDate IS NULL OR a.createdAt >= :fromDate) AND " +
+                        "(:toDate IS NULL OR a.createdAt <= :toDate) " +
+                        "ORDER BY a.createdAt DESC")
+        Page<Apartment> findByUserPreferencesWithDistrictsAndDateRange(
+                        @Param("districts") Set<User.PragueDistrict> districts,
+                        @Param("flatTypes") Set<User.FlatType> flatTypes,
+                        @Param("sources") Set<Apartment.ApartmentSource> sources,
+                        @Param("minPrice") BigDecimal minPrice,
+                        @Param("maxPrice") BigDecimal maxPrice,
+                        @Param("fromDate") LocalDateTime fromDate,
+                        @Param("toDate") LocalDateTime toDate,
+                        Pageable pageable);
+
+        /**
          * Find apartments matching user preferences with multiple districts support
          */
         @Query("SELECT DISTINCT a FROM Apartment a LEFT JOIN a.districts d WHERE " +

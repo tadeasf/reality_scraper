@@ -61,14 +61,25 @@ public class ScrapingJobService {
     }
 
     /**
-     * Schedule scraping job for a user
+     * Schedule scraping job for user
      */
-    public void scheduleUserScrapingJob(Long userId, int intervalHours) {
+    public synchronized void scheduleUserScrapingJob(Long userId, int intervalHours) {
         try {
             String jobName = "user-scraping-" + userId;
             String triggerName = "user-scraping-trigger-" + userId;
 
             log.info("Scheduling scraping job for user {} with {} hour interval", userId, intervalHours);
+
+            // First, remove any existing job for this user to prevent duplicates
+            try {
+                JobKey existingJobKey = new JobKey(jobName, JOB_GROUP);
+                if (scheduler.checkExists(existingJobKey)) {
+                    log.info("Removing existing job for user {} before creating new one", userId);
+                    scheduler.deleteJob(existingJobKey);
+                }
+            } catch (SchedulerException e) {
+                log.warn("Failed to check/remove existing job for user {}: {}", userId, e.getMessage());
+            }
 
             // Create job detail
             JobDetail job = JobBuilder.newJob(UserScrapingJob.class)
