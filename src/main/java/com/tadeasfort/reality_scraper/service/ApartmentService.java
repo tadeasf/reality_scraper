@@ -15,12 +15,18 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.io.IOException;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
 import com.tadeasfort.reality_scraper.service.scraping.BezrealitkyScraper;
+import com.tadeasfort.reality_scraper.service.scraping.BytyScraper;
+import com.tadeasfort.reality_scraper.service.scraping.ERealityScraper;
+import com.tadeasfort.reality_scraper.service.scraping.RealityIdnesScraper;
 import com.tadeasfort.reality_scraper.config.ScrapingProperties;
 
 @Service
@@ -32,31 +38,81 @@ public class ApartmentService {
     private final ApartmentNotificationRepository apartmentNotificationRepository;
     private final SrealityScraper srealityScraper;
     private final BezrealitkyScraper bezrealitkyScraper;
+    private final ERealityScraper erealityScraper;
+    private final RealityIdnesScraper realityIdnesScraper;
+    private final BytyScraper bytyScraper;
     private final ScrapingProperties scrapingProperties;
+    private final JobResultLogger jobResultLogger;
 
     /**
      * Scrape apartments based on user preferences from multiple sources
      */
     @Transactional
     public int scrapeApartmentsForUser(User user) {
-        int totalNewApartments = 0;
+        Map<String, Integer> results = scrapeApartmentsForUserWithResults(user);
+        return results.values().stream().mapToInt(Integer::intValue).sum();
+    }
+
+    /**
+     * Scrape apartments based on user preferences from multiple sources and return
+     * results per source
+     */
+    @Transactional
+    public Map<String, Integer> scrapeApartmentsForUserWithResults(User user) {
+        Map<String, Integer> sourceResults = new HashMap<>();
 
         try {
             // Scrape from Sreality if enabled
             if (scrapingProperties.isSrealityEnabled()) {
-                totalNewApartments += scrapeFromSreality(user);
+                int srealityNew = scrapeFromSreality(user);
+                sourceResults.put("Sreality", srealityNew);
 
                 // Add delay between different sources
-                if (scrapingProperties.isBezrealitkyEnabled()) {
+                if (scrapingProperties.isBezrealitkyEnabled() || scrapingProperties.isErealityEnabled()) {
                     Thread.sleep(scrapingProperties.getRequestDelayMs());
                 }
             }
 
             // Scrape from Bezrealitky if enabled
             if (scrapingProperties.isBezrealitkyEnabled()) {
-                totalNewApartments += scrapeFromBezrealitky(user);
+                int bezrealitkyNew = scrapeFromBezrealitky(user);
+                sourceResults.put("Bezrealitky", bezrealitkyNew);
+
+                // Add delay between different sources
+                if (scrapingProperties.isErealityEnabled()) {
+                    Thread.sleep(scrapingProperties.getRequestDelayMs());
+                }
             }
 
+            // Scrape from eReality if enabled
+            if (scrapingProperties.isErealityEnabled()) {
+                int erealityNew = scrapeFromEReality(user);
+                sourceResults.put("eReality", erealityNew);
+
+                // Add delay between different sources
+                if (scrapingProperties.isRealityidnesEnabled()) {
+                    Thread.sleep(scrapingProperties.getRequestDelayMs());
+                }
+            }
+
+            // Scrape from RealityIdnes if enabled
+            if (scrapingProperties.isRealityidnesEnabled()) {
+                int realityIdnesNew = scrapeFromRealityIdnes(user);
+                sourceResults.put("RealityIdnes", realityIdnesNew);
+
+                // Add delay between different sources
+                if (scrapingProperties.isBytysEnabled()) {
+                    Thread.sleep(scrapingProperties.getRequestDelayMs());
+                }
+            }
+
+            // Scrape from Byty.cz if enabled
+            if (scrapingProperties.isBytysEnabled()) {
+                int bytysNew = scrapeFromBytysCz(user);
+                sourceResults.put("Byty.cz", bytysNew);
+            }
+
+            int totalNewApartments = sourceResults.values().stream().mapToInt(Integer::intValue).sum();
             log.info("Total scraping completed for user {}: {} new apartments from all sources",
                     user.getEmail(), totalNewApartments);
 
@@ -65,95 +121,289 @@ public class ApartmentService {
             throw new RuntimeException("Scraping failed", e);
         }
 
-        return totalNewApartments;
+        return sourceResults;
     }
 
     /**
      * Scrape apartments from Sreality
      */
     private int scrapeFromSreality(User user) throws IOException, InterruptedException {
-        // Build search URL based on user preferences
-        String searchUrl = srealityScraper.buildSearchUrl(
-                user.getPreferredDistricts(),
-                user.getPreferredFlatTypes(),
-                user.getMinPrice() != null ? new BigDecimal(user.getMinPrice()) : null,
-                user.getMaxPrice() != null ? new BigDecimal(user.getMaxPrice()) : null);
+        long startTime = System.currentTimeMillis();
 
-        log.info("Scraping Sreality for user {} with URL: {}", user.getEmail(), searchUrl);
+        try {
+            // Build search URL based on user preferences
+            String searchUrl = srealityScraper.buildSearchUrl(
+                    user.getPreferredDistricts(),
+                    user.getPreferredFlatTypes(),
+                    user.getMinPrice() != null ? new BigDecimal(user.getMinPrice()) : null,
+                    user.getMaxPrice() != null ? new BigDecimal(user.getMaxPrice()) : null);
 
-        // Scrape apartments
-        List<Apartment> scrapedApartments = srealityScraper.scrapeApartments(searchUrl);
+            log.info("Scraping Sreality for user {} with URL: {}", user.getEmail(), searchUrl);
 
-        int newApartments = 0;
-        int updatedApartments = 0;
-        int failedApartments = 0;
+            // Scrape apartments
+            List<Apartment> scrapedApartments = srealityScraper.scrapeApartments(searchUrl);
 
-        for (Apartment apartment : scrapedApartments) {
-            try {
-                if (saveOrUpdateApartment(apartment)) {
-                    newApartments++;
-                } else {
-                    updatedApartments++;
+            int newApartments = 0;
+            int updatedApartments = 0;
+            int failedApartments = 0;
+
+            for (Apartment apartment : scrapedApartments) {
+                try {
+                    if (saveOrUpdateApartment(apartment)) {
+                        newApartments++;
+                    } else {
+                        updatedApartments++;
+                    }
+                } catch (Exception e) {
+                    failedApartments++;
+                    log.error("Failed to save apartment {} from Sreality: {}",
+                            apartment.getExternalId(), e.getMessage());
+                    // Continue with next apartment instead of failing entire scraping
                 }
-            } catch (Exception e) {
-                failedApartments++;
-                log.error("Failed to save apartment {} from Sreality: {}",
-                        apartment.getExternalId(), e.getMessage());
-                // Continue with next apartment instead of failing entire scraping
             }
+
+            log.info("Sreality scraping completed for user {}: {} new, {} updated, {} failed apartments",
+                    user.getEmail(), newApartments, updatedApartments, failedApartments);
+
+            // Log source result
+            long duration = System.currentTimeMillis() - startTime;
+            jobResultLogger.logSourceResult(user.getId(), "Sreality", newApartments, updatedApartments,
+                    failedApartments, duration, true, null);
+
+            return newApartments;
+
+        } catch (Exception e) {
+            long duration = System.currentTimeMillis() - startTime;
+            jobResultLogger.logSourceResult(user.getId(), "Sreality", 0, 0, 0, duration, false, e.getMessage());
+            throw e;
         }
-
-        log.info("Sreality scraping completed for user {}: {} new, {} updated, {} failed apartments",
-                user.getEmail(), newApartments, updatedApartments, failedApartments);
-
-        return newApartments;
     }
 
     /**
      * Scrape apartments from Bezrealitky
      */
     private int scrapeFromBezrealitky(User user) throws IOException, InterruptedException {
-        // Build search URL based on user preferences
-        String searchUrl = bezrealitkyScraper.buildSearchUrl(
-                user.getPreferredDistricts(),
-                user.getPreferredFlatTypes(),
-                user.getMinPrice() != null ? new BigDecimal(user.getMinPrice()) : null,
-                user.getMaxPrice() != null ? new BigDecimal(user.getMaxPrice()) : null);
+        long startTime = System.currentTimeMillis();
 
-        log.info("Scraping Bezrealitky for user {} with URL: {}", user.getEmail(), searchUrl);
+        try {
+            // Build search URL based on user preferences
+            String searchUrl = bezrealitkyScraper.buildSearchUrl(
+                    user.getPreferredDistricts(),
+                    user.getPreferredFlatTypes(),
+                    user.getMinPrice() != null ? new BigDecimal(user.getMinPrice()) : null,
+                    user.getMaxPrice() != null ? new BigDecimal(user.getMaxPrice()) : null);
 
-        // Scrape apartments
-        List<Apartment> scrapedApartments = bezrealitkyScraper.scrapeApartments(searchUrl);
+            log.info("Scraping Bezrealitky for user {} with URL: {}", user.getEmail(), searchUrl);
 
-        int newApartments = 0;
-        int updatedApartments = 0;
-        int failedApartments = 0;
+            // Scrape apartments
+            List<Apartment> scrapedApartments = bezrealitkyScraper.scrapeApartments(searchUrl);
 
-        for (Apartment apartment : scrapedApartments) {
-            try {
-                if (saveOrUpdateApartment(apartment)) {
-                    newApartments++;
-                } else {
-                    updatedApartments++;
+            int newApartments = 0;
+            int updatedApartments = 0;
+            int failedApartments = 0;
+
+            for (Apartment apartment : scrapedApartments) {
+                try {
+                    if (saveOrUpdateApartment(apartment)) {
+                        newApartments++;
+                    } else {
+                        updatedApartments++;
+                    }
+                } catch (Exception e) {
+                    failedApartments++;
+                    log.error("Failed to save apartment {} from Bezrealitky: {}",
+                            apartment.getExternalId(), e.getMessage());
+                    // Continue with next apartment instead of failing entire scraping
                 }
-            } catch (Exception e) {
-                failedApartments++;
-                log.error("Failed to save apartment {} from Bezrealitky: {}",
-                        apartment.getExternalId(), e.getMessage());
-                // Continue with next apartment instead of failing entire scraping
             }
+
+            log.info("Bezrealitky scraping completed for user {}: {} new, {} updated, {} failed apartments",
+                    user.getEmail(), newApartments, updatedApartments, failedApartments);
+
+            // Log source result
+            long duration = System.currentTimeMillis() - startTime;
+            jobResultLogger.logSourceResult(user.getId(), "Bezrealitky", newApartments, updatedApartments,
+                    failedApartments, duration, true, null);
+
+            return newApartments;
+
+        } catch (Exception e) {
+            long duration = System.currentTimeMillis() - startTime;
+            jobResultLogger.logSourceResult(user.getId(), "Bezrealitky", 0, 0, 0, duration, false, e.getMessage());
+            throw e;
         }
+    }
 
-        log.info("Bezrealitky scraping completed for user {}: {} new, {} updated, {} failed apartments",
-                user.getEmail(), newApartments, updatedApartments, failedApartments);
+    /**
+     * Scrape apartments from eReality
+     */
+    private int scrapeFromEReality(User user) throws IOException, InterruptedException {
+        long startTime = System.currentTimeMillis();
 
-        return newApartments;
+        try {
+            // Build search URL based on user preferences
+            String searchUrl = erealityScraper.buildSearchUrl(
+                    user.getPreferredDistricts(),
+                    user.getPreferredFlatTypes(),
+                    user.getMinPrice() != null ? new BigDecimal(user.getMinPrice()) : null,
+                    user.getMaxPrice() != null ? new BigDecimal(user.getMaxPrice()) : null);
+
+            log.info("Scraping eReality for user {} with URL: {}", user.getEmail(), searchUrl);
+
+            // Scrape apartments
+            List<Apartment> scrapedApartments = erealityScraper.scrapeApartments(searchUrl);
+
+            int newApartments = 0;
+            int updatedApartments = 0;
+            int failedApartments = 0;
+
+            for (Apartment apartment : scrapedApartments) {
+                try {
+                    if (saveOrUpdateApartment(apartment)) {
+                        newApartments++;
+                    } else {
+                        updatedApartments++;
+                    }
+                } catch (Exception e) {
+                    failedApartments++;
+                    log.error("Failed to save apartment {} from eReality: {}",
+                            apartment.getExternalId(), e.getMessage());
+                    // Continue with next apartment instead of failing entire scraping
+                }
+            }
+
+            log.info("eReality scraping completed for user {}: {} new, {} updated, {} failed apartments",
+                    user.getEmail(), newApartments, updatedApartments, failedApartments);
+
+            // Log source result
+            long duration = System.currentTimeMillis() - startTime;
+            jobResultLogger.logSourceResult(user.getId(), "eReality", newApartments, updatedApartments,
+                    failedApartments, duration, true, null);
+
+            return newApartments;
+
+        } catch (Exception e) {
+            long duration = System.currentTimeMillis() - startTime;
+            jobResultLogger.logSourceResult(user.getId(), "eReality", 0, 0, 0, duration, false, e.getMessage());
+            throw e;
+        }
+    }
+
+    /**
+     * Scrape apartments from RealityIdnes
+     */
+    private int scrapeFromRealityIdnes(User user) throws IOException, InterruptedException {
+        long startTime = System.currentTimeMillis();
+
+        try {
+            // Build search URL based on user preferences
+            String searchUrl = realityIdnesScraper.buildSearchUrl(
+                    user.getPreferredDistricts(),
+                    user.getPreferredFlatTypes(),
+                    user.getMinPrice() != null ? new BigDecimal(user.getMinPrice()) : null,
+                    user.getMaxPrice() != null ? new BigDecimal(user.getMaxPrice()) : null);
+
+            log.info("Scraping RealityIdnes for user {} with URL: {}", user.getEmail(), searchUrl);
+
+            // Scrape apartments with user context for enhanced filtering and age tracking
+            List<Apartment> scrapedApartments = realityIdnesScraper.scrapeApartmentsWithUserContext(
+                    searchUrl, user.getPreferredDistricts());
+
+            int newApartments = 0;
+            int updatedApartments = 0;
+            int failedApartments = 0;
+
+            for (Apartment apartment : scrapedApartments) {
+                try {
+                    if (saveOrUpdateApartment(apartment)) {
+                        newApartments++;
+                    } else {
+                        updatedApartments++;
+                    }
+                } catch (Exception e) {
+                    failedApartments++;
+                    log.error("Failed to save apartment {} from RealityIdnes: {}",
+                            apartment.getExternalId(), e.getMessage());
+                    // Continue with next apartment instead of failing entire scraping
+                }
+            }
+
+            log.info("RealityIdnes scraping completed for user {}: {} new, {} updated, {} failed apartments",
+                    user.getEmail(), newApartments, updatedApartments, failedApartments);
+
+            // Log source result
+            long duration = System.currentTimeMillis() - startTime;
+            jobResultLogger.logSourceResult(user.getId(), "RealityIdnes", newApartments, updatedApartments,
+                    failedApartments, duration, true, null);
+
+            return newApartments;
+
+        } catch (Exception e) {
+            long duration = System.currentTimeMillis() - startTime;
+            jobResultLogger.logSourceResult(user.getId(), "RealityIdnes", 0, 0, 0, duration, false, e.getMessage());
+            throw e;
+        }
+    }
+
+    /**
+     * Scrape apartments from Byty.cz
+     */
+    private int scrapeFromBytysCz(User user) throws IOException, InterruptedException {
+        long startTime = System.currentTimeMillis();
+
+        try {
+            // Build search URL based on user preferences (note: Byty.cz doesn't support
+            // district filtering directly)
+            String searchUrl = bytyScraper.buildSearchUrl(
+                    user.getPreferredFlatTypes(),
+                    user.getMinPrice() != null ? new BigDecimal(user.getMinPrice()) : null,
+                    user.getMaxPrice() != null ? new BigDecimal(user.getMaxPrice()) : null);
+
+            log.info("Scraping Byty.cz for user {} with URL: {}", user.getEmail(), searchUrl);
+
+            // Scrape apartments
+            List<Apartment> scrapedApartments = bytyScraper.scrapeApartments(searchUrl);
+
+            int newApartments = 0;
+            int updatedApartments = 0;
+            int failedApartments = 0;
+
+            for (Apartment apartment : scrapedApartments) {
+                try {
+                    if (saveOrUpdateApartment(apartment)) {
+                        newApartments++;
+                    } else {
+                        updatedApartments++;
+                    }
+                } catch (Exception e) {
+                    failedApartments++;
+                    log.error("Failed to save apartment {} from Byty.cz: {}",
+                            apartment.getExternalId(), e.getMessage());
+                    // Continue with next apartment instead of failing entire scraping
+                }
+            }
+
+            log.info("Byty.cz scraping completed for user {}: {} new, {} updated, {} failed apartments",
+                    user.getEmail(), newApartments, updatedApartments, failedApartments);
+
+            // Log source result
+            long duration = System.currentTimeMillis() - startTime;
+            jobResultLogger.logSourceResult(user.getId(), "Byty.cz", newApartments, updatedApartments,
+                    failedApartments, duration, true, null);
+
+            return newApartments;
+
+        } catch (Exception e) {
+            long duration = System.currentTimeMillis() - startTime;
+            jobResultLogger.logSourceResult(user.getId(), "Byty.cz", 0, 0, 0, duration, false, e.getMessage());
+            throw e;
+        }
     }
 
     /**
      * Save or update apartment (returns true if new, false if updated)
      */
-    @Transactional
+    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.REQUIRES_NEW)
     public boolean saveOrUpdateApartment(Apartment apartment) {
         // Validate apartment before saving
         if (!isValidApartment(apartment)) {
@@ -161,21 +411,28 @@ public class ApartmentService {
             return false;
         }
 
-        Optional<Apartment> existingApartment = apartmentRepository.findBySourceAndExternalId(
-                apartment.getSource(),
-                apartment.getExternalId());
+        try {
+            Optional<Apartment> existingApartment = apartmentRepository.findBySourceAndExternalId(
+                    apartment.getSource(),
+                    apartment.getExternalId());
 
-        if (existingApartment.isPresent()) {
-            // Update existing apartment
-            Apartment existing = existingApartment.get();
-            updateApartmentData(existing, apartment);
-            existing.updateLastSeen();
-            apartmentRepository.save(existing);
-            return false; // Updated
-        } else {
-            // Save new apartment
-            apartmentRepository.save(apartment);
-            return true; // New
+            if (existingApartment.isPresent()) {
+                // Update existing apartment
+                Apartment existing = existingApartment.get();
+                updateApartmentData(existing, apartment);
+                existing.updateLastSeen();
+                apartmentRepository.save(existing);
+                return false; // Updated
+            } else {
+                // Save new apartment
+                apartmentRepository.save(apartment);
+                return true; // New
+            }
+        } catch (Exception e) {
+            log.error("Failed to save apartment {} from {}: {}",
+                    apartment.getExternalId(), apartment.getSource(), e.getMessage());
+            // Re-throw to let caller handle the error count
+            throw e;
         }
     }
 
@@ -287,13 +544,45 @@ public class ApartmentService {
      */
     public Page<Apartment> findApartmentsByUserPreferencesWithDistrictsAndSources(User user,
             Set<Apartment.ApartmentSource> sources, Pageable pageable) {
-        return apartmentRepository.findByUserPreferencesWithDistricts(
-                user.getPreferredDistricts(),
-                user.getPreferredFlatTypes(),
-                sources,
-                user.getMinPrice() != null ? new BigDecimal(user.getMinPrice()) : BigDecimal.ZERO,
-                user.getMaxPrice() != null ? new BigDecimal(user.getMaxPrice()) : new BigDecimal(100000),
+        Set<User.PragueDistrict> districts = user.getPreferredDistricts();
+        Set<User.FlatType> flatTypes = user.getPreferredFlatTypes();
+        BigDecimal minPrice = user.getMinPrice() != null ? BigDecimal.valueOf(user.getMinPrice()) : BigDecimal.ZERO;
+        BigDecimal maxPrice = user.getMaxPrice() != null ? BigDecimal.valueOf(user.getMaxPrice())
+                : BigDecimal.valueOf(100000);
+
+        return apartmentRepository.findByUserPreferencesWithDistricts(districts, flatTypes, sources, minPrice, maxPrice,
                 pageable);
+    }
+
+    /**
+     * Find apartments by user preferences with sources and date range filtering
+     */
+    public Page<Apartment> findApartmentsByUserPreferencesWithDistrictsAndSourcesAndDateRange(User user,
+            Set<Apartment.ApartmentSource> sources, Set<User.PragueDistrict> districts, Set<User.FlatType> flatTypes,
+            BigDecimal minPrice, BigDecimal maxPrice, LocalDate fromDate, LocalDate toDate, Pageable pageable) {
+
+        // Convert LocalDate to LocalDateTime for the start and end of day
+        // Use reasonable defaults if dates are null to avoid Hibernate 6 null parameter
+        // issues
+        LocalDateTime fromDateTime;
+        LocalDateTime toDateTime;
+
+        if (fromDate != null) {
+            fromDateTime = fromDate.atStartOfDay();
+        } else {
+            // Default to 6 months ago if no fromDate specified
+            fromDateTime = LocalDateTime.now().minusMonths(6);
+        }
+
+        if (toDate != null) {
+            toDateTime = toDate.atTime(23, 59, 59);
+        } else {
+            // Default to now if no toDate specified
+            toDateTime = LocalDateTime.now();
+        }
+
+        return apartmentRepository.findByUserPreferencesWithDistrictsAndDateRange(
+                districts, flatTypes, sources, minPrice, maxPrice, fromDateTime, toDateTime, pageable);
     }
 
     /**

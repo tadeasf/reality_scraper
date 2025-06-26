@@ -61,14 +61,25 @@ public class ScrapingJobService {
     }
 
     /**
-     * Schedule scraping job for a user
+     * Schedule scraping job for user
      */
-    public void scheduleUserScrapingJob(Long userId, int intervalHours) {
+    public synchronized void scheduleUserScrapingJob(Long userId, int intervalHours) {
         try {
             String jobName = "user-scraping-" + userId;
             String triggerName = "user-scraping-trigger-" + userId;
 
             log.info("Scheduling scraping job for user {} with {} hour interval", userId, intervalHours);
+
+            // First, remove any existing job for this user to prevent duplicates
+            try {
+                JobKey existingJobKey = new JobKey(jobName, JOB_GROUP);
+                if (scheduler.checkExists(existingJobKey)) {
+                    log.info("Removing existing job for user {} before creating new one", userId);
+                    scheduler.deleteJob(existingJobKey);
+                }
+            } catch (SchedulerException e) {
+                log.warn("Failed to check/remove existing job for user {}: {}", userId, e.getMessage());
+            }
 
             // Create job detail
             JobDetail job = JobBuilder.newJob(UserScrapingJob.class)
@@ -225,10 +236,75 @@ public class ScrapingJobService {
     public ScrapingJobInfo getUserJobInfo(Long userId) {
         try {
             String redisKey = REDIS_KEY_PREFIX + userId;
-            return (ScrapingJobInfo) redisTemplate.opsForValue().get(redisKey);
+            ScrapingJobInfo jobInfo = (ScrapingJobInfo) redisTemplate.opsForValue().get(redisKey);
+
+            // If Redis has the info, return it
+            if (jobInfo != null) {
+                return jobInfo;
+            }
+
+            // Fallback: if Redis doesn't have info but job exists in Quartz, create minimal
+            // info
+            if (hasActiveJob(userId)) {
+                log.info("Creating fallback job info for user {} (Redis lookup failed but job exists)", userId);
+                String jobName = "user-scraping-" + userId;
+                String triggerName = "user-scraping-trigger-" + userId;
+
+                // Try to get interval from trigger if possible
+                int intervalHours = 1; // Default
+                try {
+                    TriggerKey triggerKey = new TriggerKey(triggerName, TRIGGER_GROUP);
+                    Trigger trigger = scheduler.getTrigger(triggerKey);
+                    if (trigger instanceof SimpleTrigger) {
+                        SimpleTrigger simpleTrigger = (SimpleTrigger) trigger;
+                        long intervalMs = simpleTrigger.getRepeatInterval();
+                        intervalHours = (int) (intervalMs / (1000 * 60 * 60)); // Convert to hours
+                    }
+                } catch (Exception e) {
+                    log.debug("Could not retrieve interval from trigger for user {}: {}", userId, e.getMessage());
+                }
+
+                ScrapingJobInfo fallbackInfo = new ScrapingJobInfo(
+                        userId,
+                        jobName,
+                        triggerName,
+                        intervalHours,
+                        LocalDateTime.now(), // We don't know the real creation time
+                        null, // We don't know the last execution
+                        true);
+
+                // Try to store it back in Redis for future use
+                try {
+                    redisTemplate.opsForValue().set(redisKey, fallbackInfo);
+                    log.debug("Stored fallback job info in Redis for user {}", userId);
+                } catch (Exception redisException) {
+                    log.debug("Could not store fallback job info in Redis for user {}: {}", userId,
+                            redisException.getMessage());
+                }
+
+                return fallbackInfo;
+            }
+
+            return null;
         } catch (Exception e) {
             log.warn("Failed to get job info from Redis for user {}: {}", userId, e.getMessage());
-            // Return null if Redis is unavailable
+
+            // Even if Redis fails completely, try the fallback approach
+            if (hasActiveJob(userId)) {
+                log.info("Redis completely failed, creating minimal fallback job info for user {}", userId);
+                String jobName = "user-scraping-" + userId;
+                String triggerName = "user-scraping-trigger-" + userId;
+
+                return new ScrapingJobInfo(
+                        userId,
+                        jobName,
+                        triggerName,
+                        1, // Default interval
+                        LocalDateTime.now(),
+                        null,
+                        true);
+            }
+
             return null;
         }
     }

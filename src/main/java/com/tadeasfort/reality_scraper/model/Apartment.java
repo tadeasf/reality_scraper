@@ -184,6 +184,9 @@ public class Apartment {
     public enum ApartmentSource {
         SREALITY("Sreality.cz"),
         BEZREALITKY("Bezrealitky.cz"),
+        EREALITY("eReality.cz"),
+        REALITYIDNES("Reality.iDNES.cz"),
+        BYTY_CZ("Byty.cz"),
         REALITYMIX("RealityMix.cz"),
         MMREALITY("M&M Reality"),
         OTHER("Other");
