@@ -2,6 +2,7 @@ package com.tadeasfort.reality_scraper.controller;
 
 import com.tadeasfort.reality_scraper.model.Apartment;
 import com.tadeasfort.reality_scraper.model.User;
+import com.tadeasfort.reality_scraper.repository.ApartmentRepository;
 import com.tadeasfort.reality_scraper.service.ApartmentService;
 import com.tadeasfort.reality_scraper.service.ScrapingJobService;
 import com.tadeasfort.reality_scraper.service.UserService;
@@ -16,6 +17,7 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Set;
 
@@ -25,6 +27,7 @@ import java.util.Set;
 @Slf4j
 public class ScrapingController {
 
+    private final ApartmentRepository apartmentRepository;
     private final ApartmentService apartmentService;
     private final ScrapingJobService scrapingJobService;
     private final UserService userService;
@@ -36,7 +39,11 @@ public class ScrapingController {
     public String scrapingDashboard(Model model, @AuthenticationPrincipal User user,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size,
-            @RequestParam(required = false) Set<Apartment.ApartmentSource> sources) {
+            @RequestParam(required = false) Set<Apartment.ApartmentSource> sources,
+            @RequestParam(required = false) Set<User.PragueDistrict> districts,
+            @RequestParam(required = false) Set<User.FlatType> flatTypes,
+            @RequestParam(required = false) BigDecimal minPrice,
+            @RequestParam(required = false) BigDecimal maxPrice) {
 
         try {
             // Get user with eagerly loaded preferences to avoid LazyInitializationException
@@ -47,13 +54,22 @@ public class ScrapingController {
             Pageable pageable = PageRequest.of(page, size);
             Page<Apartment> apartments = null;
             try {
-                if (sources != null && !sources.isEmpty()) {
-                    apartments = apartmentService.findApartmentsByUserPreferencesWithDistrictsAndSources(
-                            userWithPreferences, sources, pageable);
-                } else {
-                    apartments = apartmentService.findApartmentsByUserPreferencesWithDistricts(userWithPreferences,
-                            pageable);
-                }
+                // Use filter parameters if provided, otherwise fall back to user preferences
+                Set<User.PragueDistrict> finalDistricts = districts != null && !districts.isEmpty()
+                        ? districts
+                        : userWithPreferences.getPreferredDistricts();
+                Set<User.FlatType> finalFlatTypes = flatTypes != null && !flatTypes.isEmpty()
+                        ? flatTypes
+                        : userWithPreferences.getPreferredFlatTypes();
+                BigDecimal finalMinPrice = minPrice != null ? minPrice
+                        : (userWithPreferences.getMinPrice() != null ? new BigDecimal(userWithPreferences.getMinPrice())
+                                : BigDecimal.ZERO);
+                BigDecimal finalMaxPrice = maxPrice != null ? maxPrice
+                        : (userWithPreferences.getMaxPrice() != null ? new BigDecimal(userWithPreferences.getMaxPrice())
+                                : new BigDecimal(100000));
+
+                apartments = apartmentRepository.findByUserPreferencesWithDistricts(
+                        finalDistricts, finalFlatTypes, sources, finalMinPrice, finalMaxPrice, pageable);
             } catch (Exception e) {
                 log.error("Failed to load apartments for user {}: {}", user.getId(), e.getMessage());
                 // Create empty page as fallback
@@ -93,6 +109,14 @@ public class ScrapingController {
                     .toList();
             model.addAttribute("availableSources", availableSources);
             model.addAttribute("selectedSources", sources);
+
+            // Add filter attributes for the template
+            model.addAttribute("selectedDistricts", districts);
+            model.addAttribute("selectedFlatTypes", flatTypes);
+            model.addAttribute("selectedMinPrice", minPrice);
+            model.addAttribute("selectedMaxPrice", maxPrice);
+            model.addAttribute("allDistricts", User.PragueDistrict.values());
+            model.addAttribute("allFlatTypes", User.FlatType.values());
 
             return "dashboard/scraping/index";
 

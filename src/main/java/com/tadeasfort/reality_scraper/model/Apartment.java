@@ -186,6 +186,7 @@ public class Apartment {
         BEZREALITKY("Bezrealitky.cz"),
         EREALITY("eReality.cz"),
         REALITYIDNES("Reality.iDNES.cz"),
+        BYTY_CZ("Byty.cz"),
         REALITYMIX("RealityMix.cz"),
         MMREALITY("M&M Reality"),
         OTHER("Other");
