@@ -29,7 +29,7 @@ public class RealityIdnesScraper {
     private static final Pattern PRICE_PATTERN = Pattern.compile("([0-9\\s]+)\\s*Kč/měsíc");
     private static final Pattern AREA_PATTERN = Pattern.compile("([0-9]+)\\s*m²");
     private static final Pattern FLAT_TYPE_PATTERN = Pattern.compile("(\\d+\\+(?:kk|\\d+))");
-    private static final Pattern LISTING_ID_PATTERN = Pattern.compile("s-result-id=([a-f0-9]+)");
+    private static final Pattern LISTING_ID_PATTERN = Pattern.compile("/detail/[^/]+/[^/]+/[^/]+/([a-f0-9]+)/?");
 
     // RealityIdnes flat type parameter mappings
     private static final Map<User.FlatType, String> FLAT_TYPE_MAPPING = new HashMap<>() {
@@ -129,7 +129,8 @@ public class RealityIdnesScraper {
                         .get();
 
                 // Find apartment listing elements - based on the structure we can see
-                Elements apartmentElements = doc.select("a[href*='/estate/']");
+                // RealityIdnes uses /detail/ URLs inside c-products__inner divs
+                Elements apartmentElements = doc.select("div.c-products__inner a.c-products__link[href*='/detail/']");
 
                 if (apartmentElements.isEmpty()) {
                     log.info("No more apartments found on page {}, stopping", currentPage);
@@ -244,7 +245,7 @@ public class RealityIdnesScraper {
      * Extract listing ID from element or URL
      */
     private String extractListingId(Element element, String href) {
-        // Try to find s-result-id parameter
+        // Try to find listing ID from detail URL pattern
         Matcher matcher = LISTING_ID_PATTERN.matcher(href);
         if (matcher.find()) {
             return matcher.group(1);
@@ -256,10 +257,10 @@ public class RealityIdnesScraper {
             return dataId;
         }
 
-        // Fallback: extract from href path
+        // Fallback: extract from href path (look for long hex strings)
         String[] pathParts = href.split("/");
         for (String part : pathParts) {
-            if (part.length() > 10 && part.matches("[a-f0-9]+")) {
+            if (part.length() > 20 && part.matches("[a-f0-9]+")) {
                 return part;
             }
         }
@@ -272,7 +273,13 @@ public class RealityIdnesScraper {
      * Extract title from apartment element
      */
     private String extractTitle(Element element) {
-        // Look in the element's text content
+        // Look for title in the c-products__content div
+        Element titleElement = element.select("h2.c-products__title").first();
+        if (titleElement != null) {
+            return titleElement.text().trim();
+        }
+
+        // Fallback: look in the element's text content
         String text = element.text();
         if (text != null && !text.trim().isEmpty()) {
             return text.trim();
@@ -281,9 +288,9 @@ public class RealityIdnesScraper {
         // Look for title in nearby elements (going up the DOM tree)
         Element parent = element.parent();
         while (parent != null) {
-            Element titleElement = parent.selectFirst("h2, h3, .title, [class*='title']");
-            if (titleElement != null) {
-                return titleElement.text().trim();
+            Element titleElement2 = parent.selectFirst("h2, h3, .title, [class*='title']");
+            if (titleElement2 != null) {
+                return titleElement2.text().trim();
             }
             parent = parent.parent();
             if (parent.tagName().equals("body"))
@@ -297,7 +304,22 @@ public class RealityIdnesScraper {
      * Extract price from apartment element
      */
     private BigDecimal extractPrice(Element element) {
-        // Look in the element's text content and nearby elements
+        // Look for price in the c-products__price strong element
+        Element priceElement = element.select("p.c-products__price strong").first();
+        if (priceElement != null) {
+            String priceText = priceElement.text();
+            Matcher matcher = PRICE_PATTERN.matcher(priceText);
+            if (matcher.find()) {
+                try {
+                    String priceStr = matcher.group(1).replaceAll("\\s+", "");
+                    return new BigDecimal(priceStr);
+                } catch (NumberFormatException e) {
+                    log.debug("Could not parse price: {}", matcher.group(1));
+                }
+            }
+        }
+
+        // Fallback: look in the element's text content and nearby elements
         Element current = element;
         for (int i = 0; i < 3; i++) { // Check element and up to 2 parents
             if (current == null)
@@ -324,7 +346,13 @@ public class RealityIdnesScraper {
      * Extract address from apartment element
      */
     private String extractAddress(Element element) {
-        // Look in the element's text content
+        // Look for address in the c-products__info element
+        Element addressElement = element.select("p.c-products__info").first();
+        if (addressElement != null) {
+            return addressElement.text().trim();
+        }
+
+        // Fallback: Look in the element's text content
         String text = element.text();
 
         // Look for patterns like "street, Praha X - district"
