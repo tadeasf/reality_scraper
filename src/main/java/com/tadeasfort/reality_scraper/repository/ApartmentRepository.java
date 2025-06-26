@@ -70,8 +70,8 @@ public interface ApartmentRepository extends JpaRepository<Apartment, Long> {
                         "(:sources IS NULL OR a.source IN :sources) AND " +
                         "a.pricePerMonth >= :minPrice AND " +
                         "a.pricePerMonth <= :maxPrice AND " +
-                        "(:fromDate IS NULL OR a.createdAt >= :fromDate) AND " +
-                        "(:toDate IS NULL OR a.createdAt <= :toDate) " +
+                        "a.createdAt >= :fromDate AND " +
+                        "a.createdAt <= :toDate " +
                         "ORDER BY a.createdAt DESC")
         Page<Apartment> findByUserPreferencesWithDistrictsAndDateRange(
                         @Param("districts") Set<User.PragueDistrict> districts,

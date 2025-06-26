@@ -131,7 +131,36 @@ public class ScrapingController {
 
         } catch (Exception e) {
             log.error("Error loading scraping dashboard for user {}: {}", user.getId(), e.getMessage(), e);
-            model.addAttribute("errorMessage", "Unable to load scraping dashboard. Please try again.");
+
+            // For SQL parameter errors, provide a more specific message
+            if (e.getMessage().contains("could not determine data type of parameter")) {
+                model.addAttribute("errorMessage",
+                        "Database query error. Please try refreshing the page or contact support if the issue persists.");
+            } else {
+                model.addAttribute("errorMessage", "Unable to load scraping dashboard. Please try again.");
+            }
+
+            // Provide minimal model attributes so the page can still render
+            model.addAttribute("user", user);
+            model.addAttribute("jobInfo", null);
+            model.addAttribute("hasActiveJob", false);
+            model.addAttribute("apartments", Page.empty(PageRequest.of(0, 20)));
+            model.addAttribute("stats", new ApartmentService.ApartmentStatistics(0, 0, 0.0, 0.0, 0.0));
+
+            // Filter options for empty state
+            model.addAttribute("availableSources", Arrays.asList(Apartment.ApartmentSource.values()));
+            model.addAttribute("allDistricts", Arrays.asList(User.PragueDistrict.values()));
+            model.addAttribute("allFlatTypes", Arrays.asList(User.FlatType.values()));
+
+            // Empty selected filters
+            model.addAttribute("selectedSources", null);
+            model.addAttribute("selectedDistricts", null);
+            model.addAttribute("selectedFlatTypes", null);
+            model.addAttribute("selectedMinPrice", BigDecimal.ZERO);
+            model.addAttribute("selectedMaxPrice", BigDecimal.valueOf(100000));
+            model.addAttribute("selectedFromDate", LocalDate.now().minusWeeks(1));
+            model.addAttribute("selectedToDate", LocalDate.now());
+
             return "dashboard/scraping/index";
         }
     }
