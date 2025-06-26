@@ -21,6 +21,7 @@ import java.util.Optional;
 import java.util.Set;
 
 import com.tadeasfort.reality_scraper.service.scraping.BezrealitkyScraper;
+import com.tadeasfort.reality_scraper.service.scraping.ERealityScraper;
 import com.tadeasfort.reality_scraper.config.ScrapingProperties;
 
 @Service
@@ -32,6 +33,7 @@ public class ApartmentService {
     private final ApartmentNotificationRepository apartmentNotificationRepository;
     private final SrealityScraper srealityScraper;
     private final BezrealitkyScraper bezrealitkyScraper;
+    private final ERealityScraper erealityScraper;
     private final ScrapingProperties scrapingProperties;
 
     /**
@@ -47,7 +49,7 @@ public class ApartmentService {
                 totalNewApartments += scrapeFromSreality(user);
 
                 // Add delay between different sources
-                if (scrapingProperties.isBezrealitkyEnabled()) {
+                if (scrapingProperties.isBezrealitkyEnabled() || scrapingProperties.isErealityEnabled()) {
                     Thread.sleep(scrapingProperties.getRequestDelayMs());
                 }
             }
@@ -55,6 +57,16 @@ public class ApartmentService {
             // Scrape from Bezrealitky if enabled
             if (scrapingProperties.isBezrealitkyEnabled()) {
                 totalNewApartments += scrapeFromBezrealitky(user);
+
+                // Add delay between different sources
+                if (scrapingProperties.isErealityEnabled()) {
+                    Thread.sleep(scrapingProperties.getRequestDelayMs());
+                }
+            }
+
+            // Scrape from eReality if enabled
+            if (scrapingProperties.isErealityEnabled()) {
+                totalNewApartments += scrapeFromEReality(user);
             }
 
             log.info("Total scraping completed for user {}: {} new apartments from all sources",
@@ -145,6 +157,47 @@ public class ApartmentService {
         }
 
         log.info("Bezrealitky scraping completed for user {}: {} new, {} updated, {} failed apartments",
+                user.getEmail(), newApartments, updatedApartments, failedApartments);
+
+        return newApartments;
+    }
+
+    /**
+     * Scrape apartments from eReality
+     */
+    private int scrapeFromEReality(User user) throws IOException, InterruptedException {
+        // Build search URL based on user preferences
+        String searchUrl = erealityScraper.buildSearchUrl(
+                user.getPreferredDistricts(),
+                user.getPreferredFlatTypes(),
+                user.getMinPrice() != null ? new BigDecimal(user.getMinPrice()) : null,
+                user.getMaxPrice() != null ? new BigDecimal(user.getMaxPrice()) : null);
+
+        log.info("Scraping eReality for user {} with URL: {}", user.getEmail(), searchUrl);
+
+        // Scrape apartments
+        List<Apartment> scrapedApartments = erealityScraper.scrapeApartments(searchUrl);
+
+        int newApartments = 0;
+        int updatedApartments = 0;
+        int failedApartments = 0;
+
+        for (Apartment apartment : scrapedApartments) {
+            try {
+                if (saveOrUpdateApartment(apartment)) {
+                    newApartments++;
+                } else {
+                    updatedApartments++;
+                }
+            } catch (Exception e) {
+                failedApartments++;
+                log.error("Failed to save apartment {} from eReality: {}",
+                        apartment.getExternalId(), e.getMessage());
+                // Continue with next apartment instead of failing entire scraping
+            }
+        }
+
+        log.info("eReality scraping completed for user {}: {} new, {} updated, {} failed apartments",
                 user.getEmail(), newApartments, updatedApartments, failedApartments);
 
         return newApartments;
