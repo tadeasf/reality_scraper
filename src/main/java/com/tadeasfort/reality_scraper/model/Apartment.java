@@ -6,16 +6,18 @@ import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.Set;
+import java.util.HashSet;
+import java.util.stream.Collectors;
 
 @Entity
 @Table(name = "apartments", indexes = {
         @Index(name = "idx_apartment_source_id", columnList = "source,externalId"),
         @Index(name = "idx_apartment_price", columnList = "pricePerMonth"),
-        @Index(name = "idx_apartment_district", columnList = "district"),
-        @Index(name = "idx_apartment_flat_type", columnList = "flatType"),
         @Index(name = "idx_apartment_created", columnList = "createdAt"),
         @Index(name = "idx_apartment_active", columnList = "isActive")
 })
@@ -57,9 +59,11 @@ public class Apartment {
     @Column(nullable = false)
     private String address;
 
+    @ElementCollection(targetClass = User.PragueDistrict.class)
+    @JoinTable(name = "apartment_districts", joinColumns = @JoinColumn(name = "apartment_id"))
     @Column(name = "district")
     @Enumerated(EnumType.STRING)
-    private User.PragueDistrict district;
+    private Set<User.PragueDistrict> districts = new HashSet<>();
 
     @Column
     private String neighborhood; // More specific location info
@@ -203,6 +207,54 @@ public class Apartment {
 
     public void markAsInactive() {
         this.isActive = false;
+    }
+
+    // Helper methods for districts
+    public void addDistrict(User.PragueDistrict district) {
+        if (district != null) {
+            this.districts.add(district);
+        }
+    }
+
+    public void addDistricts(Set<User.PragueDistrict> districts) {
+        if (districts != null) {
+            this.districts.addAll(districts);
+        }
+    }
+
+    public boolean hasDistrict(User.PragueDistrict district) {
+        return this.districts != null && this.districts.contains(district);
+    }
+
+    public boolean hasAnyDistrict(Set<User.PragueDistrict> userDistricts) {
+        if (this.districts == null || this.districts.isEmpty() || userDistricts == null || userDistricts.isEmpty()) {
+            return false;
+        }
+        return this.districts.stream().anyMatch(userDistricts::contains);
+    }
+
+    public String getDistrictsDisplay() {
+        if (districts == null || districts.isEmpty()) {
+            return "Not specified";
+        }
+        return districts.stream()
+                .map(User.PragueDistrict::getDisplay)
+                .sorted()
+                .collect(Collectors.joining(", "));
+    }
+
+    // Legacy method for backward compatibility - returns first district
+    @JsonIgnore
+    public User.PragueDistrict getDistrict() {
+        return districts != null && !districts.isEmpty() ? districts.iterator().next() : null;
+    }
+
+    // Legacy method for backward compatibility
+    public void setDistrict(User.PragueDistrict district) {
+        if (district != null) {
+            this.districts = new HashSet<>();
+            this.districts.add(district);
+        }
     }
 
     public String getShortDescription() {
