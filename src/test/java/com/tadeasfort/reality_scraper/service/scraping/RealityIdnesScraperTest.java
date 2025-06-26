@@ -1,22 +1,30 @@
 package com.tadeasfort.reality_scraper.service.scraping;
 
 import com.tadeasfort.reality_scraper.model.Apartment;
+import com.tadeasfort.reality_scraper.repository.ApartmentRepository;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 import org.jsoup.select.Elements;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.io.IOException;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class RealityIdnesScraperTest {
 
-    private final RealityIdnesScraper scraper = new RealityIdnesScraper();
+    @Mock
+    private ApartmentRepository apartmentRepository;
+
+    @InjectMocks
+    private RealityIdnesScraper scraper;
 
     @Test
     void testCanFindApartmentListings() throws IOException {
@@ -81,6 +89,10 @@ class RealityIdnesScraperTest {
     @Test
     void testScrapApartments() throws IOException, InterruptedException {
         String testUrl = "https://reality.idnes.cz/s/pronajem/byty/nad-25000-do-50000-za-mesic/praha/?s-qc%5BsubtypeFlat%5D%5B0%5D=5k&s-qc%5BsubtypeFlat%5D%5B1%5D=41&s-qc%5BsubtypeFlat%5D%5B2%5D=6k&s-qc%5BsubtypeFlat%5D%5B3%5D=4k&s-qc%5BsubtypeFlat%5D%5B4%5D=51&s-qc%5BsubtypeFlat%5D%5B5%5D=31&s-qc%5BsubtypeFlat%5D%5B6%5D=3k&page=1";
+
+        // Mock the repository method for the first run check
+        when(apartmentRepository.countBySourceAndIsActiveTrue(Apartment.ApartmentSource.REALITYIDNES))
+                .thenReturn(0L); // Simulate first run
 
         try {
             List<Apartment> apartments = scraper.scrapeApartments(testUrl);

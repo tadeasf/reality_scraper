@@ -2,6 +2,9 @@ package com.tadeasfort.reality_scraper.service.scraping;
 
 import com.tadeasfort.reality_scraper.model.Apartment;
 import com.tadeasfort.reality_scraper.model.User;
+import com.tadeasfort.reality_scraper.repository.ApartmentRepository;
+import com.tadeasfort.reality_scraper.util.SubdistrictMapping;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
@@ -15,15 +18,27 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.util.*;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Executor;
+import java.util.concurrent.Executors;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 @Service
 @Slf4j
+@RequiredArgsConstructor
 public class RealityIdnesScraper {
+
+    private final ApartmentRepository apartmentRepository;
 
     private static final String BASE_URL = "https://reality.idnes.cz";
     private static final String SEARCH_PATH = "/s/pronajem/byty/";
+
+    // Concurrency and pagination constants
+    private static final int MAX_CONCURRENT_PAGES = 3; // Process 3 pages concurrently
+    private static final int FIRST_RUN_MAX_PAGES = 10; // Full scraping for first run
+    private static final int SUBSEQUENT_RUN_MAX_PAGES = 1; // Only check first page for new listings (efficiency)
+    private static final Executor SCRAPING_EXECUTOR = Executors.newFixedThreadPool(MAX_CONCURRENT_PAGES);
 
     // Patterns for extracting data
     private static final Pattern PRICE_PATTERN = Pattern.compile("([0-9\\s]+)\\s*Kč/měsíc");
@@ -103,69 +118,187 @@ public class RealityIdnesScraper {
     }
 
     /**
-     * Scrape apartments from RealityIdnes based on search URL
+     * Scrape apartments from RealityIdnes based on search URL with concurrency and
+     * age tracking
      */
     public List<Apartment> scrapeApartments(String searchUrl) throws IOException, InterruptedException {
+        return scrapeApartmentsWithUserContext(searchUrl, null);
+    }
+
+    /**
+     * Enhanced scraping with user context for age tracking and district filtering
+     */
+    public List<Apartment> scrapeApartmentsWithUserContext(String searchUrl, Set<User.PragueDistrict> userDistricts)
+            throws IOException, InterruptedException {
         log.info("Starting to scrape apartments from: {}", searchUrl);
 
-        List<Apartment> apartments = new ArrayList<>();
-        int currentPage = 1;
-        int maxPages = 10; // Limit to prevent infinite loops
+        // Determine if this is a first run or subsequent run
+        boolean isFirstRun = isFirstRunForSource();
+        int maxPages = isFirstRun ? FIRST_RUN_MAX_PAGES : SUBSEQUENT_RUN_MAX_PAGES;
 
-        while (currentPage <= maxPages) {
-            String pageUrl = updatePageInUrl(searchUrl, currentPage);
-            log.info("Scraping page {}: {}", currentPage, pageUrl);
+        log.info("Detected {} run, will scrape up to {} pages",
+                isFirstRun ? "FIRST" : "SUBSEQUENT", maxPages);
 
+        // For first run or when only checking few pages, use concurrent scraping
+        if (maxPages <= MAX_CONCURRENT_PAGES || isFirstRun) {
+            return scrapeApartmentsConcurrently(searchUrl, maxPages, userDistricts);
+        } else {
+            return scrapeApartmentsSequentially(searchUrl, maxPages, userDistricts);
+        }
+    }
+
+    /**
+     * Check if this is the first run for RealityIdnes source
+     */
+    private boolean isFirstRunForSource() {
+        try {
+            long existingCount = apartmentRepository
+                    .countBySourceAndIsActiveTrue(Apartment.ApartmentSource.REALITYIDNES);
+            return existingCount == 0;
+        } catch (Exception e) {
+            log.warn("Error checking existing apartments count, assuming first run: {}", e.getMessage());
+            return true;
+        }
+    }
+
+    /**
+     * Scrape apartments concurrently across multiple pages
+     */
+    private List<Apartment> scrapeApartmentsConcurrently(String searchUrl, int maxPages,
+            Set<User.PragueDistrict> userDistricts)
+            throws InterruptedException {
+        log.info("Using concurrent scraping for {} pages", maxPages);
+
+        List<CompletableFuture<List<Apartment>>> futures = new ArrayList<>();
+
+        // Create futures for each page
+        for (int page = 1; page <= maxPages; page++) {
+            final int currentPage = page;
+            CompletableFuture<List<Apartment>> future = CompletableFuture.supplyAsync(() -> {
+                try {
+                    // Add staggered delay to avoid overwhelming the server
+                    Thread.sleep((currentPage - 1) * 2000L);
+                    return scrapeSinglePage(searchUrl, currentPage, userDistricts);
+                } catch (Exception e) {
+                    log.error("Error scraping page {} concurrently: {}", currentPage, e.getMessage());
+                    return new ArrayList<>();
+                }
+            }, SCRAPING_EXECUTOR);
+
+            futures.add(future);
+        }
+
+        // Collect results from all pages
+        List<Apartment> allApartments = new ArrayList<>();
+        for (CompletableFuture<List<Apartment>> future : futures) {
             try {
-                Document doc = Jsoup.connect(pageUrl)
-                        .userAgent("Mozilla/5.0 (X11; Linux x86_64; rv:139.0) Gecko/20100101 Firefox/139.0")
-                        .header("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8")
-                        .header("Accept-Language", "en-US,en;q=0.5")
-                        .header("Accept-Encoding", "gzip, deflate, br, zstd")
-                        .header("Connection", "keep-alive")
-                        .header("Upgrade-Insecure-Requests", "1")
-                        .timeout(30000)
-                        .followRedirects(true)
-                        .get();
+                List<Apartment> pageApartments = future.get();
+                allApartments.addAll(pageApartments);
+            } catch (Exception e) {
+                log.error("Error getting concurrent scraping result: {}", e.getMessage());
+            }
+        }
 
-                // Find apartment listing elements - based on the structure we can see
-                // RealityIdnes uses /detail/ URLs inside c-products__inner divs
-                Elements apartmentElements = doc.select("div.c-products__inner a.c-products__link[href*='/detail/']");
+        log.info("Successfully scraped {} apartments concurrently from {} pages",
+                allApartments.size(), maxPages);
+        return allApartments;
+    }
 
-                if (apartmentElements.isEmpty()) {
+    /**
+     * Scrape apartments sequentially (fallback for large page counts)
+     */
+    private List<Apartment> scrapeApartmentsSequentially(String searchUrl, int maxPages,
+            Set<User.PragueDistrict> userDistricts)
+            throws IOException, InterruptedException {
+        log.info("Using sequential scraping for {} pages", maxPages);
+
+        List<Apartment> apartments = new ArrayList<>();
+
+        for (int currentPage = 1; currentPage <= maxPages; currentPage++) {
+            try {
+                List<Apartment> pageApartments = scrapeSinglePage(searchUrl, currentPage, userDistricts);
+
+                if (pageApartments.isEmpty()) {
                     log.info("No more apartments found on page {}, stopping", currentPage);
                     break;
                 }
 
-                log.info("Found {} apartment links on page {}", apartmentElements.size(), currentPage);
+                apartments.addAll(pageApartments);
 
-                for (Element apartmentElement : apartmentElements) {
-                    try {
-                        Apartment apartment = parseApartmentElement(apartmentElement);
-                        if (apartment != null) {
-                            apartments.add(apartment);
-                        }
-
-                        // Add small delay between requests to be respectful
-                        Thread.sleep(1500);
-                    } catch (Exception e) {
-                        log.warn("Error parsing apartment element: {}", e.getMessage());
-                    }
+                // Add delay between pages for sequential processing
+                if (currentPage < maxPages) {
+                    Thread.sleep(2000);
                 }
 
-                currentPage++;
-
-                // Add delay between pages
-                Thread.sleep(2000);
-
-            } catch (IOException e) {
-                log.error("Error scraping page {}: {}", currentPage, e.getMessage());
+            } catch (Exception e) {
+                log.error("Error scraping page {} sequentially: {}", currentPage, e.getMessage());
                 break;
             }
         }
 
-        log.info("Successfully scraped {} apartments from {} pages", apartments.size(), currentPage - 1);
+        log.info("Successfully scraped {} apartments sequentially from {} pages",
+                apartments.size(), maxPages);
         return apartments;
+    }
+
+    /**
+     * Scrape a single page and return apartments
+     */
+    private List<Apartment> scrapeSinglePage(String searchUrl, int pageNumber, Set<User.PragueDistrict> userDistricts)
+            throws IOException, InterruptedException {
+        String pageUrl = updatePageInUrl(searchUrl, pageNumber);
+        log.info("Scraping page {}: {}", pageNumber, pageUrl);
+
+        try {
+            Document doc = Jsoup.connect(pageUrl)
+                    .userAgent("Mozilla/5.0 (X11; Linux x86_64; rv:139.0) Gecko/20100101 Firefox/139.0")
+                    .header("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8")
+                    .header("Accept-Language", "en-US,en;q=0.5")
+                    .header("Accept-Encoding", "gzip, deflate, br, zstd")
+                    .header("Connection", "keep-alive")
+                    .header("Upgrade-Insecure-Requests", "1")
+                    .timeout(30000)
+                    .followRedirects(true)
+                    .get();
+
+            // Find apartment listing elements
+            Elements apartmentElements = doc.select("div.c-products__inner a.c-products__link[href*='/detail/']");
+
+            if (apartmentElements.isEmpty()) {
+                log.info("No apartments found on page {}", pageNumber);
+                return new ArrayList<>();
+            }
+
+            log.info("Found {} apartment links on page {}", apartmentElements.size(), pageNumber);
+
+            List<Apartment> pageApartments = new ArrayList<>();
+            for (Element apartmentElement : apartmentElements) {
+                try {
+                    Apartment apartment = parseApartmentElement(apartmentElement);
+                    if (apartment != null) {
+                        // Apply district filtering if user districts are provided
+                        if (userDistricts == null || userDistricts.isEmpty() ||
+                                apartment.hasAnyDistrict(userDistricts)) {
+                            pageApartments.add(apartment);
+                        } else {
+                            log.debug("Apartment {} filtered out due to district mismatch",
+                                    apartment.getExternalId());
+                        }
+                    }
+
+                    // Small delay between apartment parsing to be respectful
+                    Thread.sleep(1500);
+                } catch (Exception e) {
+                    log.warn("Error parsing apartment element on page {}: {}", pageNumber, e.getMessage());
+                }
+            }
+
+            return pageApartments;
+
+        } catch (IOException e) {
+            log.error("Error fetching page {}: {}", pageNumber, e.getMessage());
+            throw e;
+        }
     }
 
     /**
@@ -220,7 +353,7 @@ public class RealityIdnesScraper {
                 apartment.setFlatType(flatType);
             }
 
-            // Extract district from address
+            // Extract district from address using enhanced mapping
             Set<User.PragueDistrict> districts = extractDistrictsFromAddress(address);
             if (!districts.isEmpty()) {
                 apartment.addDistricts(districts);
@@ -441,20 +574,30 @@ public class RealityIdnesScraper {
     }
 
     /**
-     * Extract districts from address text
+     * Extract districts from address text using enhanced subdistrict mapping
      */
     private Set<User.PragueDistrict> extractDistrictsFromAddress(String address) {
         Set<User.PragueDistrict> districts = new HashSet<>();
 
-        if (address == null)
+        if (address == null || address.trim().isEmpty()) {
             return districts;
+        }
 
-        Matcher matcher = DISTRICT_PATTERN.matcher(address);
-        if (matcher.find()) {
-            String districtNumber = matcher.group(1);
-            User.PragueDistrict district = parseDistrictNumber(districtNumber);
-            if (district != null) {
-                districts.add(district);
+        // Use SubdistrictMapping for better district extraction
+        User.PragueDistrict mappedDistrict = SubdistrictMapping.extractDistrictFromAddress(address);
+        if (mappedDistrict != null) {
+            districts.add(mappedDistrict);
+        }
+
+        // Fallback: Try to find Prague district numbers in the address
+        if (districts.isEmpty()) {
+            Matcher matcher = DISTRICT_PATTERN.matcher(address);
+            if (matcher.find()) {
+                String districtNumber = matcher.group(1);
+                User.PragueDistrict district = parseDistrictNumber(districtNumber);
+                if (district != null) {
+                    districts.add(district);
+                }
             }
         }
 

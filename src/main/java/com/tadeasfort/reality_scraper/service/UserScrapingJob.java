@@ -13,6 +13,7 @@ import org.springframework.stereotype.Component;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -27,11 +28,13 @@ public class UserScrapingJob implements Job {
     private final EmailService emailService;
     private final ApartmentNotificationRepository apartmentNotificationRepository;
     private final ApartmentRepository apartmentRepository;
+    private final JobResultLogger jobResultLogger;
 
     @Override
     public void execute(JobExecutionContext context) throws JobExecutionException {
         JobDataMap dataMap = context.getJobDetail().getJobDataMap();
         Long userId = dataMap.getLong("userId");
+        long startTime = System.currentTimeMillis();
 
         log.info("Starting scraping job for user {}", userId);
 
@@ -40,8 +43,12 @@ public class UserScrapingJob implements Job {
             User user = userService.findByIdWithPreferencesAndEmails(userId)
                     .orElseThrow(() -> new JobExecutionException("User not found: " + userId));
 
+            // Log job start
+            jobResultLogger.logJobStart(userId, user.getEmail());
+
             if (!user.isEnabled() || !user.isEmailVerified()) {
                 log.warn("User {} is disabled or email not verified, skipping scraping", userId);
+                jobResultLogger.logJobSkipped(userId, user.getEmail(), "User disabled or email not verified");
                 return;
             }
 
@@ -49,27 +56,39 @@ public class UserScrapingJob implements Job {
             if ((user.getPreferredDistricts() == null || user.getPreferredDistricts().isEmpty()) &&
                     (user.getPreferredFlatTypes() == null || user.getPreferredFlatTypes().isEmpty())) {
                 log.warn("User {} has no preferences set, skipping scraping", userId);
+                jobResultLogger.logJobSkipped(userId, user.getEmail(), "No preferences set");
                 return;
             }
 
-            // Perform scraping
-            int newApartments = apartmentService.scrapeApartmentsForUser(user);
+            // Perform scraping and get results per source
+            Map<String, Integer> sourceResults = apartmentService.scrapeApartmentsForUserWithResults(user);
+            int totalNewApartments = sourceResults.values().stream().mapToInt(Integer::intValue).sum();
 
             // Update job execution info
             scrapingJobService.updateLastExecution(userId, LocalDateTime.now(), true);
 
+            // Log successful completion
+            long duration = System.currentTimeMillis() - startTime;
+            jobResultLogger.logJobComplete(userId, user.getEmail(), sourceResults, true, null, duration);
+
             // Send notification email if new apartments found and notifications enabled
-            if (newApartments > 0 && user.isNotificationsEnabled()) {
-                sendNewApartmentsNotification(user, newApartments);
+            if (totalNewApartments > 0 && user.isNotificationsEnabled()) {
+                sendNewApartmentsNotification(user, totalNewApartments);
             }
 
-            log.info("Completed scraping job for user {}: {} new apartments found", userId, newApartments);
+            log.info("Completed scraping job for user {}: {} new apartments found", userId, totalNewApartments);
 
         } catch (Exception e) {
             log.error("Error executing scraping job for user {}: {}", userId, e.getMessage(), e);
 
             // Update job execution info with failure
             scrapingJobService.updateLastExecution(userId, LocalDateTime.now(), false);
+
+            // Log job failure
+            long duration = System.currentTimeMillis() - startTime;
+            User user = userService.findById(userId).orElse(null);
+            String userEmail = user != null ? user.getEmail() : "unknown";
+            jobResultLogger.logJobFailed(userId, userEmail, e.getMessage(), duration);
 
             throw new JobExecutionException("Scraping job failed for user " + userId, e);
         }
