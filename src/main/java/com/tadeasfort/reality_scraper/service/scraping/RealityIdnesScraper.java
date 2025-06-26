@@ -37,7 +37,7 @@ public class RealityIdnesScraper {
     // Concurrency and pagination constants
     private static final int MAX_CONCURRENT_PAGES = 3; // Process 3 pages concurrently
     private static final int FIRST_RUN_MAX_PAGES = 10; // Full scraping for first run
-    private static final int SUBSEQUENT_RUN_MAX_PAGES = 2; // Only check first 2 pages for new listings
+    private static final int SUBSEQUENT_RUN_MAX_PAGES = 1; // Only check first page for new listings (efficiency)
     private static final Executor SCRAPING_EXECUTOR = Executors.newFixedThreadPool(MAX_CONCURRENT_PAGES);
 
     // Patterns for extracting data

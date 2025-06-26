@@ -23,6 +23,7 @@ import java.util.Optional;
 import java.util.Set;
 
 import com.tadeasfort.reality_scraper.service.scraping.BezrealitkyScraper;
+import com.tadeasfort.reality_scraper.service.scraping.BytyScraper;
 import com.tadeasfort.reality_scraper.service.scraping.ERealityScraper;
 import com.tadeasfort.reality_scraper.service.scraping.RealityIdnesScraper;
 import com.tadeasfort.reality_scraper.config.ScrapingProperties;
@@ -38,6 +39,7 @@ public class ApartmentService {
     private final BezrealitkyScraper bezrealitkyScraper;
     private final ERealityScraper erealityScraper;
     private final RealityIdnesScraper realityIdnesScraper;
+    private final BytyScraper bytyScraper;
     private final ScrapingProperties scrapingProperties;
     private final JobResultLogger jobResultLogger;
 
@@ -96,6 +98,17 @@ public class ApartmentService {
             if (scrapingProperties.isRealityidnesEnabled()) {
                 int realityIdnesNew = scrapeFromRealityIdnes(user);
                 sourceResults.put("RealityIdnes", realityIdnesNew);
+
+                // Add delay between different sources
+                if (scrapingProperties.isBytysEnabled()) {
+                    Thread.sleep(scrapingProperties.getRequestDelayMs());
+                }
+            }
+
+            // Scrape from Byty.cz if enabled
+            if (scrapingProperties.isBytysEnabled()) {
+                int bytysNew = scrapeFromBytysCz(user);
+                sourceResults.put("Byty.cz", bytysNew);
             }
 
             int totalNewApartments = sourceResults.values().stream().mapToInt(Integer::intValue).sum();
@@ -327,6 +340,61 @@ public class ApartmentService {
         } catch (Exception e) {
             long duration = System.currentTimeMillis() - startTime;
             jobResultLogger.logSourceResult(user.getId(), "RealityIdnes", 0, 0, 0, duration, false, e.getMessage());
+            throw e;
+        }
+    }
+
+    /**
+     * Scrape apartments from Byty.cz
+     */
+    private int scrapeFromBytysCz(User user) throws IOException, InterruptedException {
+        long startTime = System.currentTimeMillis();
+
+        try {
+            // Build search URL based on user preferences (note: Byty.cz doesn't support
+            // district filtering directly)
+            String searchUrl = bytyScraper.buildSearchUrl(
+                    user.getPreferredFlatTypes(),
+                    user.getMinPrice() != null ? new BigDecimal(user.getMinPrice()) : null,
+                    user.getMaxPrice() != null ? new BigDecimal(user.getMaxPrice()) : null);
+
+            log.info("Scraping Byty.cz for user {} with URL: {}", user.getEmail(), searchUrl);
+
+            // Scrape apartments
+            List<Apartment> scrapedApartments = bytyScraper.scrapeApartments(searchUrl);
+
+            int newApartments = 0;
+            int updatedApartments = 0;
+            int failedApartments = 0;
+
+            for (Apartment apartment : scrapedApartments) {
+                try {
+                    if (saveOrUpdateApartment(apartment)) {
+                        newApartments++;
+                    } else {
+                        updatedApartments++;
+                    }
+                } catch (Exception e) {
+                    failedApartments++;
+                    log.error("Failed to save apartment {} from Byty.cz: {}",
+                            apartment.getExternalId(), e.getMessage());
+                    // Continue with next apartment instead of failing entire scraping
+                }
+            }
+
+            log.info("Byty.cz scraping completed for user {}: {} new, {} updated, {} failed apartments",
+                    user.getEmail(), newApartments, updatedApartments, failedApartments);
+
+            // Log source result
+            long duration = System.currentTimeMillis() - startTime;
+            jobResultLogger.logSourceResult(user.getId(), "Byty.cz", newApartments, updatedApartments,
+                    failedApartments, duration, true, null);
+
+            return newApartments;
+
+        } catch (Exception e) {
+            long duration = System.currentTimeMillis() - startTime;
+            jobResultLogger.logSourceResult(user.getId(), "Byty.cz", 0, 0, 0, duration, false, e.getMessage());
             throw e;
         }
     }

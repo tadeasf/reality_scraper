@@ -17,4 +17,5 @@ public class ScrapingProperties {
     private boolean bezrealitkyEnabled = true;
     private boolean erealityEnabled = true;
     private boolean realityidnesEnabled = true;
+    private boolean bytysEnabled = true;
 }
