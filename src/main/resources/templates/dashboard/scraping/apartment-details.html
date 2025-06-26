@@ -38,10 +38,9 @@
                             <span class="ml-2" th:text="${apartment.flatType.display ?: apartment.flatType}">Type</span>
                         </div>
 
-                        <div th:if="${apartment.district}">
-                            <span class="text-sm text-gray-600 dark:text-gray-400">District:</span>
-                            <span class="ml-2"
-                                th:text="${apartment.district.display ?: apartment.district}">District</span>
+                        <div th:if="${apartment.districts != null and !apartment.districts.isEmpty()}">
+                            <span class="text-sm text-gray-600 dark:text-gray-400">Districts:</span>
+                            <span class="ml-2" th:text="${apartment.districtsDisplay}">Districts</span>
                         </div>
 
                         <div th:if="${apartment.address}">

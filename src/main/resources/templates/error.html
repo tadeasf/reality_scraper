@@ -35,7 +35,7 @@
                             </div>
                             <div th:if="${timestamp}">
                                 <span class="font-medium">Time:</span> <span
-                                    th:text="${#temporals.format(timestamp, 'dd MMM yyyy HH:mm:ss')}">Timestamp</span>
+                                    th:text="${timestamp != null ? #temporals.format(timestamp, 'dd MMM yyyy HH:mm:ss') : 'Unknown'}">Timestamp</span>
                             </div>
                         </div>
                     </div>

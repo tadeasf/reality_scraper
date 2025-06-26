@@ -158,8 +158,8 @@
                     th:text="${apartment.areaSqm} + ' m²'">Area</span>
                 <span th:if="${apartment.flatType}" class="detail-item"
                     th:text="${apartment.flatType.display ?: apartment.flatType}">Flat Type</span>
-                <span th:if="${apartment.district}" class="detail-item"
-                    th:text="${apartment.district.display ?: apartment.district}">District</span>
+                <span th:if="${apartment.districts != null and !apartment.districts.isEmpty()}" class="detail-item"
+                    th:text="${apartment.districtsDisplay}">Districts</span>
                 <span class="detail-item" style="background-color: #007bff; color: white;"
                     th:text="${apartment.source.toString()}">Source</span>
             </div>

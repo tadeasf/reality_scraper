@@ -132,13 +132,17 @@
             <div class="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6">
                 <div class="text-sm text-gray-600 dark:text-gray-400">Average Price</div>
                 <div class="text-2xl font-bold text-blue-600 dark:text-blue-400"
-                    th:text="${#numbers.formatDecimal(stats.averagePrice, 0, 0)} + ' CZK'">0 CZK</div>
+                    th:text="${stats.averagePrice > 0 ? (#numbers.formatDecimal(stats.averagePrice, 0, 0) + ' CZK') : 'N/A'}">
+                    0 CZK</div>
             </div>
             <div class="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6">
                 <div class="text-sm text-gray-600 dark:text-gray-400">Price Range</div>
                 <div class="text-lg font-bold text-gray-900 dark:text-white">
-                    <span th:text="${#numbers.formatDecimal(stats.minPrice, 0, 0)}">0</span> -
-                    <span th:text="${#numbers.formatDecimal(stats.maxPrice, 0, 0)}">0</span> CZK
+                    <span th:if="${stats.minPrice > 0 and stats.maxPrice > 0}">
+                        <span th:text="${#numbers.formatDecimal(stats.minPrice, 0, 0)}">0</span> -
+                        <span th:text="${#numbers.formatDecimal(stats.maxPrice, 0, 0)}">0</span> CZK
+                    </span>
+                    <span th:unless="${stats.minPrice > 0 and stats.maxPrice > 0}">N/A</span>
                 </div>
             </div>
         </div>
@@ -165,9 +169,9 @@
                                     <span th:if="${apartment.flatType}"
                                         class="bg-purple-100 dark:bg-purple-900 text-purple-800 dark:text-purple-200 px-2 py-1 rounded text-sm"
                                         th:text="${apartment.flatType}">Type</span>
-                                    <span th:if="${apartment.district}"
+                                    <span th:if="${apartment.districts != null and !apartment.districts.isEmpty()}"
                                         class="bg-yellow-100 dark:bg-yellow-900 text-yellow-800 dark:text-yellow-200 px-2 py-1 rounded text-sm"
-                                        th:text="${apartment.district}">District</span>
+                                        th:text="${apartment.districtsDisplay}">Districts</span>
                                 </div>
                                 <p th:if="${apartment.address}" class="text-gray-600 dark:text-gray-400 mt-2"
                                     th:text="${apartment.address}">Address</p>

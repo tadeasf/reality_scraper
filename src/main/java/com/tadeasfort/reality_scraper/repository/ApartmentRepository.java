@@ -35,6 +35,24 @@ public interface ApartmentRepository extends JpaRepository<Apartment, Long> {
         List<Apartment> findBySourceAndIsActiveTrue(Apartment.ApartmentSource source);
 
         /**
+         * Find apartments matching user preferences with multiple districts support and
+         * eager loading
+         */
+        @Query("SELECT DISTINCT a FROM Apartment a LEFT JOIN FETCH a.districts d WHERE " +
+                        "a.isActive = true AND " +
+                        "(:districts IS NULL OR d IN :districts) AND " +
+                        "(:flatTypes IS NULL OR a.flatType IN :flatTypes) AND " +
+                        "a.pricePerMonth >= :minPrice AND " +
+                        "a.pricePerMonth <= :maxPrice " +
+                        "ORDER BY a.createdAt DESC")
+        Page<Apartment> findByUserPreferencesWithDistricts(
+                        @Param("districts") Set<User.PragueDistrict> districts,
+                        @Param("flatTypes") Set<User.FlatType> flatTypes,
+                        @Param("minPrice") BigDecimal minPrice,
+                        @Param("maxPrice") BigDecimal maxPrice,
+                        Pageable pageable);
+
+        /**
          * Find apartments matching user preferences with multiple districts support
          */
         @Query("SELECT DISTINCT a FROM Apartment a LEFT JOIN a.districts d WHERE " +
@@ -183,4 +201,10 @@ public interface ApartmentRepository extends JpaRepository<Apartment, Long> {
 
         @Query("SELECT a FROM Apartment a LEFT JOIN FETCH a.districts WHERE a.createdAt > :createdAt AND a.isActive = true ORDER BY a.createdAt DESC")
         List<Apartment> findByCreatedAtAfterAndIsActiveTrueWithDistricts(@Param("createdAt") LocalDateTime createdAt);
+
+        /**
+         * Find apartment by ID with eagerly loaded districts
+         */
+        @Query("SELECT a FROM Apartment a LEFT JOIN FETCH a.districts WHERE a.id = :id")
+        Optional<Apartment> findByIdWithDistricts(@Param("id") Long id);
 }

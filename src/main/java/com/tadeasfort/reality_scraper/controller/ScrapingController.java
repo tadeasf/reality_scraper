@@ -41,11 +41,12 @@ public class ScrapingController {
             User userWithPreferences = userService.findByIdWithPreferences(user.getId())
                     .orElseThrow(() -> new RuntimeException("User not found"));
 
-            // Get user's apartments with error handling
+            // Get user's apartments with error handling and eager loading of districts
             Pageable pageable = PageRequest.of(page, size);
             Page<Apartment> apartments = null;
             try {
-                apartments = apartmentService.findApartmentsByUserPreferences(userWithPreferences, pageable);
+                apartments = apartmentService.findApartmentsByUserPreferencesWithDistricts(userWithPreferences,
+                        pageable);
             } catch (Exception e) {
                 log.error("Failed to load apartments for user {}: {}", user.getId(), e.getMessage());
                 // Create empty page as fallback
@@ -210,7 +211,7 @@ public class ScrapingController {
     @GetMapping("/apartment/{id}")
     public String viewApartment(@PathVariable Long id, Model model, @AuthenticationPrincipal User user) {
 
-        Apartment apartment = apartmentService.findById(id)
+        Apartment apartment = apartmentService.findByIdWithDistricts(id)
                 .orElseThrow(() -> new RuntimeException("Apartment not found"));
 
         model.addAttribute("apartment", apartment);

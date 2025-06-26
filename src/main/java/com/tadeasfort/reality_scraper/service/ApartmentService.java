@@ -268,6 +268,18 @@ public class ApartmentService {
     }
 
     /**
+     * Find apartments matching user preferences with eagerly loaded districts
+     */
+    public Page<Apartment> findApartmentsByUserPreferencesWithDistricts(User user, Pageable pageable) {
+        return apartmentRepository.findByUserPreferencesWithDistricts(
+                user.getPreferredDistricts(),
+                user.getPreferredFlatTypes(),
+                user.getMinPrice() != null ? new BigDecimal(user.getMinPrice()) : BigDecimal.ZERO,
+                user.getMaxPrice() != null ? new BigDecimal(user.getMaxPrice()) : new BigDecimal(100000),
+                pageable);
+    }
+
+    /**
      * Find apartments matching user preferences
      */
     public Page<Apartment> findApartmentsByUserPreferences(User user, Pageable pageable) {
@@ -336,6 +348,13 @@ public class ApartmentService {
             // Return default statistics in case of error
             return new ApartmentStatistics(0, 0, 0.0, 0.0, 0.0);
         }
+    }
+
+    /**
+     * Find apartment by ID with eagerly loaded districts
+     */
+    public Optional<Apartment> findByIdWithDistricts(Long id) {
+        return apartmentRepository.findByIdWithDistricts(id);
     }
 
     /**
