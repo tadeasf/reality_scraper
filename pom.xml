@@ -10,7 +10,7 @@
 	</parent>
 	<groupId>com.tadeasfort</groupId>
 	<artifactId>reality_scraper</artifactId>
-	<version>0.1.6</version>
+	<version>0.1.7</version>
 	<name>reality_scraper</name>
 	<description>Demo project for Spring Boot</description>
 	<url/>
