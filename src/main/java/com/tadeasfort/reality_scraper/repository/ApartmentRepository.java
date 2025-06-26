@@ -35,6 +35,11 @@ public interface ApartmentRepository extends JpaRepository<Apartment, Long> {
         List<Apartment> findBySourceAndIsActiveTrue(Apartment.ApartmentSource source);
 
         /**
+         * Count active apartments from a specific source
+         */
+        long countBySourceAndIsActiveTrue(Apartment.ApartmentSource source);
+
+        /**
          * Find apartments matching user preferences with multiple districts support and
          * eager loading
          */
