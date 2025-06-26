@@ -206,7 +206,7 @@ public class ApartmentService {
     /**
      * Save or update apartment (returns true if new, false if updated)
      */
-    @Transactional
+    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.REQUIRES_NEW)
     public boolean saveOrUpdateApartment(Apartment apartment) {
         // Validate apartment before saving
         if (!isValidApartment(apartment)) {
@@ -214,21 +214,28 @@ public class ApartmentService {
             return false;
         }
 
-        Optional<Apartment> existingApartment = apartmentRepository.findBySourceAndExternalId(
-                apartment.getSource(),
-                apartment.getExternalId());
+        try {
+            Optional<Apartment> existingApartment = apartmentRepository.findBySourceAndExternalId(
+                    apartment.getSource(),
+                    apartment.getExternalId());
 
-        if (existingApartment.isPresent()) {
-            // Update existing apartment
-            Apartment existing = existingApartment.get();
-            updateApartmentData(existing, apartment);
-            existing.updateLastSeen();
-            apartmentRepository.save(existing);
-            return false; // Updated
-        } else {
-            // Save new apartment
-            apartmentRepository.save(apartment);
-            return true; // New
+            if (existingApartment.isPresent()) {
+                // Update existing apartment
+                Apartment existing = existingApartment.get();
+                updateApartmentData(existing, apartment);
+                existing.updateLastSeen();
+                apartmentRepository.save(existing);
+                return false; // Updated
+            } else {
+                // Save new apartment
+                apartmentRepository.save(apartment);
+                return true; // New
+            }
+        } catch (Exception e) {
+            log.error("Failed to save apartment {} from {}: {}",
+                    apartment.getExternalId(), apartment.getSource(), e.getMessage());
+            // Re-throw to let caller handle the error count
+            throw e;
         }
     }
 
