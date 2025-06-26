@@ -12,9 +12,6 @@ import org.springframework.web.bind.annotation.*;
 import java.util.HashMap;
 import java.util.Map;
 
-// TODO: implement proper dev ui for /dev
-// TODO: implement proper dev ui for /dev/email-test
-
 @Controller
 @RequestMapping("/dev")
 @RequiredArgsConstructor
