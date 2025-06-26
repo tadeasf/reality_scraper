@@ -16,7 +16,7 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-import java.util.Arrays;
+import java.util.List;
 import java.util.Set;
 
 @Controller
@@ -85,8 +85,13 @@ public class ScrapingController {
             model.addAttribute("stats", stats);
             model.addAttribute("hasActiveJob", hasActiveJob);
 
-            // Add available sources for filtering
-            model.addAttribute("availableSources", Arrays.asList(Apartment.ApartmentSource.values()));
+            // Add available sources for filtering (only sources that have data in the
+            // database)
+            List<Apartment.ApartmentSource> availableSources = apartmentService.getActiveApartmentsBySource()
+                    .stream()
+                    .map(ApartmentService.SourceStats::source)
+                    .toList();
+            model.addAttribute("availableSources", availableSources);
             model.addAttribute("selectedSources", sources);
 
             return "dashboard/scraping/index";

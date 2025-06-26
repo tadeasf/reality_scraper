@@ -154,7 +154,8 @@
                     <h2 class="text-xl font-semibold text-gray-900 dark:text-white">Recent Apartments</h2>
 
                     <!-- Source Filter -->
-                    <div class="flex items-center gap-3">
+                    <div th:if="${availableSources != null and !availableSources.isEmpty()}"
+                        class="flex items-center gap-3">
                         <label class="text-sm text-gray-600 dark:text-gray-400">Filter by source:</label>
                         <form method="get" class="flex items-center gap-3">
                             <input type="hidden" name="page" value="0">
