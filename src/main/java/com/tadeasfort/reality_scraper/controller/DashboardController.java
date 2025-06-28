@@ -105,6 +105,7 @@ public class DashboardController {
                 .orElse(user);
 
         model.addAttribute("user", userWithPreferences);
+        model.addAttribute("hasCookieConsent", userWithPreferences.hasCookieConsent());
 
         // Add dashboard statistics
         model.addAttribute("hasPreferences",
@@ -121,6 +122,7 @@ public class DashboardController {
         // status
         // The @AuthenticationPrincipal user should have the most recent state
         model.addAttribute("user", user);
+        model.addAttribute("hasCookieConsent", user.hasCookieConsent());
         return "dashboard/profile";
     }
 
@@ -135,6 +137,7 @@ public class DashboardController {
                 .orElse(user);
 
         model.addAttribute("user", userWithPreferences);
+        model.addAttribute("hasCookieConsent", userWithPreferences.hasCookieConsent());
         model.addAttribute("flatTypes", User.FlatType.values());
         model.addAttribute("districts", User.PragueDistrict.values());
         model.addAttribute("buildingTypes", User.BuildingType.values());
@@ -356,5 +359,104 @@ public class DashboardController {
         model.addAttribute("user", user);
 
         return "dashboard/profile";
+    }
+
+    @PostMapping("/cookie-preferences")
+    public Object updateCookiePreferences(@AuthenticationPrincipal User user,
+            @RequestParam(value = "cookiePreferences", defaultValue = "false") boolean preferences,
+            @RequestParam(value = "cookieAnalytics", defaultValue = "false") boolean analytics,
+            @RequestParam(value = "cookieMarketing", defaultValue = "false") boolean marketing,
+            Model model,
+            HttpServletRequest request) {
+
+        try {
+            String clientIp = getClientIpAddress(request);
+            String userAgent = request.getHeader("User-Agent");
+
+            user.setCookieConsent(preferences, analytics, marketing, clientIp, userAgent);
+            userService.updateUserProfile(user, user.getFirstName(), user.getLastName(), user.getEmail());
+
+            String message = "Cookie preferences updated successfully!";
+
+            // Check if this is an HTMX request
+            if (isHtmxRequest(request)) {
+                return ResponseEntity.ok()
+                        .header("Content-Type", "text/html")
+                        .body(createSuccessMessage(message));
+            } else {
+                model.addAttribute("cookieSuccess", message);
+            }
+
+        } catch (Exception e) {
+            String errorMessage = "Failed to update cookie preferences: " + e.getMessage();
+            log.error("Failed to update cookie preferences for user {}: {}", user.getId(), e.getMessage(), e);
+
+            if (isHtmxRequest(request)) {
+                return ResponseEntity.ok()
+                        .header("Content-Type", "text/html")
+                        .body(createErrorMessage(errorMessage));
+            } else {
+                model.addAttribute("cookieError", errorMessage);
+            }
+        }
+
+        model.addAttribute("pageTitle", "Profile - Najdi Byt");
+        model.addAttribute("user", user);
+
+        return "dashboard/profile";
+    }
+
+    @PostMapping("/revoke-cookie-consent")
+    public Object revokeCookieConsent(@AuthenticationPrincipal User user,
+            Model model,
+            HttpServletRequest request) {
+
+        try {
+            user.revokeCookieConsent();
+            userService.updateUserProfile(user, user.getFirstName(), user.getLastName(), user.getEmail());
+
+            String message = "Cookie consent revoked successfully! All non-essential cookies have been disabled.";
+
+            // Check if this is an HTMX request
+            if (isHtmxRequest(request)) {
+                return ResponseEntity.ok()
+                        .header("Content-Type", "text/html")
+                        .body(createInfoMessage(message));
+            } else {
+                model.addAttribute("cookieInfo", message);
+            }
+
+        } catch (Exception e) {
+            String errorMessage = "Failed to revoke cookie consent: " + e.getMessage();
+            log.error("Failed to revoke cookie consent for user {}: {}", user.getId(), e.getMessage(), e);
+
+            if (isHtmxRequest(request)) {
+                return ResponseEntity.ok()
+                        .header("Content-Type", "text/html")
+                        .body(createErrorMessage(errorMessage));
+            } else {
+                model.addAttribute("cookieError", errorMessage);
+            }
+        }
+
+        model.addAttribute("pageTitle", "Profile - Najdi Byt");
+        model.addAttribute("user", user);
+
+        return "dashboard/profile";
+    }
+
+    // Helper method to get client IP address
+    private String getClientIpAddress(HttpServletRequest request) {
+        String xForwardedFor = request.getHeader("X-Forwarded-For");
+        if (xForwardedFor != null && !xForwardedFor.isEmpty() && !"unknown".equalsIgnoreCase(xForwardedFor)) {
+            return xForwardedFor.split(",")[0].trim();
+        }
+
+        String xRealIp = request.getHeader("X-Real-IP");
+        if (xRealIp != null && !xRealIp.isEmpty() && !"unknown".equalsIgnoreCase(xRealIp)) {
+            return xRealIp;
+        }
+
+        return request.getRemoteAddr();
     }
 }

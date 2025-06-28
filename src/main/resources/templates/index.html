@@ -1,51 +1,12 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+    th:replace="~{base :: layout(~{::title}, ~{::main})}">
 
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title th:text="${pageTitle} ?: #{app.name}"></title>
-
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com/3.4.16"></script>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    borderRadius: {
-                        'none': '0px'
-                    }
-                }
-            }
-        }
-    </script>
-
-    <!-- HTMX -->
-    <script src="https://unpkg.com/htmx.org@2.0.4"></script>
-
-    <!-- Custom styles -->
-    <style>
-        /* Remove all border radius */
-        * {
-            border-radius: 0 !important;
-        }
-
-        /* Dark mode hover fixes */
-        .dark .hover\:bg-gray-50:hover {
-            background-color: #4b5563 !important;
-        }
-
-        .dark .hover\:bg-white:hover {
-            background-color: #4b5563 !important;
-            color: #f9fafb !important;
-        }
-    </style>
+    <title th:text="${pageTitle} ?: #{app.name}">Najdi Byt - Find Your Perfect Flat in Prague</title>
 </head>
 
-<body class="bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100 min-h-screen flex flex-col">
-    <!-- Navigation -->
-    <nav th:replace="~{fragments/header :: header}"></nav>
-
+<body>
     <!-- Main content -->
     <main class="flex-1">
         <!-- Hero Section -->
@@ -285,9 +246,6 @@
             </div>
         </section>
     </main>
-
-    <!-- Footer -->
-    <footer th:replace="~{fragments/footer :: footer}"></footer>
 </body>
 
 </html>

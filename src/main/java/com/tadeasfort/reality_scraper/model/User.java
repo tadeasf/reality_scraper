@@ -143,9 +143,10 @@ public class User implements UserDetails {
     private Integer maxSecurityDeposit;
 
     // Energy efficiency preferences
-    @ElementCollection(fetch = FetchType.EAGER)
-    @CollectionTable(name = "user_energy_classes", joinColumns = @JoinColumn(name = "user_id"))
-    @Column(name = "energy_class", length = 10)
+    @ElementCollection(fetch = FetchType.LAZY)
+    @Enumerated(EnumType.STRING)
+    @CollectionTable(name = "user_preferred_energy_classes", joinColumns = @JoinColumn(name = "user_id"))
+    @Column(name = "energy_class")
     private Set<String> preferredEnergyClasses = new HashSet<>();
 
     @Column(name = "notifications_enabled", nullable = false)
@@ -163,6 +164,28 @@ public class User implements UserDetails {
     @UpdateTimestamp
     @Column(name = "updated_at")
     private LocalDateTime updatedAt;
+
+    // Cookie consent fields
+    @Column(name = "cookie_consent_given")
+    private Boolean cookieConsentGiven = false;
+
+    @Column(name = "cookie_consent_date")
+    private LocalDateTime cookieConsentDate;
+
+    @Column(name = "cookie_preferences_consent")
+    private Boolean cookiePreferencesConsent = false;
+
+    @Column(name = "cookie_analytics_consent")
+    private Boolean cookieAnalyticsConsent = false;
+
+    @Column(name = "cookie_marketing_consent")
+    private Boolean cookieMarketingConsent = false;
+
+    @Column(name = "cookie_consent_ip")
+    private String cookieConsentIp;
+
+    @Column(name = "cookie_consent_user_agent")
+    private String cookieConsentUserAgent;
 
     // UserDetails implementation
     @Override
@@ -313,5 +336,100 @@ public class User implements UserDetails {
         public String getDisplay() {
             return display;
         }
+    }
+
+    // Cookie consent helper methods
+    public boolean hasCookieConsent() {
+        return Boolean.TRUE.equals(cookieConsentGiven);
+    }
+
+    public boolean hasAnalyticsConsent() {
+        return Boolean.TRUE.equals(cookieAnalyticsConsent);
+    }
+
+    public boolean hasMarketingConsent() {
+        return Boolean.TRUE.equals(cookieMarketingConsent);
+    }
+
+    public boolean hasPreferencesConsent() {
+        return Boolean.TRUE.equals(cookiePreferencesConsent);
+    }
+
+    public void setCookieConsent(boolean preferences, boolean analytics, boolean marketing, String ip,
+            String userAgent) {
+        this.cookieConsentGiven = true;
+        this.cookieConsentDate = LocalDateTime.now();
+        this.cookiePreferencesConsent = preferences;
+        this.cookieAnalyticsConsent = analytics;
+        this.cookieMarketingConsent = marketing;
+        this.cookieConsentIp = ip;
+        this.cookieConsentUserAgent = userAgent;
+    }
+
+    public void revokeCookieConsent() {
+        this.cookieConsentGiven = false;
+        this.cookieConsentDate = null;
+        this.cookiePreferencesConsent = false;
+        this.cookieAnalyticsConsent = false;
+        this.cookieMarketingConsent = false;
+        this.cookieConsentIp = null;
+        this.cookieConsentUserAgent = null;
+    }
+
+    // Getters and setters for cookie consent fields
+    public Boolean getCookieConsentGiven() {
+        return cookieConsentGiven;
+    }
+
+    public void setCookieConsentGiven(Boolean cookieConsentGiven) {
+        this.cookieConsentGiven = cookieConsentGiven;
+    }
+
+    public LocalDateTime getCookieConsentDate() {
+        return cookieConsentDate;
+    }
+
+    public void setCookieConsentDate(LocalDateTime cookieConsentDate) {
+        this.cookieConsentDate = cookieConsentDate;
+    }
+
+    public Boolean getCookiePreferencesConsent() {
+        return cookiePreferencesConsent;
+    }
+
+    public void setCookiePreferencesConsent(Boolean cookiePreferencesConsent) {
+        this.cookiePreferencesConsent = cookiePreferencesConsent;
+    }
+
+    public Boolean getCookieAnalyticsConsent() {
+        return cookieAnalyticsConsent;
+    }
+
+    public void setCookieAnalyticsConsent(Boolean cookieAnalyticsConsent) {
+        this.cookieAnalyticsConsent = cookieAnalyticsConsent;
+    }
+
+    public Boolean getCookieMarketingConsent() {
+        return cookieMarketingConsent;
+    }
+
+    public void setCookieMarketingConsent(Boolean cookieMarketingConsent) {
+        this.cookieMarketingConsent = cookieMarketingConsent;
+    }
+
+    public String getCookieConsentIp() {
+        return cookieConsentIp;
+    }
+
+    public void setCookieConsentIp(String cookieConsentIp) {
+        this.cookieConsentIp = cookieConsentIp;
+    }
+
+    public String getCookieConsentUserAgent() {
+        return cookieConsentUserAgent;
+    }
+
+    public void setCookieConsentUserAgent(String cookieConsentUserAgent) {
+        this.cookieConsentUserAgent = cookieConsentUserAgent;
     }
 }
