@@ -188,16 +188,20 @@ class StressTestRunner:
         """Handle user registration"""
         step_start = time.time()
         
-        # Navigate to registration page
-        await page.goto(f"{self.config.base_url}/auth/register")
+        # Navigate to homepage first
+        await page.goto(f"{self.config.base_url}/")
         await page.wait_for_load_state('networkidle')
+        
+        # Click on registration link
+        async with page.expect_navigation(timeout=self.config.timeout):
+            await page.click('.flex > [href="/auth/register"]:nth-child(2)')
         
         # Fill registration form
         await page.fill('#firstName', f'TestUser{metrics.user_id}')
         await page.fill('#lastName', 'StressTest')
         await page.fill('#email', metrics.email)
-        await page.fill('#password', 'TestPassword123!')
-        await page.fill('#confirmPassword', 'TestPassword123!')
+        await page.fill('#password', 'Argonek01')
+        await page.fill('#confirmPassword', 'Argonek01')
         
         # Submit registration
         try:
@@ -242,11 +246,11 @@ class StressTestRunner:
         
         # Fill login form
         await page.fill('#email', metrics.email)
-        await page.fill('#password', 'TestPassword123!')
+        await page.fill('#password', 'Argonek01')
         
         # Submit login
         async with page.expect_navigation(timeout=self.config.timeout):
-            await page.press('#password', 'Enter')
+            await page.click('#login-spinner')
         
         metrics.login_time = time.time() - step_start
         metrics.steps_completed.append('login')
@@ -257,20 +261,20 @@ class StressTestRunner:
         """Set user preferences"""
         step_start = time.time()
         
-        # Navigate to preferences
+        # Navigate to preferences using the correct selector
         async with page.expect_navigation(timeout=self.config.timeout):
-            await page.click('a[href="/dashboard/preferences"]')
+            await page.click('.bg-white:nth-child(1) > div > [href="/dashboard/preferences"]')
         
-        # Randomly select apartment types
-        apartment_types = ['#flatType_THREE_PLUS_KK', '#flatType_THREE_PLUS_ONE', 
-                          '#flatType_FOUR_PLUS_KK', '#flatType_FOUR_PLUS_ONE']
-        selected_types = random.sample(apartment_types, random.randint(1, 3))
+        # Randomly select apartment types (including TWO_PLUS_ONE from the recorded workflow)
+        apartment_types = ['#flatType_TWO_PLUS_ONE', '#flatType_THREE_PLUS_KK', 
+                          '#flatType_THREE_PLUS_ONE', '#flatType_FOUR_PLUS_KK']
+        selected_types = random.sample(apartment_types, random.randint(2, 4))
         
         for apt_type in selected_types:
             await page.click(apt_type)
         
-        # Randomly select districts
-        districts = ['#district_PRAGUE_1', '#district_PRAGUE_2', '#district_PRAGUE_3']
+        # Randomly select districts (using districts from the recorded workflow)
+        districts = ['#district_PRAGUE_1', '#district_PRAGUE_5', '#district_PRAGUE_8']
         selected_districts = random.sample(districts, random.randint(1, len(districts)))
         
         for district in selected_districts:
@@ -280,9 +284,8 @@ class StressTestRunner:
         max_price = random.randint(50000, 100000)
         await page.fill('#maxPrice', str(max_price))
         
-        # Randomly select amenities
-        amenities = ['.grid-cols-1 > .flex:nth-child(1) > .ml-2',  # Elevator
-                    '.grid-cols-1 > .flex:nth-child(2) > .ml-2']   # Parking
+        # Randomly select amenities using correct IDs
+        amenities = ['#requiresElevator', '#requiresParking']
         
         for amenity in random.sample(amenities, random.randint(0, len(amenities))):
             try:
@@ -303,9 +306,9 @@ class StressTestRunner:
         """Verify that scraping has been automatically started"""
         step_start = time.time()
         
-        # Navigate to scraping dashboard
+        # Navigate to scraping dashboard using the correct selector
         async with page.expect_navigation(timeout=self.config.timeout):
-            await page.click('a[href="/dashboard/scraping"]')
+            await page.click('.grid > [href="/dashboard/scraping"]')
         
         # Wait a moment for the page to load
         await page.wait_for_timeout(2000)
