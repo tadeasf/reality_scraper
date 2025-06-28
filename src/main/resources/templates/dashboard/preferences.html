@@ -52,7 +52,9 @@
             </div>
 
             <!-- Flash messages -->
-            <div id="messages" th:replace="~{fragments/messages :: messages}"></div>
+            <div id="messages">
+                <div th:replace="~{fragments/messages :: messages}"></div>
+            </div>
 
             <!-- Preferences Form -->
             <form id="preferences-form" th:action="@{/dashboard/preferences}" method="post"
@@ -419,6 +421,28 @@
             if (csrfHeader && csrfToken) {
                 evt.detail.headers[csrfHeader] = csrfToken;
             }
+        });
+
+        // Handle HTMX target errors - ensure messages div exists
+        document.addEventListener('htmx:targetError', function (evt) {
+            console.warn('HTMX target error occurred, ensuring messages div exists');
+
+            // Ensure the messages div exists
+            let messagesDiv = document.getElementById('messages');
+            if (!messagesDiv) {
+                // Create the messages div if it doesn't exist
+                messagesDiv = document.createElement('div');
+                messagesDiv.id = 'messages';
+
+                // Insert it before the form
+                const form = document.getElementById('preferences-form');
+                if (form) {
+                    form.parentNode.insertBefore(messagesDiv, form);
+                }
+            }
+
+            // Continue with the request by changing target to the existing/created div
+            evt.detail.target = messagesDiv;
         });
 
         // HTMX form validation error handling based on web search results
