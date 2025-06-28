@@ -6,11 +6,13 @@ import com.tadeasfort.reality_scraper.service.ScrapingJobService;
 import com.tadeasfort.reality_scraper.service.UserService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 
+import jakarta.servlet.http.HttpServletRequest;
 import java.util.Arrays;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -24,6 +26,58 @@ public class DashboardController {
     private final UserService userService;
     private final ScrapingJobService scrapingJobService;
     private final ScrapingProperties scrapingProperties;
+
+    /**
+     * Check if the request is from HTMX
+     */
+    private boolean isHtmxRequest(HttpServletRequest request) {
+        return "true".equals(request.getHeader("HX-Request"));
+    }
+
+    /**
+     * Create a success message HTML fragment for HTMX responses
+     */
+    private String createSuccessMessage(String message) {
+        return "<div class=\"bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200 px-4 py-2 mb-4\">" +
+                "<div class=\"flex items-center\">" +
+                "<svg class=\"w-4 h-4 mr-2\" fill=\"currentColor\" viewBox=\"0 0 20 20\">" +
+                "<path fill-rule=\"evenodd\" d=\"M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z\" clip-rule=\"evenodd\"/>"
+                +
+                "</svg>" +
+                message +
+                "</div>" +
+                "</div>";
+    }
+
+    /**
+     * Create an info message HTML fragment for HTMX responses
+     */
+    private String createInfoMessage(String message) {
+        return "<div class=\"bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 px-4 py-2 mb-4\">" +
+                "<div class=\"flex items-center\">" +
+                "<svg class=\"w-4 h-4 mr-2\" fill=\"currentColor\" viewBox=\"0 0 20 20\">" +
+                "<path fill-rule=\"evenodd\" d=\"M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z\" clip-rule=\"evenodd\"/>"
+                +
+                "</svg>" +
+                message +
+                "</div>" +
+                "</div>";
+    }
+
+    /**
+     * Create an error message HTML fragment for HTMX responses
+     */
+    private String createErrorMessage(String message) {
+        return "<div class=\"bg-red-100 dark:bg-red-900 text-red-800 dark:text-red-200 px-4 py-2 mb-4\">" +
+                "<div class=\"flex items-center\">" +
+                "<svg class=\"w-4 h-4 mr-2\" fill=\"currentColor\" viewBox=\"0 0 20 20\">" +
+                "<path fill-rule=\"evenodd\" d=\"M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z\" clip-rule=\"evenodd\"/>"
+                +
+                "</svg>" +
+                message +
+                "</div>" +
+                "</div>";
+    }
 
     @GetMapping
     public String dashboard(@AuthenticationPrincipal User user, Model model) {
@@ -72,7 +126,7 @@ public class DashboardController {
     }
 
     @PostMapping("/preferences")
-    public String updatePreferences(@AuthenticationPrincipal User user,
+    public Object updatePreferences(@AuthenticationPrincipal User user,
             @RequestParam(value = "flatTypes", required = false) Set<User.FlatType> flatTypes,
             @RequestParam(value = "districts", required = false) Set<User.PragueDistrict> districts,
             @RequestParam(value = "minPrice", required = false) Integer minPrice,
@@ -100,7 +154,8 @@ public class DashboardController {
             @RequestParam(value = "maxSecurityDeposit", required = false) Integer maxSecurityDeposit,
             // Energy efficiency preferences
             @RequestParam(value = "preferredEnergyClasses", required = false) Set<String> preferredEnergyClasses,
-            Model model) {
+            Model model,
+            HttpServletRequest request) {
 
         try {
             // Convert additional emails text to Set
@@ -125,38 +180,64 @@ public class DashboardController {
             boolean hasValidPreferences = (flatTypes != null && !flatTypes.isEmpty()) ||
                     (districts != null && !districts.isEmpty());
 
+            String message;
+            boolean isInfoMessage = false;
+
             if (hasValidPreferences && !scrapingJobService.hasActiveJob(user.getId())) {
                 if (!user.isEmailVerified()) {
                     // Don't auto-start for unverified users, but show a helpful message
-                    model.addAttribute("info",
-                            "Preferences updated successfully! To start automatic scraping, please verify your email address first.");
+                    message = "Preferences updated successfully! To start automatic scraping, please verify your email address first.";
+                    isInfoMessage = true;
                 } else {
                     try {
                         scrapingJobService.scheduleUserScrapingJob(user.getId(),
                                 scrapingProperties.getDefaultIntervalHours());
                         log.info("Auto-started scraping job for user {} after preferences update", user.getId());
-                        model.addAttribute("success",
-                                "Preferences updated successfully! Automatic apartment scraping has been started (runs every "
-                                        +
-                                        scrapingProperties.getDefaultIntervalHours() + " hour" +
-                                        (scrapingProperties.getDefaultIntervalHours() > 1 ? "s" : "") + ").");
+                        message = "Preferences updated successfully! Automatic apartment scraping has been started (runs every "
+                                +
+                                scrapingProperties.getDefaultIntervalHours() + " hour" +
+                                (scrapingProperties.getDefaultIntervalHours() > 1 ? "s" : "") + ").";
                     } catch (Exception e) {
                         log.warn("Failed to auto-start scraping job for user {}: {}", user.getId(), e.getMessage());
-                        model.addAttribute("success",
-                                "Preferences updated successfully! You can manually start scraping from the scraping dashboard.");
+                        message = "Preferences updated successfully! You can manually start scraping from the scraping dashboard.";
                     }
                 }
             } else if (hasValidPreferences && scrapingJobService.hasActiveJob(user.getId())) {
-                model.addAttribute("success",
-                        "Preferences updated successfully! Your existing scraping job will use the new preferences.");
+                message = "Preferences updated successfully! Your existing scraping job will use the new preferences.";
             } else {
-                model.addAttribute("success", "Preferences updated successfully!");
+                message = "Preferences updated successfully!";
+            }
+
+            // Check if this is an HTMX request
+            if (isHtmxRequest(request)) {
+                // Return partial HTML response for HTMX
+                return ResponseEntity.ok()
+                        .header("Content-Type", "text/html")
+                        .body(isInfoMessage ? createInfoMessage(message) : createSuccessMessage(message));
+            } else {
+                // Traditional form submission - add message and return full page
+                if (isInfoMessage) {
+                    model.addAttribute("info", message);
+                } else {
+                    model.addAttribute("success", message);
+                }
             }
 
         } catch (Exception e) {
-            model.addAttribute("error", "Failed to update preferences: " + e.getMessage());
+            log.error("Failed to update preferences for user {}: {}", user.getId(), e.getMessage(), e);
+
+            if (isHtmxRequest(request)) {
+                // Return error response for HTMX
+                return ResponseEntity.ok()
+                        .header("Content-Type", "text/html")
+                        .body(createErrorMessage("Failed to update preferences: " + e.getMessage()));
+            } else {
+                // Traditional form submission
+                model.addAttribute("error", "Failed to update preferences: " + e.getMessage());
+            }
         }
 
+        // For non-HTMX requests or when we need to return the full page
         model.addAttribute("pageTitle", "Preferences - Najdi Byt");
 
         // Fetch updated user with eagerly loaded preferences and additional emails
@@ -173,21 +254,50 @@ public class DashboardController {
     }
 
     @PostMapping("/profile")
-    public String updateProfile(@AuthenticationPrincipal User user,
+    public Object updateProfile(@AuthenticationPrincipal User user,
             @RequestParam("firstName") String firstName,
             @RequestParam("lastName") String lastName,
             @RequestParam("email") String email,
-            Model model) {
+            Model model,
+            HttpServletRequest request) {
 
         try {
+            boolean emailChanged = !user.getEmail().equals(email.toLowerCase().trim());
             userService.updateUserProfile(user, firstName, lastName, email);
-            if (!user.getEmail().equals(email.toLowerCase().trim())) {
-                model.addAttribute("info", "Profile updated! Please check your new email address for verification.");
+
+            String message;
+            boolean isInfoMessage = false;
+
+            if (emailChanged) {
+                message = "Profile updated! Please check your new email address for verification.";
+                isInfoMessage = true;
             } else {
-                model.addAttribute("success", "Profile updated successfully!");
+                message = "Profile updated successfully!";
             }
+
+            // Check if this is an HTMX request
+            if (isHtmxRequest(request)) {
+                return ResponseEntity.ok()
+                        .header("Content-Type", "text/html")
+                        .body(isInfoMessage ? createInfoMessage(message) : createSuccessMessage(message));
+            } else {
+                if (isInfoMessage) {
+                    model.addAttribute("info", message);
+                } else {
+                    model.addAttribute("success", message);
+                }
+            }
+
         } catch (Exception e) {
-            model.addAttribute("error", "Failed to update profile: " + e.getMessage());
+            String errorMessage = "Failed to update profile: " + e.getMessage();
+
+            if (isHtmxRequest(request)) {
+                return ResponseEntity.ok()
+                        .header("Content-Type", "text/html")
+                        .body(createErrorMessage(errorMessage));
+            } else {
+                model.addAttribute("error", errorMessage);
+            }
         }
 
         model.addAttribute("pageTitle", "Profile - Najdi Byt");

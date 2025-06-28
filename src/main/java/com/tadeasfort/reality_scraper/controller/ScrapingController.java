@@ -47,7 +47,23 @@ public class ScrapingController {
             @RequestParam(required = false) BigDecimal minPrice,
             @RequestParam(required = false) BigDecimal maxPrice,
             @RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate fromDate,
-            @RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate toDate) {
+            @RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate toDate,
+            // New amenity filters
+            @RequestParam(required = false) Boolean hasElevator,
+            @RequestParam(required = false) Boolean hasParking,
+            @RequestParam(required = false) Boolean hasCellar,
+            @RequestParam(required = false) Boolean hasBalcony,
+            @RequestParam(required = false) Boolean hasTerrace,
+            @RequestParam(required = false) Boolean hasGarden,
+            @RequestParam(required = false) Boolean isFurnished,
+            // New building and financial filters
+            @RequestParam(required = false) Set<String> energyClasses,
+            @RequestParam(required = false) Integer minFloor,
+            @RequestParam(required = false) Integer maxFloor,
+            @RequestParam(required = false) Integer minYearBuilt,
+            @RequestParam(required = false) Integer maxYearBuilt,
+            @RequestParam(required = false) BigDecimal maxUtilityFees,
+            @RequestParam(required = false) BigDecimal maxSecurityDeposit) {
 
         try {
             // Get user with preferences for filtering
@@ -83,6 +99,57 @@ public class ScrapingController {
                 maxPrice = BigDecimal.valueOf(userWithPrefs.getMaxPrice());
             }
 
+            // Apply user's amenity preferences if not specified
+            if (hasElevator == null && userWithPrefs.getRequiresElevator() != null
+                    && userWithPrefs.getRequiresElevator()) {
+                hasElevator = true;
+            }
+            if (hasParking == null && userWithPrefs.getRequiresParking() != null
+                    && userWithPrefs.getRequiresParking()) {
+                hasParking = true;
+            }
+            if (hasCellar == null && userWithPrefs.getRequiresCellar() != null && userWithPrefs.getRequiresCellar()) {
+                hasCellar = true;
+            }
+            if (hasBalcony == null && userWithPrefs.getRequiresBalcony() != null
+                    && userWithPrefs.getRequiresBalcony()) {
+                hasBalcony = true;
+            }
+            if (hasTerrace == null && userWithPrefs.getRequiresTerrace() != null
+                    && userWithPrefs.getRequiresTerrace()) {
+                hasTerrace = true;
+            }
+            if (hasGarden == null && userWithPrefs.getRequiresGarden() != null && userWithPrefs.getRequiresGarden()) {
+                hasGarden = true;
+            }
+            if (isFurnished == null && userWithPrefs.getRequiresFurnished() != null
+                    && userWithPrefs.getRequiresFurnished()) {
+                isFurnished = true;
+            }
+
+            // Apply user's building and financial preferences if not specified
+            if (energyClasses == null || energyClasses.isEmpty()) {
+                energyClasses = userWithPrefs.getPreferredEnergyClasses();
+            }
+            if (minFloor == null && userWithPrefs.getMinFloor() != null) {
+                minFloor = userWithPrefs.getMinFloor();
+            }
+            if (maxFloor == null && userWithPrefs.getMaxFloor() != null) {
+                maxFloor = userWithPrefs.getMaxFloor();
+            }
+            if (minYearBuilt == null && userWithPrefs.getMinYearBuilt() != null) {
+                minYearBuilt = userWithPrefs.getMinYearBuilt();
+            }
+            if (maxYearBuilt == null && userWithPrefs.getMaxYearBuilt() != null) {
+                maxYearBuilt = userWithPrefs.getMaxYearBuilt();
+            }
+            if (maxUtilityFees == null && userWithPrefs.getMaxUtilityFees() != null) {
+                maxUtilityFees = BigDecimal.valueOf(userWithPrefs.getMaxUtilityFees());
+            }
+            if (maxSecurityDeposit == null && userWithPrefs.getMaxSecurityDeposit() != null) {
+                maxSecurityDeposit = BigDecimal.valueOf(userWithPrefs.getMaxSecurityDeposit());
+            }
+
             // Set reasonable defaults for price range if still null
             if (minPrice == null) {
                 minPrice = BigDecimal.ZERO;
@@ -91,12 +158,14 @@ public class ScrapingController {
                 maxPrice = BigDecimal.valueOf(100000); // 100k CZK
             }
 
-            // Get apartments with filtering
+            // Get apartments with enhanced filtering
             Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
             Page<Apartment> apartments = apartmentService
-                    .findApartmentsByUserPreferencesWithDistrictsAndSourcesAndDateRange(
+                    .findApartmentsByAdvancedFilters(
                             userWithPrefs, sources, districts, flatTypes, minPrice, maxPrice, fromDate, toDate,
-                            pageable);
+                            hasElevator, hasParking, hasCellar, hasBalcony, hasTerrace, hasGarden, isFurnished,
+                            energyClasses, minFloor, maxFloor, minYearBuilt, maxYearBuilt,
+                            maxUtilityFees, maxSecurityDeposit, pageable);
 
             // Get all available values for filters
             List<Apartment.ApartmentSource> availableSources = Arrays.asList(Apartment.ApartmentSource.values());
@@ -127,40 +196,27 @@ public class ScrapingController {
             model.addAttribute("selectedFromDate", fromDate);
             model.addAttribute("selectedToDate", toDate);
 
+            // Add new filter attributes
+            model.addAttribute("selectedHasElevator", hasElevator);
+            model.addAttribute("selectedHasParking", hasParking);
+            model.addAttribute("selectedHasCellar", hasCellar);
+            model.addAttribute("selectedHasBalcony", hasBalcony);
+            model.addAttribute("selectedHasTerrace", hasTerrace);
+            model.addAttribute("selectedHasGarden", hasGarden);
+            model.addAttribute("selectedIsFurnished", isFurnished);
+            model.addAttribute("selectedEnergyClasses", energyClasses);
+            model.addAttribute("selectedMinFloor", minFloor);
+            model.addAttribute("selectedMaxFloor", maxFloor);
+            model.addAttribute("selectedMinYearBuilt", minYearBuilt);
+            model.addAttribute("selectedMaxYearBuilt", maxYearBuilt);
+            model.addAttribute("selectedMaxUtilityFees", maxUtilityFees);
+            model.addAttribute("selectedMaxSecurityDeposit", maxSecurityDeposit);
+
             return "dashboard/scraping/index";
 
         } catch (Exception e) {
             log.error("Error loading scraping dashboard for user {}: {}", user.getId(), e.getMessage(), e);
-
-            // For SQL parameter errors, provide a more specific message
-            if (e.getMessage().contains("could not determine data type of parameter")) {
-                model.addAttribute("errorMessage",
-                        "Database query error. Please try refreshing the page or contact support if the issue persists.");
-            } else {
-                model.addAttribute("errorMessage", "Unable to load scraping dashboard. Please try again.");
-            }
-
-            // Provide minimal model attributes so the page can still render
-            model.addAttribute("user", user);
-            model.addAttribute("jobInfo", null);
-            model.addAttribute("hasActiveJob", false);
-            model.addAttribute("apartments", Page.empty(PageRequest.of(0, 20)));
-            model.addAttribute("stats", new ApartmentService.ApartmentStatistics(0, 0, 0.0, 0.0, 0.0));
-
-            // Filter options for empty state
-            model.addAttribute("availableSources", Arrays.asList(Apartment.ApartmentSource.values()));
-            model.addAttribute("allDistricts", Arrays.asList(User.PragueDistrict.values()));
-            model.addAttribute("allFlatTypes", Arrays.asList(User.FlatType.values()));
-
-            // Empty selected filters
-            model.addAttribute("selectedSources", null);
-            model.addAttribute("selectedDistricts", null);
-            model.addAttribute("selectedFlatTypes", null);
-            model.addAttribute("selectedMinPrice", BigDecimal.ZERO);
-            model.addAttribute("selectedMaxPrice", BigDecimal.valueOf(100000));
-            model.addAttribute("selectedFromDate", LocalDate.now().minusWeeks(1));
-            model.addAttribute("selectedToDate", LocalDate.now());
-
+            model.addAttribute("error", "Failed to load scraping dashboard: " + e.getMessage());
             return "dashboard/scraping/index";
         }
     }

@@ -48,10 +48,24 @@
             </div>
 
             <!-- Flash messages -->
-            <div th:replace="~{fragments/messages :: messages}"></div>
+            <div id="messages" th:replace="~{fragments/messages :: messages}"></div>
 
             <!-- Preferences Form -->
-            <form th:action="@{/dashboard/preferences}" method="post" class="space-y-8">
+            <form id="preferences-form" th:action="@{/dashboard/preferences}" method="post"
+                hx-post="/dashboard/preferences" hx-target="#messages" hx-swap="outerHTML"
+                hx-indicator="#loading-indicator" class="space-y-8">
+
+                <!-- Loading indicator -->
+                <div id="loading-indicator" class="htmx-indicator">
+                    <div class="bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 px-4 py-2 mb-4">
+                        <div class="flex items-center">
+                            <div
+                                class="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-800 dark:border-blue-200 mr-2">
+                            </div>
+                            Saving preferences...
+                        </div>
+                    </div>
+                </div>
 
                 <!-- Basic Preferences -->
                 <div class="bg-white dark:bg-gray-800 p-6 shadow-sm border border-gray-200 dark:border-gray-700">
@@ -391,6 +405,67 @@
 
     <!-- Footer -->
     <footer th:replace="~{fragments/footer :: footer}"></footer>
+
+    <!-- HTMX Error Handling Script -->
+    <script>
+        // HTMX form validation error handling based on web search results
+        document.addEventListener('htmx:responseError', function (evt) {
+            const xhr = evt.detail.xhr;
+
+            if (xhr.status == 422) {
+                // Handle form validation errors
+                const form = evt.detail.elt;
+                try {
+                    const errors = JSON.parse(xhr.responseText);
+
+                    // Clear previous validation states
+                    form.querySelectorAll('input, select, textarea').forEach(field => {
+                        field.setCustomValidity('');
+                        field.classList.remove('border-red-500');
+                    });
+
+                    // Apply validation errors
+                    for (const fieldName of Object.keys(errors)) {
+                        const field = form.querySelector(`[name="${fieldName}"]`);
+                        if (field) {
+                            field.setCustomValidity(errors[fieldName]);
+                            field.classList.add('border-red-500');
+                            field.addEventListener('focus', () => field.reportValidity());
+                            field.addEventListener('input', () => {
+                                field.setCustomValidity('');
+                                field.classList.remove('border-red-500');
+                            });
+                            field.reportValidity();
+                        }
+                    }
+                } catch (e) {
+                    console.error('Error parsing validation response:', e);
+                    // Fallback to showing the response as text
+                    document.getElementById('messages').innerHTML =
+                        '<div class="bg-red-100 dark:bg-red-900 text-red-800 dark:text-red-200 px-4 py-2 mb-4">' +
+                        'An error occurred while saving preferences. Please try again.' +
+                        '</div>';
+                }
+            } else {
+                // Handle other errors
+                document.getElementById('messages').innerHTML =
+                    '<div class="bg-red-100 dark:bg-red-900 text-red-800 dark:text-red-200 px-4 py-2 mb-4">' +
+                    'An unexpected error occurred. Please try again.' +
+                    '</div>';
+            }
+        });
+
+        // Handle successful form submission
+        document.addEventListener('htmx:afterRequest', function (evt) {
+            if (evt.detail.xhr.status === 200 && evt.detail.elt.id === 'preferences-form') {
+                // Scroll to messages if they exist
+                const messages = document.getElementById('messages');
+                if (messages && messages.children.length > 0) {
+                    messages.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }
+            }
+        });
+    </script>
 </body>
 
 </html>

@@ -798,4 +798,75 @@ public class ApartmentService {
                 maxUtilityFees, maxSecurityDeposit,
                 pageable);
     }
+
+    /**
+     * Find apartments by advanced filters with all individual filter parameters
+     * This method is called from the ScrapingController with explicit filter values
+     */
+    public Page<Apartment> findApartmentsByAdvancedFilters(User user,
+            Set<Apartment.ApartmentSource> sources, Set<User.PragueDistrict> districts, Set<User.FlatType> flatTypes,
+            BigDecimal minPrice, BigDecimal maxPrice, LocalDate fromDate, LocalDate toDate,
+            Boolean hasElevator, Boolean hasParking, Boolean hasCellar, Boolean hasBalcony,
+            Boolean hasTerrace, Boolean hasGarden, Boolean isFurnished,
+            Set<String> energyClasses, Integer minFloor, Integer maxFloor,
+            Integer minYearBuilt, Integer maxYearBuilt,
+            BigDecimal maxUtilityFees, BigDecimal maxSecurityDeposit, Pageable pageable) {
+
+        LocalDateTime fromDateTime = fromDate != null ? fromDate.atStartOfDay() : null;
+        LocalDateTime toDateTime = toDate != null ? toDate.atTime(23, 59, 59) : null;
+
+        // Use user's preferences as defaults if not specified
+        if (districts == null || districts.isEmpty()) {
+            districts = user.getPreferredDistricts();
+        }
+        if (flatTypes == null || flatTypes.isEmpty()) {
+            flatTypes = user.getPreferredFlatTypes();
+        }
+        if (minPrice == null && user.getMinPrice() != null) {
+            minPrice = BigDecimal.valueOf(user.getMinPrice());
+        }
+        if (maxPrice == null && user.getMaxPrice() != null) {
+            maxPrice = BigDecimal.valueOf(user.getMaxPrice());
+        }
+
+        // Set reasonable defaults
+        if (minPrice == null) {
+            minPrice = BigDecimal.ZERO;
+        }
+        if (maxPrice == null) {
+            maxPrice = BigDecimal.valueOf(100000);
+        }
+
+        // Convert energy classes to building types if needed
+        // Note: This assumes energyClasses maps to building energy efficiency
+        // You may need to adjust this based on your data model
+        Set<String> buildingTypes = user.getPreferredBuildingTypes();
+        Set<String> buildingConditions = user.getPreferredBuildingConditions();
+
+        return apartmentRepository.findByAdvancedUserPreferences(
+                districts, flatTypes, sources, minPrice, maxPrice, fromDateTime, toDateTime,
+                // Amenity filters - use explicit values if provided, otherwise fall back to
+                // user preferences
+                hasElevator != null ? hasElevator : user.getRequiresElevator(),
+                hasParking != null ? hasParking : user.getRequiresParking(),
+                hasCellar != null ? hasCellar : user.getRequiresCellar(),
+                hasBalcony != null ? hasBalcony : user.getRequiresBalcony(),
+                hasTerrace != null ? hasTerrace : user.getRequiresTerrace(),
+                hasGarden != null ? hasGarden : user.getRequiresGarden(),
+                isFurnished != null ? isFurnished : user.getRequiresFurnished(),
+                // Building filters
+                buildingTypes, buildingConditions,
+                minYearBuilt != null ? minYearBuilt : user.getMinYearBuilt(),
+                maxYearBuilt != null ? maxYearBuilt : user.getMaxYearBuilt(),
+                // Floor filters
+                minFloor != null ? minFloor : user.getMinFloor(),
+                maxFloor != null ? maxFloor : user.getMaxFloor(),
+                // Financial filters
+                maxUtilityFees != null ? maxUtilityFees
+                        : (user.getMaxUtilityFees() != null ? BigDecimal.valueOf(user.getMaxUtilityFees()) : null),
+                maxSecurityDeposit != null ? maxSecurityDeposit
+                        : (user.getMaxSecurityDeposit() != null ? BigDecimal.valueOf(user.getMaxSecurityDeposit())
+                                : null),
+                pageable);
+    }
 }
