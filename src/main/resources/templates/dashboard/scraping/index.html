@@ -185,7 +185,7 @@
                     <input type="hidden" name="size" th:value="${apartments?.size ?: 20}">
 
                     <!-- Basic Filters Row -->
-                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
                         <!-- Districts Filter -->
                         <div>
                             <label
@@ -201,6 +201,26 @@
                                         class="ml-2 text-xs text-gray-700 dark:text-gray-300"
                                         th:text="${district.display}">
                                         District
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Subdistricts Filter -->
+                        <div>
+                            <label
+                                class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Subdistricts</label>
+                            <div
+                                class="max-h-32 overflow-y-auto border border-gray-300 dark:border-gray-600 rounded-md p-2 bg-white dark:bg-gray-700">
+                                <div th:each="subdistrict : ${allSubdistricts}" class="flex items-center mb-1">
+                                    <input type="checkbox" th:id="${'subdistrict-' + subdistrict}" name="subdistricts"
+                                        th:value="${subdistrict}"
+                                        th:checked="${selectedSubdistricts != null and selectedSubdistricts.contains(subdistrict)}"
+                                        class="h-3 w-3 text-blue-600 focus:ring-blue-500 border-gray-300 dark:border-gray-600">
+                                    <label th:for="${'subdistrict-' + subdistrict}"
+                                        class="ml-2 text-xs text-gray-700 dark:text-gray-300 capitalize"
+                                        th:text="${subdistrict}">
+                                        Subdistrict
                                     </label>
                                 </div>
                             </div>
@@ -494,15 +514,23 @@
                                 </div>
 
                                 <!-- Financial details row -->
-                                <div th:if="${apartment.utilityFees != null or apartment.securityDeposit != null}"
-                                    class="flex flex-wrap gap-2 mb-3">
-                                    <span th:if="${apartment.utilityFees != null}"
-                                        class="bg-orange-100 dark:bg-orange-900 text-orange-800 dark:text-orange-200 px-2 py-1 rounded text-xs"
-                                        th:text="'Utilities: ' + ${#numbers.formatDecimal(apartment.utilityFees, 0, 0)} + ' CZK'">Utilities</span>
-                                    <span th:if="${apartment.securityDeposit != null}"
-                                        class="bg-red-100 dark:bg-red-900 text-red-800 dark:text-red-200 px-2 py-1 rounded text-xs"
-                                        th:text="'Deposit: ' + ${#numbers.formatDecimal(apartment.securityDeposit, 0, 0)} + ' CZK'">Deposit</span>
-                                    <span th:if="${apartment.pricePerMonth != null and apartment.utilityFees != null}"
+                                <div class="flex flex-wrap gap-2 mb-3">
+                                    <span
+                                        class="bg-orange-100 dark:bg-orange-900 text-orange-800 dark:text-orange-200 px-2 py-1 rounded text-xs">
+                                        Utilities: <span
+                                            th:if="${apartment.utilityFees != null and apartment.utilityFees > 0}"
+                                            th:text="${#numbers.formatDecimal(apartment.utilityFees, 0, 0)} + ' CZK'"></span><span
+                                            th:if="${apartment.utilityFees == null or apartment.utilityFees == 0}">?</span>
+                                    </span>
+                                    <span
+                                        class="bg-red-100 dark:bg-red-900 text-red-800 dark:text-red-200 px-2 py-1 rounded text-xs">
+                                        Deposit: <span
+                                            th:if="${apartment.securityDeposit != null and apartment.securityDeposit > 0}"
+                                            th:text="${#numbers.formatDecimal(apartment.securityDeposit, 0, 0)} + ' CZK'"></span><span
+                                            th:if="${apartment.securityDeposit == null or apartment.securityDeposit == 0}">?</span>
+                                    </span>
+                                    <span
+                                        th:if="${apartment.pricePerMonth != null and apartment.utilityFees != null and apartment.utilityFees > 0}"
                                         class="bg-red-100 dark:bg-red-900 text-red-800 dark:text-red-200 px-2 py-1 rounded text-xs font-semibold"
                                         th:text="'Total: ' + ${#numbers.formatDecimal(apartment.pricePerMonth + apartment.utilityFees, 0, 0)} + ' CZK'">Total</span>
                                 </div>

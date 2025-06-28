@@ -18,6 +18,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -28,6 +29,7 @@ import com.tadeasfort.reality_scraper.service.scraping.BytyScraper;
 import com.tadeasfort.reality_scraper.service.scraping.ERealityScraper;
 import com.tadeasfort.reality_scraper.service.scraping.RealityIdnesScraper;
 import com.tadeasfort.reality_scraper.config.ScrapingProperties;
+import com.tadeasfort.reality_scraper.util.SubdistrictMapping;
 
 @Service
 @RequiredArgsConstructor
@@ -792,7 +794,8 @@ public class ApartmentService {
      * This method is called from the ScrapingController with explicit filter values
      */
     public Page<Apartment> findApartmentsByAdvancedFilters(User user,
-            Set<Apartment.ApartmentSource> sources, Set<User.PragueDistrict> districts, Set<User.FlatType> flatTypes,
+            Set<Apartment.ApartmentSource> sources, Set<User.PragueDistrict> districts, Set<String> subdistricts,
+            Set<User.FlatType> flatTypes,
             BigDecimal minPrice, BigDecimal maxPrice, LocalDate fromDate, LocalDate toDate,
             Boolean hasElevator, Boolean hasParking, Boolean hasCellar, Boolean hasBalcony,
             Boolean hasTerrace, Boolean hasGarden, Boolean isFurnished,
@@ -808,6 +811,20 @@ public class ApartmentService {
         if (districts == null || districts.isEmpty()) {
             districts = user.getPreferredDistricts() != null ? user.getPreferredDistricts() : Set.of();
         }
+
+        // Convert subdistricts to districts and merge with existing districts
+        if (subdistricts != null && !subdistricts.isEmpty()) {
+            Set<User.PragueDistrict> subdistrictMappedDistricts = new HashSet<>();
+            for (String subdistrict : subdistricts) {
+                Set<User.PragueDistrict> mappedDistricts = SubdistrictMapping.getDistrictsForSubdistrict(subdistrict);
+                subdistrictMappedDistricts.addAll(mappedDistricts);
+            }
+            // Merge with existing districts
+            Set<User.PragueDistrict> mergedDistricts = new HashSet<>(districts);
+            mergedDistricts.addAll(subdistrictMappedDistricts);
+            districts = mergedDistricts;
+        }
+
         if (flatTypes == null || flatTypes.isEmpty()) {
             flatTypes = user.getPreferredFlatTypes() != null ? user.getPreferredFlatTypes() : Set.of();
         }

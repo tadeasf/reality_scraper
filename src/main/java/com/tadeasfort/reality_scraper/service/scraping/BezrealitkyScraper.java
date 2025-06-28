@@ -341,7 +341,7 @@ public class BezrealitkyScraper {
             Element row = serviceFeeElement.closest("div.row, tr, .price-row");
             if (row != null) {
                 String rowText = row.text();
-                BigDecimal serviceFee = extractPrice(rowText);
+                BigDecimal serviceFee = extractSpecificPrice(rowText, "Poplatky za služby");
                 if (serviceFee != null) {
                     totalUtilityFees = totalUtilityFees.add(serviceFee);
                     log.debug("Extracted service fee: {}", serviceFee);
@@ -355,7 +355,7 @@ public class BezrealitkyScraper {
             Element row = energyFeeElement.closest("div.row, tr, .price-row");
             if (row != null) {
                 String rowText = row.text();
-                BigDecimal energyFee = extractPrice(rowText);
+                BigDecimal energyFee = extractSpecificPrice(rowText, "Poplatky za energie");
                 if (energyFee != null) {
                     totalUtilityFees = totalUtilityFees.add(energyFee);
                     log.debug("Extracted energy fee: {}", energyFee);
@@ -752,6 +752,39 @@ public class BezrealitkyScraper {
             return text.substring(colonIndex + 1).trim();
         }
         return text.trim();
+    }
+
+    /**
+     * Extract specific price that comes after a specific label in the text
+     */
+    private BigDecimal extractSpecificPrice(String text, String label) {
+        if (text == null || text.isEmpty() || label == null) {
+            return null;
+        }
+
+        log.debug("Attempting to extract price for '{}' from: '{}'", label, text);
+
+        // Create a pattern that looks for the label followed by a price
+        String escapedLabel = Pattern.quote(label);
+        Pattern specificPattern = Pattern.compile(escapedLabel + "\\s*:?\\s*([0-9\\s,]+)\\s*(?:Kč|€)",
+                Pattern.CASE_INSENSITIVE);
+        Matcher matcher = specificPattern.matcher(text);
+
+        if (matcher.find()) {
+            String priceStr = matcher.group(1)
+                    .replaceAll("\\s+", "")
+                    .replaceAll(",", "");
+            try {
+                BigDecimal price = new BigDecimal(priceStr);
+                log.debug("Successfully extracted specific price for '{}': {}", label, price);
+                return price;
+            } catch (NumberFormatException e) {
+                log.debug("Could not parse specific price for '{}': {}", label, matcher.group(1));
+            }
+        }
+
+        // Fallback to general price extraction if specific pattern fails
+        return extractPrice(text);
     }
 
     /**

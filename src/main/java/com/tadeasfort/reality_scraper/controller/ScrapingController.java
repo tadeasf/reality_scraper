@@ -5,6 +5,7 @@ import com.tadeasfort.reality_scraper.model.User;
 import com.tadeasfort.reality_scraper.service.ApartmentService;
 import com.tadeasfort.reality_scraper.service.ScrapingJobService;
 import com.tadeasfort.reality_scraper.service.UserService;
+import com.tadeasfort.reality_scraper.util.SubdistrictMapping;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -45,6 +46,7 @@ public class ScrapingController {
             @RequestParam(defaultValue = "20") int size,
             @RequestParam(required = false) Set<Apartment.ApartmentSource> sources,
             @RequestParam(required = false) Set<User.PragueDistrict> districts,
+            @RequestParam(required = false) Set<String> subdistricts,
             @RequestParam(required = false) Set<User.FlatType> flatTypes,
             @RequestParam(required = false) BigDecimal minPrice,
             @RequestParam(required = false) BigDecimal maxPrice,
@@ -93,6 +95,15 @@ public class ScrapingController {
             }
             if (flatTypes == null || flatTypes.isEmpty()) {
                 flatTypes = userWithPrefs.getPreferredFlatTypes();
+            }
+            // If no sources specified, default to all available sources
+            if (sources == null || sources.isEmpty()) {
+                sources = Set.of(
+                        Apartment.ApartmentSource.SREALITY,
+                        Apartment.ApartmentSource.BEZREALITKY,
+                        Apartment.ApartmentSource.EREALITY,
+                        Apartment.ApartmentSource.REALITYIDNES,
+                        Apartment.ApartmentSource.BYTY_CZ);
             }
             if (minPrice == null && userWithPrefs.getMinPrice() != null) {
                 minPrice = BigDecimal.valueOf(userWithPrefs.getMinPrice());
@@ -164,15 +175,24 @@ public class ScrapingController {
             Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
             Page<Apartment> apartments = apartmentService
                     .findApartmentsByAdvancedFilters(
-                            userWithPrefs, sources, districts, flatTypes, minPrice, maxPrice, fromDate, toDate,
+                            userWithPrefs, sources, districts, subdistricts, flatTypes, minPrice, maxPrice, fromDate,
+                            toDate,
                             hasElevator, hasParking, hasCellar, hasBalcony, hasTerrace, hasGarden, isFurnished,
                             energyClasses, minFloor, maxFloor, minYearBuilt, maxYearBuilt,
                             maxUtilityFees, maxSecurityDeposit, pageable);
 
-            // Get all available values for filters
-            List<Apartment.ApartmentSource> availableSources = Arrays.asList(Apartment.ApartmentSource.values());
+            // Get all available values for filters - only include sources we have scrapers
+            // for
+            List<Apartment.ApartmentSource> availableSources = Arrays.asList(
+                    Apartment.ApartmentSource.SREALITY,
+                    Apartment.ApartmentSource.BEZREALITKY,
+                    Apartment.ApartmentSource.EREALITY,
+                    Apartment.ApartmentSource.REALITYIDNES,
+                    Apartment.ApartmentSource.BYTY_CZ);
             List<User.PragueDistrict> allDistricts = Arrays.asList(User.PragueDistrict.values());
             List<User.FlatType> allFlatTypes = Arrays.asList(User.FlatType.values());
+            List<String> allSubdistricts = SubdistrictMapping.getSubdistrictMapping().keySet().stream().sorted()
+                    .toList();
 
             // Get statistics
             ApartmentService.ApartmentStatistics stats = apartmentService.getApartmentStatistics();
@@ -194,10 +214,12 @@ public class ScrapingController {
             model.addAttribute("availableSources", availableSources);
             model.addAttribute("allDistricts", allDistricts);
             model.addAttribute("allFlatTypes", allFlatTypes);
+            model.addAttribute("allSubdistricts", allSubdistricts);
 
             // Selected filters
             model.addAttribute("selectedSources", sources);
             model.addAttribute("selectedDistricts", districts);
+            model.addAttribute("selectedSubdistricts", subdistricts);
             model.addAttribute("selectedFlatTypes", flatTypes);
             model.addAttribute("selectedMinPrice", minPrice);
             model.addAttribute("selectedMaxPrice", maxPrice);

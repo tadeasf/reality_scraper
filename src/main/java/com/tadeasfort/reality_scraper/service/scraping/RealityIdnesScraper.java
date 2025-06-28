@@ -543,25 +543,28 @@ public class RealityIdnesScraper {
         apartment.setGarden(pageText.contains("zahrada") || pageText.contains("garden"));
         apartment.setTerrace(pageText.contains("terasa") || pageText.contains("terrace"));
 
-        // Extract utility fees
-        Pattern utilityPattern = Pattern.compile("(poplatky|služby).*?(\\d+)\\s*kč", Pattern.CASE_INSENSITIVE);
+        // Extract utility fees - improved pattern to handle Czech number formatting
+        // (spaces as thousands separators)
+        Pattern utilityPattern = Pattern.compile("(poplatky|služby).*?([0-9\\s,]+)\\s*kč", Pattern.CASE_INSENSITIVE);
         Matcher utilityMatcher = utilityPattern.matcher(pageText);
         if (utilityMatcher.find()) {
             try {
-                apartment.setUtilityFees(new BigDecimal(utilityMatcher.group(2)));
+                String utilityStr = utilityMatcher.group(2).replaceAll("[\\s,]", ""); // Remove spaces and commas
+                apartment.setUtilityFees(new BigDecimal(utilityStr));
             } catch (NumberFormatException e) {
-                log.debug("Could not parse utility fees");
+                log.debug("Could not parse utility fees from: {}", utilityMatcher.group(2));
             }
         }
 
-        // Extract security deposit
-        Pattern depositPattern = Pattern.compile("(kauce|záloha).*?(\\d+)\\s*kč", Pattern.CASE_INSENSITIVE);
+        // Extract security deposit - improved pattern to handle Czech number formatting
+        Pattern depositPattern = Pattern.compile("(kauce|záloha).*?([0-9\\s,]+)\\s*kč", Pattern.CASE_INSENSITIVE);
         Matcher depositMatcher = depositPattern.matcher(pageText);
         if (depositMatcher.find()) {
             try {
-                apartment.setSecurityDeposit(new BigDecimal(depositMatcher.group(2)));
+                String depositStr = depositMatcher.group(2).replaceAll("[\\s,]", ""); // Remove spaces and commas
+                apartment.setSecurityDeposit(new BigDecimal(depositStr));
             } catch (NumberFormatException e) {
-                log.debug("Could not parse security deposit");
+                log.debug("Could not parse security deposit from: {}", depositMatcher.group(2));
             }
         }
     }
