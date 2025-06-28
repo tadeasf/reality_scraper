@@ -13,6 +13,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
@@ -38,6 +39,7 @@ public class ScrapingController {
      * Show scraping dashboard
      */
     @GetMapping
+    @Transactional(readOnly = true)
     public String scrapingDashboard(Model model, @AuthenticationPrincipal User user,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size,
@@ -225,6 +227,7 @@ public class ScrapingController {
      * Start scraping job for user
      */
     @PostMapping("/start")
+    @Transactional(readOnly = true)
     public String startScrapingJob(@AuthenticationPrincipal User user,
             @RequestParam(defaultValue = "1") int intervalHours,
             RedirectAttributes redirectAttributes) {

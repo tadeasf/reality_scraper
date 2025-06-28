@@ -71,13 +71,13 @@ public class User implements UserDetails {
     private Role role = Role.USER;
 
     // Basic flat preferences
-    @ElementCollection(targetClass = FlatType.class)
+    @ElementCollection(targetClass = FlatType.class, fetch = FetchType.EAGER)
     @Enumerated(EnumType.STRING)
     @CollectionTable(name = "user_flat_types", joinColumns = @JoinColumn(name = "user_id"))
     @Column(name = "flat_type")
     private Set<FlatType> preferredFlatTypes;
 
-    @ElementCollection(targetClass = PragueDistrict.class)
+    @ElementCollection(targetClass = PragueDistrict.class, fetch = FetchType.EAGER)
     @Enumerated(EnumType.STRING)
     @CollectionTable(name = "user_districts", joinColumns = @JoinColumn(name = "user_id"))
     @Column(name = "district")

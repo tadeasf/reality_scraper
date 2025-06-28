@@ -9,6 +9,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 
@@ -109,6 +110,7 @@ public class DashboardController {
     }
 
     @GetMapping("/preferences")
+    @Transactional(readOnly = true)
     public String preferences(@AuthenticationPrincipal User user, Model model) {
         model.addAttribute("pageTitle", "Preferences - Najdi Byt");
 
@@ -126,6 +128,7 @@ public class DashboardController {
     }
 
     @PostMapping("/preferences")
+    @Transactional
     public Object updatePreferences(@AuthenticationPrincipal User user,
             @RequestParam(value = "flatTypes", required = false) Set<User.FlatType> flatTypes,
             @RequestParam(value = "districts", required = false) Set<User.PragueDistrict> districts,
