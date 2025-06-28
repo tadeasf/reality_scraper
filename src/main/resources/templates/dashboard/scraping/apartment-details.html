@@ -2,217 +2,205 @@
 <html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{base :: layout(~{::title}, ~{::main})}">
 
 <head>
-    <title>Apartment Details - Najdi Byt</title>
+    <title th:text="#{apartment.details.title} + ' - ' + #{app.name}">Apartment Details - Najdi Byt</title>
 </head>
 
 <main>
     <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div class="mb-6">
-            <a th:href="@{/dashboard/scraping}" class="text-blue-600 hover:text-blue-800 mb-4 inline-block">
-                ← Back to Scraping Dashboard
+            <a th:href="@{/dashboard/scraping}" class="text-blue-600 hover:text-blue-800 mb-4 inline-block"
+                th:text="#{apartment.details.back}">
+                ← Back to Monitoring Dashboard
             </a>
             <h1 class="text-3xl font-bold text-gray-900 dark:text-white"
-                th:text="${apartment.title ?: 'Apartment Details'}">Apartment Details</h1>
+                th:text="${apartment.title != null and !#strings.isEmpty(apartment.title)} ? ${apartment.title} : #{apartment.details.title}">
+                Apartment Details</h1>
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
             <!-- Main Details Card -->
             <div class="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6">
-                <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-4">Basic Information</h2>
+                <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-4"
+                    th:text="#{apartment.details.basic}">Basic Information</h2>
 
                 <div class="space-y-3">
                     <div th:if="${apartment.pricePerMonth}">
-                        <span class="text-sm text-gray-600 dark:text-gray-400">Price per month:</span>
+                        <span class="text-sm text-gray-600 dark:text-gray-400"
+                            th:text="#{apartment.details.price.month}">Price per month:</span>
                         <span class="text-lg font-bold text-green-600 dark:text-green-400 ml-2"
                             th:text="${#numbers.formatDecimal(apartment.pricePerMonth, 0, 0)} + ' CZK'">Price</span>
                     </div>
 
                     <div th:if="${apartment.areaSqm}">
-                        <span class="text-sm text-gray-600 dark:text-gray-400">Area:</span>
+                        <span class="text-sm text-gray-600 dark:text-gray-400"
+                            th:text="#{apartment.details.area}">Area:</span>
                         <span class="ml-2" th:text="${apartment.areaSqm} + ' m²'">Area</span>
                     </div>
 
                     <div th:if="${apartment.flatType}">
-                        <span class="text-sm text-gray-600 dark:text-gray-400">Flat type:</span>
+                        <span class="text-sm text-gray-600 dark:text-gray-400" th:text="#{apartment.details.type}">Flat
+                            type:</span>
                         <span class="ml-2" th:text="${apartment.flatType.display ?: apartment.flatType}">Type</span>
                     </div>
 
                     <div th:if="${apartment.districts != null and !apartment.districts.isEmpty()}">
-                        <span class="text-sm text-gray-600 dark:text-gray-400">Districts:</span>
+                        <span class="text-sm text-gray-600 dark:text-gray-400"
+                            th:text="#{apartment.details.districts}">Districts:</span>
                         <span class="ml-2" th:text="${apartment.districtsDisplay}">Districts</span>
                     </div>
 
                     <div th:if="${apartment.address}">
-                        <span class="text-sm text-gray-600 dark:text-gray-400">Address:</span>
+                        <span class="text-sm text-gray-600 dark:text-gray-400"
+                            th:text="#{apartment.details.address}">Address:</span>
                         <span class="ml-2" th:text="${apartment.address}">Address</span>
                     </div>
 
                     <div th:if="${apartment.floorNumber != null}">
-                        <span class="text-sm text-gray-600 dark:text-gray-400">Floor:</span>
+                        <span class="text-sm text-gray-600 dark:text-gray-400"
+                            th:text="#{apartment.details.floor}">Floor:</span>
                         <span class="ml-2" th:text="${apartment.floorNumber}">Floor</span>
                     </div>
 
-                    <div>
-                        <span class="text-sm text-gray-600 dark:text-gray-400">Source:</span>
-                        <span
-                            class="ml-2 bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 px-2 py-1 rounded text-sm"
-                            th:text="${apartment.source.displayName}">Source</span>
+                    <div th:if="${apartment.source}">
+                        <span class="text-sm text-gray-600 dark:text-gray-400"
+                            th:text="#{apartment.details.source}">Source:</span>
+                        <span class="ml-2" th:text="${apartment.source}">Source</span>
                     </div>
 
                     <div>
-                        <span class="text-sm text-gray-600 dark:text-gray-400">Status:</span>
-                        <span th:if="${apartment.isActive}"
-                            class="ml-2 bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200 px-2 py-1 rounded text-sm">Active</span>
-                        <span th:unless="${apartment.isActive}"
-                            class="ml-2 bg-red-100 dark:bg-red-900 text-red-800 dark:text-red-200 px-2 py-1 rounded text-sm">Inactive</span>
+                        <span class="text-sm text-gray-600 dark:text-gray-400"
+                            th:text="#{apartment.details.status}">Status:</span>
+                        <span class="ml-2"
+                            th:class="${apartment.isActive} ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'"
+                            th:text="${apartment.isActive} ? #{apartment.details.active} : #{apartment.details.inactive}">Status</span>
                     </div>
                 </div>
             </div>
 
             <!-- Financial Details Card -->
             <div class="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6">
-                <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-4">Financial Details</h2>
+                <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-4"
+                    th:text="#{apartment.details.financial}">Financial Details</h2>
 
                 <div class="space-y-3">
                     <div th:if="${apartment.utilityFees != null}">
-                        <span class="text-sm text-gray-600 dark:text-gray-400">Utility fees:</span>
+                        <span class="text-sm text-gray-600 dark:text-gray-400"
+                            th:text="#{apartment.details.utility.fees}">Utility fees:</span>
                         <span class="ml-2 text-orange-600 dark:text-orange-400 font-semibold"
                             th:text="${#numbers.formatDecimal(apartment.utilityFees, 0, 0)} + ' CZK'">Utility
                             Fees</span>
                     </div>
 
                     <div th:if="${apartment.securityDeposit != null}">
-                        <span class="text-sm text-gray-600 dark:text-gray-400">Security deposit:</span>
+                        <span class="text-sm text-gray-600 dark:text-gray-400"
+                            th:text="#{apartment.details.security.deposit}">Security deposit:</span>
                         <span class="ml-2 text-purple-600 dark:text-purple-400 font-semibold"
                             th:text="${#numbers.formatDecimal(apartment.securityDeposit, 0, 0)} + ' CZK'">Security
                             Deposit</span>
                     </div>
 
                     <div th:if="${apartment.pricePerMonth != null and apartment.utilityFees != null}">
-                        <span class="text-sm text-gray-600 dark:text-gray-400">Total monthly cost:</span>
+                        <span class="text-sm text-gray-600 dark:text-gray-400"
+                            th:text="#{apartment.details.total.monthly}">Total monthly cost:</span>
                         <span class="ml-2 text-red-600 dark:text-red-400 font-bold"
                             th:text="${#numbers.formatDecimal(apartment.pricePerMonth + apartment.utilityFees, 0, 0)} + ' CZK'">Total
                             Cost</span>
-                    </div>
-
-                    <div
-                        th:if="${apartment.contactPhone != null or apartment.contactEmail != null or apartment.agentName != null or apartment.agencyName != null}">
-                        <h3 class="text-md font-medium text-gray-900 dark:text-white mt-6 mb-3">Contact Information</h3>
-
-                        <div th:if="${apartment.agencyName}" class="mb-2">
-                            <span class="text-sm text-gray-600 dark:text-gray-400">Agency:</span>
-                            <span class="ml-2" th:text="${apartment.agencyName}">Agency</span>
-                        </div>
-
-                        <div th:if="${apartment.agentName}" class="mb-2">
-                            <span class="text-sm text-gray-600 dark:text-gray-400">Agent:</span>
-                            <span class="ml-2" th:text="${apartment.agentName}">Agent</span>
-                        </div>
-
-                        <div th:if="${apartment.contactPhone}" class="mb-2">
-                            <span class="text-sm text-gray-600 dark:text-gray-400">Phone:</span>
-                            <a th:href="'tel:' + ${apartment.contactPhone}"
-                                class="ml-2 text-blue-600 hover:text-blue-800"
-                                th:text="${apartment.contactPhone}">Phone</a>
-                        </div>
-
-                        <div th:if="${apartment.contactEmail}" class="mb-2">
-                            <span class="text-sm text-gray-600 dark:text-gray-400">Email:</span>
-                            <a th:href="'mailto:' + ${apartment.contactEmail}"
-                                class="ml-2 text-blue-600 hover:text-blue-800"
-                                th:text="${apartment.contactEmail}">Email</a>
-                        </div>
                     </div>
                 </div>
             </div>
 
             <!-- Amenities Card -->
             <div class="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6">
-                <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-4">Amenities</h2>
+                <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-4"
+                    th:text="#{apartment.details.amenities}">Amenities</h2>
 
                 <div class="grid grid-cols-2 gap-3">
                     <div class="flex items-center">
                         <span th:if="${apartment.elevator == true}" class="text-green-600 dark:text-green-400">✓</span>
                         <span th:if="${apartment.elevator == false}" class="text-red-600 dark:text-red-400">✗</span>
                         <span th:if="${apartment.elevator == null}" class="text-gray-400">?</span>
-                        <span class="ml-2 text-sm">Elevator</span>
+                        <span class="ml-2 text-sm" th:text="#{apartment.details.elevator}">Elevator</span>
                     </div>
 
                     <div class="flex items-center">
                         <span th:if="${apartment.parking == true}" class="text-green-600 dark:text-green-400">✓</span>
                         <span th:if="${apartment.parking == false}" class="text-red-600 dark:text-red-400">✗</span>
                         <span th:if="${apartment.parking == null}" class="text-gray-400">?</span>
-                        <span class="ml-2 text-sm">Parking</span>
+                        <span class="ml-2 text-sm" th:text="#{apartment.details.parking}">Parking</span>
                     </div>
 
                     <div class="flex items-center">
                         <span th:if="${apartment.cellar == true}" class="text-green-600 dark:text-green-400">✓</span>
                         <span th:if="${apartment.cellar == false}" class="text-red-600 dark:text-red-400">✗</span>
                         <span th:if="${apartment.cellar == null}" class="text-gray-400">?</span>
-                        <span class="ml-2 text-sm">Cellar</span>
+                        <span class="ml-2 text-sm" th:text="#{apartment.details.cellar}">Cellar</span>
                     </div>
 
                     <div class="flex items-center">
                         <span th:if="${apartment.balcony == true}" class="text-green-600 dark:text-green-400">✓</span>
                         <span th:if="${apartment.balcony == false}" class="text-red-600 dark:text-red-400">✗</span>
                         <span th:if="${apartment.balcony == null}" class="text-gray-400">?</span>
-                        <span class="ml-2 text-sm">Balcony</span>
+                        <span class="ml-2 text-sm" th:text="#{apartment.details.balcony}">Balcony</span>
                     </div>
 
                     <div class="flex items-center">
                         <span th:if="${apartment.terrace == true}" class="text-green-600 dark:text-green-400">✓</span>
                         <span th:if="${apartment.terrace == false}" class="text-red-600 dark:text-red-400">✗</span>
                         <span th:if="${apartment.terrace == null}" class="text-gray-400">?</span>
-                        <span class="ml-2 text-sm">Terrace</span>
+                        <span class="ml-2 text-sm" th:text="#{apartment.details.terrace}">Terrace</span>
                     </div>
 
                     <div class="flex items-center">
                         <span th:if="${apartment.garden == true}" class="text-green-600 dark:text-green-400">✓</span>
                         <span th:if="${apartment.garden == false}" class="text-red-600 dark:text-red-400">✗</span>
                         <span th:if="${apartment.garden == null}" class="text-gray-400">?</span>
-                        <span class="ml-2 text-sm">Garden</span>
+                        <span class="ml-2 text-sm" th:text="#{apartment.details.garden}">Garden</span>
                     </div>
 
                     <div class="flex items-center">
                         <span th:if="${apartment.furnished == true}" class="text-green-600 dark:text-green-400">✓</span>
                         <span th:if="${apartment.furnished == false}" class="text-red-600 dark:text-red-400">✗</span>
                         <span th:if="${apartment.furnished == null}" class="text-gray-400">?</span>
-                        <span class="ml-2 text-sm">Furnished</span>
+                        <span class="ml-2 text-sm" th:text="#{apartment.details.furnished}">Furnished</span>
                     </div>
                 </div>
             </div>
 
             <!-- Building Details Card -->
             <div class="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6">
-                <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-4">Building Details</h2>
+                <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-4"
+                    th:text="#{apartment.details.building}">Building Details</h2>
 
                 <div class="space-y-3">
                     <div th:if="${apartment.buildingType}">
-                        <span class="text-sm text-gray-600 dark:text-gray-400">Building type:</span>
-                        <span class="ml-2" th:text="${apartment.buildingType}">Building Type</span>
+                        <span class="text-sm text-gray-600 dark:text-gray-400"
+                            th:text="#{apartment.details.building.type}">Building type:</span>
+                        <span class="ml-2" th:text="${apartment.buildingType}">Type</span>
                     </div>
 
                     <div th:if="${apartment.buildingCondition}">
-                        <span class="text-sm text-gray-600 dark:text-gray-400">Building condition:</span>
-                        <span class="ml-2" th:text="${apartment.buildingCondition}">Building Condition</span>
+                        <span class="text-sm text-gray-600 dark:text-gray-400"
+                            th:text="#{apartment.details.building.condition}">Building condition:</span>
+                        <span class="ml-2" th:text="${apartment.buildingCondition}">Condition</span>
                     </div>
 
                     <div th:if="${apartment.yearBuilt != null}">
-                        <span class="text-sm text-gray-600 dark:text-gray-400">Year built:</span>
-                        <span class="ml-2" th:text="${apartment.yearBuilt}">Year Built</span>
+                        <span class="text-sm text-gray-600 dark:text-gray-400"
+                            th:text="#{apartment.details.year.built}">Year built:</span>
+                        <span class="ml-2" th:text="${apartment.yearBuilt}">Year</span>
                     </div>
 
                     <div th:if="${apartment.energyClass}">
-                        <span class="text-sm text-gray-600 dark:text-gray-400">Energy class:</span>
-                        <span
-                            class="ml-2 bg-yellow-100 dark:bg-yellow-900 text-yellow-800 dark:text-yellow-200 px-2 py-1 rounded text-sm"
-                            th:text="'Class ' + ${apartment.energyClass}">Energy Class</span>
+                        <span class="text-sm text-gray-600 dark:text-gray-400"
+                            th:text="#{apartment.details.energy.class}">Energy class:</span>
+                        <span class="ml-2" th:text="${apartment.energyClass}">Energy</span>
                     </div>
 
                     <div th:if="${apartment.neighborhood}">
-                        <span class="text-sm text-gray-600 dark:text-gray-400">Neighborhood info:</span>
-                        <p class="ml-2 text-sm text-gray-700 dark:text-gray-300 mt-1"
-                            th:text="${apartment.neighborhood}">Neighborhood</p>
+                        <span class="text-sm text-gray-600 dark:text-gray-400"
+                            th:text="#{apartment.details.neighborhood}">Neighborhood info:</span>
+                        <p class="mt-2 text-gray-700 dark:text-gray-300" th:text="${apartment.neighborhood}">
+                            Neighborhood</p>
                     </div>
                 </div>
             </div>
@@ -220,11 +208,13 @@
             <!-- Timeline Card -->
             <div
                 class="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6 lg:col-span-2">
-                <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-4">Timeline</h2>
+                <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-4"
+                    th:text="#{apartment.details.timeline}">Timeline</h2>
 
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <div>
-                        <span class="text-sm text-gray-600 dark:text-gray-400">First seen:</span>
+                        <span class="text-sm text-gray-600 dark:text-gray-400"
+                            th:text="#{apartment.details.first.seen}">First seen:</span>
                         <div class="text-lg font-medium text-gray-900 dark:text-white">
                             <span th:text="${#temporals.format(apartment.firstSeen, 'dd.MM.yyyy')}">Date</span>
                         </div>
@@ -234,7 +224,8 @@
                     </div>
 
                     <div>
-                        <span class="text-sm text-gray-600 dark:text-gray-400">Last updated:</span>
+                        <span class="text-sm text-gray-600 dark:text-gray-400"
+                            th:text="#{apartment.details.last.updated}">Last updated:</span>
                         <div class="text-lg font-medium text-gray-900 dark:text-white">
                             <span th:text="${#temporals.format(apartment.lastSeen, 'dd.MM.yyyy')}">Date</span>
                         </div>
@@ -244,7 +235,8 @@
                     </div>
 
                     <div th:if="${apartment.createdAt != null}">
-                        <span class="text-sm text-gray-600 dark:text-gray-400">Added to database:</span>
+                        <span class="text-sm text-gray-600 dark:text-gray-400"
+                            th:text="#{apartment.details.added.database}">Added to database:</span>
                         <div class="text-lg font-medium text-gray-900 dark:text-white">
                             <span th:text="${#temporals.format(apartment.createdAt, 'dd.MM.yyyy')}">Date</span>
                         </div>
@@ -259,7 +251,8 @@
         <!-- Description -->
         <div th:if="${apartment.description != null and #strings.length(apartment.description) > 0}"
             class="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6 mt-8">
-            <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-4">Description</h2>
+            <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-4"
+                th:text="#{apartment.details.description}">Description</h2>
             <p class="text-gray-700 dark:text-gray-300 leading-relaxed whitespace-pre-line"
                 th:text="${apartment.description}">
                 Description</p>
@@ -268,7 +261,8 @@
         <!-- Images -->
         <div th:if="${apartment.imageUrls != null and !apartment.imageUrls.isEmpty()}"
             class="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6 mt-8">
-            <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-4">Images</h2>
+            <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-4" th:text="#{apartment.details.images}">
+                Images</h2>
             <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
                 <div th:each="imageUrl : ${apartment.imageUrls}"
                     class="aspect-square bg-gray-200 rounded-lg overflow-hidden">
@@ -284,7 +278,8 @@
             class="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6 mt-8">
             <div class="flex flex-wrap gap-4">
                 <a th:href="${apartment.sourceUrl}" target="_blank"
-                    class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-md flex items-center">
+                    class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-md flex items-center"
+                    th:text="#{apartment.details.view.original}">
                     <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                             d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path>
@@ -292,7 +287,8 @@
                     View Original Listing
                 </a>
                 <a th:href="@{/dashboard/scraping}"
-                    class="bg-gray-500 hover:bg-gray-600 text-white px-6 py-2 rounded-md flex items-center">
+                    class="bg-gray-500 hover:bg-gray-600 text-white px-6 py-2 rounded-md flex items-center"
+                    th:text="#{apartment.details.back.dashboard}">
                     <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                             d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>

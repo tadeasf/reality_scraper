@@ -11,27 +11,31 @@
                         <div class="w-8 h-8 bg-blue-600 flex items-center justify-center text-white font-bold text-sm">
                             NB
                         </div>
-                        <span class="text-xl font-bold text-gray-900 dark:text-white">Najdi Byt</span>
+                        <span class="text-xl font-bold text-gray-900 dark:text-white" th:text="#{app.name}">Najdi
+                            Byt</span>
                     </div>
-                    <p class="text-gray-600 dark:text-gray-400 mb-4">
+                    <p class="text-gray-600 dark:text-gray-400 mb-4" th:text="#{footer.description}">
                         Find your perfect flat in Prague with automated monitoring from multiple real estate websites.
                     </p>
                 </div>
 
                 <!-- Links -->
                 <div>
-                    <h3 class="text-sm font-semibold text-gray-900 dark:text-white uppercase tracking-wider mb-4">
+                    <h3 class="text-sm font-semibold text-gray-900 dark:text-white uppercase tracking-wider mb-4"
+                        th:text="#{footer.company}">
                         Company</h3>
                     <ul class="space-y-2">
                         <li>
                             <a th:href="@{/about}"
-                                class="text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors">
+                                class="text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
+                                th:text="#{nav.about}">
                                 About
                             </a>
                         </li>
                         <li>
                             <a th:href="@{/contact}"
-                                class="text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors">
+                                class="text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
+                                th:text="#{nav.contact}">
                                 Contact
                             </a>
                         </li>
@@ -40,18 +44,21 @@
 
                 <!-- Support -->
                 <div>
-                    <h3 class="text-sm font-semibold text-gray-900 dark:text-white uppercase tracking-wider mb-4">
+                    <h3 class="text-sm font-semibold text-gray-900 dark:text-white uppercase tracking-wider mb-4"
+                        th:text="#{footer.support}">
                         Support</h3>
                     <ul class="space-y-2">
                         <li>
                             <a th:href="@{/help}"
-                                class="text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors">
+                                class="text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
+                                th:text="#{nav.help}">
                                 Help Center
                             </a>
                         </li>
                         <li>
                             <a th:href="@{/privacy}"
-                                class="text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors">
+                                class="text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
+                                th:text="#{nav.privacy}">
                                 Privacy Policy
                             </a>
                         </li>
@@ -60,7 +67,8 @@
             </div>
 
             <div class="border-t border-gray-200 dark:border-gray-700 pt-8 mt-8">
-                <p class="text-center text-gray-600 dark:text-gray-400 text-sm">
+                <p class="text-center text-gray-600 dark:text-gray-400 text-sm"
+                    th:text="#{footer.copyright(${#dates.year(#dates.createNow())})}">
                     © <span th:text="${#dates.year(#dates.createNow())}">2024</span> Najdi Byt. All rights
                     reserved.
                 </p>

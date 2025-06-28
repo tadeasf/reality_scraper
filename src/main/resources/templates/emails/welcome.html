@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Welcome to Najdi Byt</title>
+    <title th:text="#{email.welcome.title(#{app.name})}">Welcome to Najdi Byt</title>
     <style>
         body {
             font-family: Arial, sans-serif;
@@ -47,37 +47,38 @@
 
 <body>
     <div class="header">
-        <h1>Najdi Byt</h1>
-        <p>Welcome aboard!</p>
+        <h1 th:text="#{app.name}">Najdi Byt</h1>
+        <p th:text="#{email.welcome.message}">Welcome aboard!</p>
     </div>
 
     <div class="content">
-        <h2>Hi <span th:text="${firstName}">User</span>,</h2>
+        <h2 th:text="#{email.welcome.greeting(${firstName})}">Hi User,</h2>
 
-        <p>Welcome to Najdi Byt! 🎉</p>
+        <p th:text="#{email.welcome.message}">Welcome to Najdi Byt! 🎉</p>
 
-        <p>Your email has been verified and your account is now active. You can now start using Najdi Byt to find
-            your perfect flat in Prague.</p>
+        <p th:text="#{email.welcome.verified}">Your email has been verified and your account is now active. You can now
+            start using Najdi Byt to find your perfect flat in Prague.</p>
 
-        <p>Here's what you can do now:</p>
+        <p th:text="#{email.welcome.what.next}">Here's what you can do now:</p>
         <ul>
-            <li>Set up your search preferences</li>
-            <li>Browse the latest listings</li>
-            <li>Set up email alerts for new properties</li>
-            <li>Save your favorite listings</li>
+            <li th:text="#{email.welcome.preferences}">Set up your search preferences</li>
+            <li th:text="#{email.welcome.browse}">Browse the latest listings</li>
+            <li th:text="#{email.welcome.alerts}">Set up email alerts for new properties</li>
+            <li th:text="#{email.welcome.save}">Save your favorite listings</li>
         </ul>
 
-        <p>Ready to get started?</p>
+        <p th:text="#{email.welcome.ready}">Ready to get started?</p>
 
-        <a th:href="${loginUrl}" class="button">Go to Dashboard</a>
+        <a th:href="${loginUrl}" class="button" th:text="#{email.welcome.dashboard}">Go to Dashboard</a>
 
-        <p>If you have any questions or need help getting started, don't hesitate to reach out to our support team.</p>
+        <p th:text="#{email.welcome.help}">If you have any questions or need help getting started, don't hesitate to
+            reach out to our support team.</p>
 
-        <p>Happy house hunting!<br>The Najdi Byt Team</p>
+        <p th:utext="#{email.welcome.signature}">Happy house hunting!<br>The Najdi Byt Team</p>
     </div>
 
     <div class="footer">
-        <p>Najdi Byt - Find Your Perfect Prague Flat</p>
+        <p th:text="#{email.welcome.footer}">Najdi Byt - Find Your Perfect Prague Flat</p>
         <p th:text="${baseUrl}">https://realityscraper.com</p>
     </div>
 </body>

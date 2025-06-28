@@ -12,7 +12,8 @@
                         <div class="w-8 h-8 bg-blue-600 flex items-center justify-center text-white font-bold text-sm">
                             NB
                         </div>
-                        <span class="text-xl font-bold text-gray-900 dark:text-white">Najdi Byt</span>
+                        <span class="text-xl font-bold text-gray-900 dark:text-white" th:text="#{app.name}">Najdi
+                            Byt</span>
                     </a>
                 </div>
 
@@ -20,22 +21,57 @@
                 <div class="hidden md:flex items-center space-x-8">
                     <!-- Public navigation -->
                     <a th:href="@{/}"
-                        class="text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 transition-colors">
+                        class="text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
+                        th:text="#{nav.home}">
                         Home
                     </a>
                     <a th:href="@{/about}"
-                        class="text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 transition-colors">
+                        class="text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
+                        th:text="#{nav.about}">
                         About
                     </a>
                     <a th:href="@{/contact}"
-                        class="text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 transition-colors">
+                        class="text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
+                        th:text="#{nav.contact}">
                         Contact
                     </a>
+
+                    <!-- Language Switcher -->
+                    <div class="relative">
+                        <button onclick="toggleLanguageMenu()"
+                            class="flex items-center space-x-2 text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 transition-colors">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07 15.61 3 18.129">
+                                </path>
+                            </svg>
+                            <span th:text="#{lang.switch}">Language</span>
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M19 9l-7 7-7-7"></path>
+                            </svg>
+                        </button>
+
+                        <div id="language-menu"
+                            class="hidden absolute right-0 mt-2 w-40 bg-white dark:bg-gray-800 shadow-lg border border-gray-200 dark:border-gray-700 z-50">
+                            <a th:href="@{''(lang=en)}"
+                                class="block px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700"
+                                th:text="#{lang.english}">
+                                English
+                            </a>
+                            <a th:href="@{''(lang=cs)}"
+                                class="block px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700"
+                                th:text="#{lang.czech}">
+                                Čeština
+                            </a>
+                        </div>
+                    </div>
 
                     <!-- Authenticated user navigation -->
                     <div sec:authorize="isAuthenticated()" class="flex items-center space-x-4">
                         <a th:href="@{/dashboard}"
-                            class="text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 transition-colors">
+                            class="text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
+                            th:text="#{nav.dashboard}">
                             Dashboard
                         </a>
 
@@ -53,21 +89,25 @@
                             <div id="user-menu"
                                 class="hidden absolute right-0 mt-2 w-48 bg-white dark:bg-gray-800 shadow-lg border border-gray-200 dark:border-gray-700 z-50">
                                 <a th:href="@{/dashboard/profile}"
-                                    class="block px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700">
+                                    class="block px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700"
+                                    th:text="#{nav.profile}">
                                     Profile
                                 </a>
                                 <a th:href="@{/dashboard/preferences}"
-                                    class="block px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700">
+                                    class="block px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700"
+                                    th:text="#{nav.preferences}">
                                     Preferences
                                 </a>
                                 <a th:href="@{/dashboard/scraping}"
-                                    class="block px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700">
-                                    Scraping
+                                    class="block px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700"
+                                    th:text="#{nav.monitoring}">
+                                    Monitoring
                                 </a>
                                 <hr class="border-gray-200 dark:border-gray-700">
                                 <form th:action="@{/auth/logout}" method="post" class="block">
                                     <button type="submit"
-                                        class="w-full text-left px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700">
+                                        class="w-full text-left px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700"
+                                        th:text="#{nav.logout}">
                                         Sign Out
                                     </button>
                                 </form>
@@ -78,11 +118,13 @@
                     <!-- Guest navigation -->
                     <div sec:authorize="!isAuthenticated()" class="flex items-center space-x-4">
                         <a th:href="@{/auth/login}"
-                            class="text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 transition-colors">
+                            class="text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
+                            th:text="#{nav.login}">
                             Sign In
                         </a>
                         <a th:href="@{/auth/register}"
-                            class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 font-medium transition-colors">
+                            class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 font-medium transition-colors"
+                            th:text="#{nav.register}">
                             Get Started
                         </a>
                     </div>
@@ -105,40 +147,64 @@
             <div id="mobile-menu" class="md:hidden hidden border-t border-gray-200 dark:border-gray-700 py-4">
                 <div class="space-y-2">
                     <a th:href="@{/}"
-                        class="block px-3 py-2 text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400">
+                        class="block px-3 py-2 text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400"
+                        th:text="#{nav.home}">
                         Home
                     </a>
                     <a th:href="@{/about}"
-                        class="block px-3 py-2 text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400">
+                        class="block px-3 py-2 text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400"
+                        th:text="#{nav.about}">
                         About
                     </a>
                     <a th:href="@{/contact}"
-                        class="block px-3 py-2 text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400">
+                        class="block px-3 py-2 text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400"
+                        th:text="#{nav.contact}">
                         Contact
                     </a>
+
+                    <!-- Language Switcher Mobile -->
+                    <div class="border-t border-gray-200 dark:border-gray-700 pt-2 mt-2">
+                        <div class="px-3 py-2 text-sm text-gray-500 dark:text-gray-400" th:text="#{lang.switch}">
+                            Language</div>
+                        <a th:href="@{''(lang=en)}"
+                            class="block px-3 py-2 text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400"
+                            th:text="#{lang.english}">
+                            English
+                        </a>
+                        <a th:href="@{''(lang=cs)}"
+                            class="block px-3 py-2 text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400"
+                            th:text="#{lang.czech}">
+                            Čeština
+                        </a>
+                    </div>
 
                     <!-- Authenticated mobile menu -->
                     <div sec:authorize="isAuthenticated()"
                         class="border-t border-gray-200 dark:border-gray-700 pt-2 mt-2">
                         <a th:href="@{/dashboard}"
-                            class="block px-3 py-2 text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400">
+                            class="block px-3 py-2 text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400"
+                            th:text="#{nav.dashboard}">
                             Dashboard
                         </a>
                         <a th:href="@{/dashboard/profile}"
-                            class="block px-3 py-2 text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400">
+                            class="block px-3 py-2 text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400"
+                            th:text="#{nav.profile}">
                             Profile
                         </a>
                         <a th:href="@{/dashboard/preferences}"
-                            class="block px-3 py-2 text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400">
+                            class="block px-3 py-2 text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400"
+                            th:text="#{nav.preferences}">
                             Preferences
                         </a>
                         <a th:href="@{/dashboard/scraping}"
-                            class="block px-3 py-2 text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400">
-                            Scraping
+                            class="block px-3 py-2 text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400"
+                            th:text="#{nav.monitoring}">
+                            Monitoring
                         </a>
                         <form th:action="@{/auth/logout}" method="post" class="mt-2">
                             <button type="submit"
-                                class="block w-full text-left px-3 py-2 text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400">
+                                class="block w-full text-left px-3 py-2 text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400"
+                                th:text="#{nav.logout}">
                                 Sign Out
                             </button>
                         </form>
@@ -148,11 +214,13 @@
                     <div sec:authorize="!isAuthenticated()"
                         class="border-t border-gray-200 dark:border-gray-700 pt-2 mt-2 space-y-2">
                         <a th:href="@{/auth/login}"
-                            class="block px-3 py-2 text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400">
+                            class="block px-3 py-2 text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400"
+                            th:text="#{nav.login}">
                             Sign In
                         </a>
                         <a th:href="@{/auth/register}"
-                            class="block bg-blue-600 hover:bg-blue-700 text-white px-3 py-2 font-medium transition-colors">
+                            class="block bg-blue-600 hover:bg-blue-700 text-white px-3 py-2 font-medium transition-colors"
+                            th:text="#{nav.register}">
                             Get Started
                         </a>
                     </div>
@@ -171,13 +239,24 @@
                 menu.classList.toggle('hidden');
             }
 
-            // Close user menu when clicking outside
+            function toggleLanguageMenu() {
+                const menu = document.getElementById('language-menu');
+                menu.classList.toggle('hidden');
+            }
+
+            // Close menus when clicking outside
             document.addEventListener('click', function (event) {
                 const userMenu = document.getElementById('user-menu');
+                const languageMenu = document.getElementById('language-menu');
                 const userButton = event.target.closest('button[onclick="toggleUserMenu()"]');
+                const languageButton = event.target.closest('button[onclick="toggleLanguageMenu()"]');
 
                 if (!userButton && userMenu && !userMenu.contains(event.target)) {
                     userMenu.classList.add('hidden');
+                }
+
+                if (!languageButton && languageMenu && !languageMenu.contains(event.target)) {
+                    languageMenu.classList.add('hidden');
                 }
             });
         </script>
