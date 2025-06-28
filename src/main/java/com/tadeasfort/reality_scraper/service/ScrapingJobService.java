@@ -393,7 +393,7 @@ public class ScrapingJobService {
     @EventListener
     public void handleUserEmailVerified(UserEmailVerifiedEvent event) {
         Long userId = event.getUserId();
-        userService.findByIdWithPreferences(userId).ifPresent(user -> {
+        userService.findByIdWithPreferencesAndEmails(userId).ifPresent(user -> {
             boolean hasPreferences = (user.getPreferredFlatTypes() != null && !user.getPreferredFlatTypes().isEmpty())
                     ||
                     (user.getPreferredDistricts() != null && !user.getPreferredDistricts().isEmpty());

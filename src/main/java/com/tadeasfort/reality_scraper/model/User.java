@@ -112,12 +112,12 @@ public class User implements UserDetails {
     private Boolean requiresFurnished;
 
     // Building preferences
-    @ElementCollection
+    @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "user_building_types", joinColumns = @JoinColumn(name = "user_id"))
     @Column(name = "building_type", length = 100)
     private Set<String> preferredBuildingTypes = new HashSet<>();
 
-    @ElementCollection
+    @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "user_building_conditions", joinColumns = @JoinColumn(name = "user_id"))
     @Column(name = "building_condition", length = 100)
     private Set<String> preferredBuildingConditions = new HashSet<>();
@@ -143,7 +143,7 @@ public class User implements UserDetails {
     private Integer maxSecurityDeposit;
 
     // Energy efficiency preferences
-    @ElementCollection
+    @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "user_energy_classes", joinColumns = @JoinColumn(name = "user_id"))
     @Column(name = "energy_class", length = 10)
     private Set<String> preferredEnergyClasses = new HashSet<>();

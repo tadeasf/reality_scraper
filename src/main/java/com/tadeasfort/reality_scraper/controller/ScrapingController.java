@@ -238,7 +238,7 @@ public class ScrapingController {
             }
 
             // Check if user has preferences set
-            User userWithPrefs = userService.findByIdWithPreferences(user.getId())
+            User userWithPrefs = userService.findByIdWithPreferencesAndEmails(user.getId())
                     .orElseThrow(() -> new RuntimeException("User not found"));
 
             if ((userWithPrefs.getPreferredDistricts() == null || userWithPrefs.getPreferredDistricts().isEmpty()) &&
