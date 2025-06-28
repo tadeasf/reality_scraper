@@ -253,26 +253,24 @@ public interface ApartmentRepository extends JpaRepository<Apartment, Long> {
          */
         @Query("SELECT DISTINCT a FROM Apartment a LEFT JOIN FETCH a.districts d WHERE " +
                         "a.isActive = true AND " +
-                        "(:#{#districts == null || #districts.isEmpty()} = true OR d IN :districts) AND " +
-                        "(:#{#flatTypes == null || #flatTypes.isEmpty()} = true OR a.flatType IN :flatTypes) AND " +
-                        "(:#{#sources == null || #sources.isEmpty()} = true OR a.source IN :sources) AND " +
+                        "(:districtsEmpty = true OR d IN :districts) AND " +
+                        "(:flatTypesEmpty = true OR a.flatType IN :flatTypes) AND " +
+                        "(:sourcesEmpty = true OR a.source IN :sources) AND " +
                         "a.pricePerMonth >= :minPrice AND " +
                         "a.pricePerMonth <= :maxPrice AND " +
                         "(:fromDate IS NULL OR a.createdAt >= :fromDate) AND " +
                         "(:toDate IS NULL OR a.createdAt <= :toDate) AND " +
-                        // Amenity filters
-                        "(COALESCE(:requiresElevator, false) = false OR a.elevator = true) AND " +
-                        "(COALESCE(:requiresParking, false) = false OR a.parking = true) AND " +
-                        "(COALESCE(:requiresCellar, false) = false OR a.cellar = true) AND " +
-                        "(COALESCE(:requiresBalcony, false) = false OR a.balcony = true) AND " +
-                        "(COALESCE(:requiresTerrace, false) = false OR a.terrace = true) AND " +
-                        "(COALESCE(:requiresGarden, false) = false OR a.garden = true) AND " +
-                        "(COALESCE(:requiresFurnished, false) = false OR a.furnished = true) AND " +
+                        // Amenity filters - explicit boolean checks
+                        "(:requiresElevator = false OR a.elevator = true) AND " +
+                        "(:requiresParking = false OR a.parking = true) AND " +
+                        "(:requiresCellar = false OR a.cellar = true) AND " +
+                        "(:requiresBalcony = false OR a.balcony = true) AND " +
+                        "(:requiresTerrace = false OR a.terrace = true) AND " +
+                        "(:requiresGarden = false OR a.garden = true) AND " +
+                        "(:requiresFurnished = false OR a.furnished = true) AND " +
                         // Building filters
-                        "(:#{#buildingTypes == null || #buildingTypes.isEmpty()} = true OR a.buildingType IN :buildingTypes) AND "
-                        +
-                        "(:#{#buildingConditions == null || #buildingConditions.isEmpty()} = true OR a.buildingCondition IN :buildingConditions) AND "
-                        +
+                        "(:buildingTypesEmpty = true OR a.buildingType IN :buildingTypes) AND " +
+                        "(:buildingConditionsEmpty = true OR a.buildingCondition IN :buildingConditions) AND " +
                         "(:minYearBuilt IS NULL OR a.yearBuilt IS NULL OR a.yearBuilt >= :minYearBuilt) AND " +
                         "(:maxYearBuilt IS NULL OR a.yearBuilt IS NULL OR a.yearBuilt <= :maxYearBuilt) AND " +
                         // Floor filters
@@ -291,14 +289,20 @@ public interface ApartmentRepository extends JpaRepository<Apartment, Long> {
                         @Param("maxPrice") BigDecimal maxPrice,
                         @Param("fromDate") LocalDateTime fromDate,
                         @Param("toDate") LocalDateTime toDate,
+                        // Collection empty flags
+                        @Param("districtsEmpty") boolean districtsEmpty,
+                        @Param("flatTypesEmpty") boolean flatTypesEmpty,
+                        @Param("sourcesEmpty") boolean sourcesEmpty,
+                        @Param("buildingTypesEmpty") boolean buildingTypesEmpty,
+                        @Param("buildingConditionsEmpty") boolean buildingConditionsEmpty,
                         // Amenity parameters
-                        @Param("requiresElevator") Boolean requiresElevator,
-                        @Param("requiresParking") Boolean requiresParking,
-                        @Param("requiresCellar") Boolean requiresCellar,
-                        @Param("requiresBalcony") Boolean requiresBalcony,
-                        @Param("requiresTerrace") Boolean requiresTerrace,
-                        @Param("requiresGarden") Boolean requiresGarden,
-                        @Param("requiresFurnished") Boolean requiresFurnished,
+                        @Param("requiresElevator") boolean requiresElevator,
+                        @Param("requiresParking") boolean requiresParking,
+                        @Param("requiresCellar") boolean requiresCellar,
+                        @Param("requiresBalcony") boolean requiresBalcony,
+                        @Param("requiresTerrace") boolean requiresTerrace,
+                        @Param("requiresGarden") boolean requiresGarden,
+                        @Param("requiresFurnished") boolean requiresFurnished,
                         // Building parameters
                         @Param("buildingTypes") Set<String> buildingTypes,
                         @Param("buildingConditions") Set<String> buildingConditions,
@@ -318,23 +322,21 @@ public interface ApartmentRepository extends JpaRepository<Apartment, Long> {
         @Query("SELECT DISTINCT a FROM Apartment a LEFT JOIN a.districts d WHERE " +
                         "a.isActive = true AND " +
                         "a.createdAt > :since AND " +
-                        "(:#{#districts == null || #districts.isEmpty()} = true OR d IN :districts) AND " +
-                        "(:#{#flatTypes == null || #flatTypes.isEmpty()} = true OR a.flatType IN :flatTypes) AND " +
+                        "(:districtsEmpty = true OR d IN :districts) AND " +
+                        "(:flatTypesEmpty = true OR a.flatType IN :flatTypes) AND " +
                         "a.pricePerMonth >= :minPrice AND " +
                         "a.pricePerMonth <= :maxPrice AND " +
-                        // Amenity filters
-                        "(COALESCE(:requiresElevator, false) = false OR a.elevator = true) AND " +
-                        "(COALESCE(:requiresParking, false) = false OR a.parking = true) AND " +
-                        "(COALESCE(:requiresCellar, false) = false OR a.cellar = true) AND " +
-                        "(COALESCE(:requiresBalcony, false) = false OR a.balcony = true) AND " +
-                        "(COALESCE(:requiresTerrace, false) = false OR a.terrace = true) AND " +
-                        "(COALESCE(:requiresGarden, false) = false OR a.garden = true) AND " +
-                        "(COALESCE(:requiresFurnished, false) = false OR a.furnished = true) AND " +
+                        // Amenity filters - explicit boolean checks
+                        "(:requiresElevator = false OR a.elevator = true) AND " +
+                        "(:requiresParking = false OR a.parking = true) AND " +
+                        "(:requiresCellar = false OR a.cellar = true) AND " +
+                        "(:requiresBalcony = false OR a.balcony = true) AND " +
+                        "(:requiresTerrace = false OR a.terrace = true) AND " +
+                        "(:requiresGarden = false OR a.garden = true) AND " +
+                        "(:requiresFurnished = false OR a.furnished = true) AND " +
                         // Building filters
-                        "(:#{#buildingTypes == null || #buildingTypes.isEmpty()} = true OR a.buildingType IN :buildingTypes) AND "
-                        +
-                        "(:#{#buildingConditions == null || #buildingConditions.isEmpty()} = true OR a.buildingCondition IN :buildingConditions) AND "
-                        +
+                        "(:buildingTypesEmpty = true OR a.buildingType IN :buildingTypes) AND " +
+                        "(:buildingConditionsEmpty = true OR a.buildingCondition IN :buildingConditions) AND " +
                         "(:minYearBuilt IS NULL OR a.yearBuilt IS NULL OR a.yearBuilt >= :minYearBuilt) AND " +
                         "(:maxYearBuilt IS NULL OR a.yearBuilt IS NULL OR a.yearBuilt <= :maxYearBuilt) AND " +
                         // Floor filters
@@ -351,14 +353,19 @@ public interface ApartmentRepository extends JpaRepository<Apartment, Long> {
                         @Param("minPrice") BigDecimal minPrice,
                         @Param("maxPrice") BigDecimal maxPrice,
                         @Param("since") LocalDateTime since,
+                        // Collection empty flags
+                        @Param("districtsEmpty") boolean districtsEmpty,
+                        @Param("flatTypesEmpty") boolean flatTypesEmpty,
+                        @Param("buildingTypesEmpty") boolean buildingTypesEmpty,
+                        @Param("buildingConditionsEmpty") boolean buildingConditionsEmpty,
                         // Amenity parameters
-                        @Param("requiresElevator") Boolean requiresElevator,
-                        @Param("requiresParking") Boolean requiresParking,
-                        @Param("requiresCellar") Boolean requiresCellar,
-                        @Param("requiresBalcony") Boolean requiresBalcony,
-                        @Param("requiresTerrace") Boolean requiresTerrace,
-                        @Param("requiresGarden") Boolean requiresGarden,
-                        @Param("requiresFurnished") Boolean requiresFurnished,
+                        @Param("requiresElevator") boolean requiresElevator,
+                        @Param("requiresParking") boolean requiresParking,
+                        @Param("requiresCellar") boolean requiresCellar,
+                        @Param("requiresBalcony") boolean requiresBalcony,
+                        @Param("requiresTerrace") boolean requiresTerrace,
+                        @Param("requiresGarden") boolean requiresGarden,
+                        @Param("requiresFurnished") boolean requiresFurnished,
                         // Building parameters
                         @Param("buildingTypes") Set<String> buildingTypes,
                         @Param("buildingConditions") Set<String> buildingConditions,

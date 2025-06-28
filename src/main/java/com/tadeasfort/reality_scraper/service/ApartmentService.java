@@ -797,10 +797,17 @@ public class ApartmentService {
 
         return apartmentRepository.findByAdvancedUserPreferences(
                 districts, flatTypes, sources, minPrice, maxPrice, fromDateTime, toDateTime,
+                // Collection empty flags
+                districts.isEmpty(), flatTypes.isEmpty(), sources.isEmpty(),
+                buildingTypes.isEmpty(), buildingConditions.isEmpty(),
                 // Amenity filters
-                user.getRequiresElevator(), user.getRequiresParking(), user.getRequiresCellar(),
-                user.getRequiresBalcony(), user.getRequiresTerrace(), user.getRequiresGarden(),
-                user.getRequiresFurnished(),
+                user.getRequiresElevator() != null ? user.getRequiresElevator() : false,
+                user.getRequiresParking() != null ? user.getRequiresParking() : false,
+                user.getRequiresCellar() != null ? user.getRequiresCellar() : false,
+                user.getRequiresBalcony() != null ? user.getRequiresBalcony() : false,
+                user.getRequiresTerrace() != null ? user.getRequiresTerrace() : false,
+                user.getRequiresGarden() != null ? user.getRequiresGarden() : false,
+                user.getRequiresFurnished() != null ? user.getRequiresFurnished() : false,
                 // Building filters
                 buildingTypes, buildingConditions,
                 user.getMinYearBuilt(), user.getMaxYearBuilt(),
@@ -865,15 +872,23 @@ public class ApartmentService {
 
         return apartmentRepository.findByAdvancedUserPreferences(
                 districts, flatTypes, sources, minPrice, maxPrice, fromDateTime, toDateTime,
+                // Collection empty flags
+                districts.isEmpty(), flatTypes.isEmpty(), sources.isEmpty(),
+                buildingTypes.isEmpty(), buildingConditions.isEmpty(),
                 // Amenity filters - use explicit values if provided, otherwise fall back to
                 // user preferences
-                hasElevator != null ? hasElevator : user.getRequiresElevator(),
-                hasParking != null ? hasParking : user.getRequiresParking(),
-                hasCellar != null ? hasCellar : user.getRequiresCellar(),
-                hasBalcony != null ? hasBalcony : user.getRequiresBalcony(),
-                hasTerrace != null ? hasTerrace : user.getRequiresTerrace(),
-                hasGarden != null ? hasGarden : user.getRequiresGarden(),
-                isFurnished != null ? isFurnished : user.getRequiresFurnished(),
+                hasElevator != null ? hasElevator
+                        : (user.getRequiresElevator() != null ? user.getRequiresElevator() : false),
+                hasParking != null ? hasParking
+                        : (user.getRequiresParking() != null ? user.getRequiresParking() : false),
+                hasCellar != null ? hasCellar : (user.getRequiresCellar() != null ? user.getRequiresCellar() : false),
+                hasBalcony != null ? hasBalcony
+                        : (user.getRequiresBalcony() != null ? user.getRequiresBalcony() : false),
+                hasTerrace != null ? hasTerrace
+                        : (user.getRequiresTerrace() != null ? user.getRequiresTerrace() : false),
+                hasGarden != null ? hasGarden : (user.getRequiresGarden() != null ? user.getRequiresGarden() : false),
+                isFurnished != null ? isFurnished
+                        : (user.getRequiresFurnished() != null ? user.getRequiresFurnished() : false),
                 // Building filters
                 buildingTypes, buildingConditions,
                 minYearBuilt != null ? minYearBuilt : user.getMinYearBuilt(),
