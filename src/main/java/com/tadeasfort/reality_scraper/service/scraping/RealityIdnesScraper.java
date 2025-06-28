@@ -323,40 +323,16 @@ public class RealityIdnesScraper {
             // Create apartment object
             Apartment apartment = new Apartment(Apartment.ApartmentSource.REALITYIDNES, listingId, fullUrl);
 
-            // Extract title from the link text or nearby elements
-            String title = extractTitle(apartmentElement);
-            if (title != null && !title.trim().isEmpty()) {
-                apartment.setTitle(title);
-            }
+            // Extract basic information from apartment element
+            extractBasicInfoFromElement(apartmentElement, apartment);
 
-            // Extract price from the apartment card
-            BigDecimal price = extractPrice(apartmentElement);
-            if (price != null) {
-                apartment.setPricePerMonth(price);
-            }
-
-            // Extract location/address
-            String address = extractAddress(apartmentElement);
-            if (address != null && !address.trim().isEmpty()) {
-                apartment.setAddress(address);
-            }
-
-            // Extract area if available
-            Integer area = extractArea(apartmentElement);
-            if (area != null) {
-                apartment.setAreaSqm(area);
-            }
-
-            // Extract flat type from title or other elements
-            User.FlatType flatType = extractFlatType(title != null ? title : "");
-            if (flatType != null) {
-                apartment.setFlatType(flatType);
-            }
-
-            // Extract district from address using enhanced mapping
-            Set<User.PragueDistrict> districts = extractDistrictsFromAddress(address);
-            if (!districts.isEmpty()) {
-                apartment.addDistricts(districts);
+            // Fetch detailed information from the individual listing page
+            try {
+                fetchDetailedInfo(apartment);
+                log.debug("Successfully fetched detailed info for apartment: {}", listingId);
+            } catch (Exception e) {
+                log.warn("Could not fetch detailed info for apartment {}: {}", listingId, e.getMessage());
+                // Continue with basic info only
             }
 
             // Set timestamps
@@ -366,12 +342,417 @@ public class RealityIdnesScraper {
             // Store raw data for debugging
             apartment.setScrapedData(apartmentElement.toString());
 
+            // Final validation
+            if (apartment.getTitle() == null || apartment.getTitle().trim().isEmpty()) {
+                log.warn("Skipping apartment {} - no title found", listingId);
+                return null;
+            }
+
+            if (apartment.getPricePerMonth() == null) {
+                log.warn("Skipping apartment {} - no price found", listingId);
+                return null;
+            }
+
             return apartment;
 
         } catch (Exception e) {
             log.warn("Error parsing apartment element: {}", e.getMessage());
             return null;
         }
+    }
+
+    /**
+     * Extract basic information from apartment element
+     */
+    private void extractBasicInfoFromElement(Element apartmentElement, Apartment apartment) {
+        // Extract title from the link text or nearby elements
+        String title = extractTitle(apartmentElement);
+        if (title != null && !title.trim().isEmpty()) {
+            apartment.setTitle(title);
+        }
+
+        // Extract price from the apartment card
+        BigDecimal price = extractPrice(apartmentElement);
+        if (price != null) {
+            apartment.setPricePerMonth(price);
+        }
+
+        // Extract location/address
+        String address = extractAddress(apartmentElement);
+        if (address != null && !address.trim().isEmpty()) {
+            apartment.setAddress(address);
+        }
+
+        // Extract area if available
+        Integer area = extractArea(apartmentElement);
+        if (area != null) {
+            apartment.setAreaSqm(area);
+        }
+
+        // Extract flat type from title or other elements
+        User.FlatType flatType = extractFlatType(title != null ? title : "");
+        if (flatType != null) {
+            apartment.setFlatType(flatType);
+        }
+
+        // Extract district from address using enhanced mapping
+        Set<User.PragueDistrict> districts = extractDistrictsFromAddress(address);
+        if (!districts.isEmpty()) {
+            apartment.addDistricts(districts);
+        }
+    }
+
+    /**
+     * Fetch detailed information from individual listing page
+     */
+    private void fetchDetailedInfo(Apartment apartment) throws IOException {
+        log.debug("Fetching detailed info from: {}", apartment.getSourceUrl());
+
+        Document detailDoc = Jsoup.connect(apartment.getSourceUrl())
+                .userAgent("Mozilla/5.0 (X11; Linux x86_64; rv:139.0) Gecko/20100101 Firefox/139.0")
+                .header("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8")
+                .header("Accept-Language", "en-US,en;q=0.5")
+                .header("Accept-Encoding", "gzip, deflate, br, zstd")
+                .header("Connection", "keep-alive")
+                .header("Upgrade-Insecure-Requests", "1")
+                .timeout(30000)
+                .get();
+
+        // Extract detailed description
+        extractDetailedDescription(detailDoc, apartment);
+
+        // Extract property parameters
+        extractPropertyParameters(detailDoc, apartment);
+
+        // Extract contact information
+        extractContactInfo(detailDoc, apartment);
+
+        // Extract utilities and features
+        extractUtilitiesAndFeatures(detailDoc, apartment);
+
+        // Extract building details
+        extractBuildingDetails(detailDoc, apartment);
+    }
+
+    /**
+     * Extract detailed description from detail page
+     */
+    private void extractDetailedDescription(Document detailDoc, Apartment apartment) {
+        Element descElement = detailDoc.selectFirst(".property-description, .description, [class*='desc']");
+        if (descElement != null) {
+            apartment.setDescription(descElement.text().trim());
+        }
+    }
+
+    /**
+     * Extract property parameters from detail page
+     */
+    private void extractPropertyParameters(Document detailDoc, Apartment apartment) {
+        Elements paramElements = detailDoc.select("table tr, .param, [class*='parameter'], [class*='detail']");
+
+        for (Element param : paramElements) {
+            String text = param.text().toLowerCase();
+
+            // Extract floor information
+            if (text.contains("podlaží") || text.contains("patro")) {
+                Pattern floorPattern = Pattern.compile("(\\d+)\\. podlaží|(\\d+)\\s*podlaží");
+                Matcher floorMatcher = floorPattern.matcher(text);
+                if (floorMatcher.find()) {
+                    try {
+                        String floorStr = floorMatcher.group(1) != null ? floorMatcher.group(1) : floorMatcher.group(2);
+                        apartment.setFloorNumber(Integer.parseInt(floorStr));
+                    } catch (NumberFormatException e) {
+                        log.debug("Could not parse floor number from: {}", text);
+                    }
+                }
+            }
+
+            // Extract building condition
+            if (text.contains("stav")) {
+                if (text.contains("velmi dobrý")) {
+                    apartment.setBuildingCondition("Velmi dobrý stav");
+                } else if (text.contains("dobrý")) {
+                    apartment.setBuildingCondition("Dobrý stav");
+                } else if (text.contains("novostavba")) {
+                    apartment.setBuildingCondition("Novostavba");
+                }
+            }
+
+            // Extract ownership
+            if (text.contains("vlastnictví")) {
+                if (text.contains("osobní")) {
+                    apartment.setBuildingType("Osobní vlastnictví");
+                } else if (text.contains("družstevní")) {
+                    apartment.setBuildingType("Družstevní vlastnictví");
+                }
+            }
+        }
+    }
+
+    /**
+     * Extract contact information from detail page
+     */
+    private void extractContactInfo(Document detailDoc, Apartment apartment) {
+        // Extract agency name
+        Element agencyElement = detailDoc.selectFirst("[class*='agency'], [class*='realitka']");
+        if (agencyElement != null) {
+            apartment.setAgencyName(agencyElement.text().trim());
+        } else {
+            apartment.setAgencyName("Reality.iDNES.cz");
+        }
+
+        // Extract agent name
+        Element agentElement = detailDoc.selectFirst("[class*='agent'], [class*='contact-person']");
+        if (agentElement != null) {
+            apartment.setAgentName(agentElement.text().trim());
+        }
+
+        // Extract phone number
+        Elements phoneElements = detailDoc.select("a[href*='tel:'], [class*='phone']");
+        if (!phoneElements.isEmpty()) {
+            String phone = phoneElements.first().attr("href");
+            if (phone.startsWith("tel:")) {
+                apartment.setContactPhone(phone.substring(4));
+            }
+        }
+
+        // Extract email
+        Elements emailElements = detailDoc.select("a[href*='mailto:'], [class*='email']");
+        if (!emailElements.isEmpty()) {
+            String email = emailElements.first().attr("href");
+            if (email.startsWith("mailto:")) {
+                apartment.setContactEmail(email.substring(7));
+            }
+        }
+    }
+
+    /**
+     * Extract utilities and features from detail page
+     */
+    private void extractUtilitiesAndFeatures(Document detailDoc, Apartment apartment) {
+        String pageText = detailDoc.text().toLowerCase();
+
+        // Extract amenities
+        apartment.setElevator(pageText.contains("výtah") || pageText.contains("elevator"));
+        apartment.setParking(
+                pageText.contains("parkování") || pageText.contains("garáž") || pageText.contains("parking"));
+        apartment.setCellar(pageText.contains("sklep") || pageText.contains("cellar"));
+        apartment.setBalcony(pageText.contains("lodžie") || pageText.contains("balkon"));
+        apartment.setFurnished(
+                pageText.contains("vybavený") || pageText.contains("zařízený") || pageText.contains("furnished"));
+        apartment.setGarden(pageText.contains("zahrada") || pageText.contains("garden"));
+        apartment.setTerrace(pageText.contains("terasa") || pageText.contains("terrace"));
+
+        // Extract utility fees - improved pattern to handle Czech number formatting
+        // (spaces as thousands separators)
+        Pattern utilityPattern = Pattern.compile("(poplatky|služby).*?([0-9\\s,]+)\\s*kč", Pattern.CASE_INSENSITIVE);
+        Matcher utilityMatcher = utilityPattern.matcher(pageText);
+        if (utilityMatcher.find()) {
+            try {
+                String utilityStr = utilityMatcher.group(2).replaceAll("[\\s,]", ""); // Remove spaces and commas
+                BigDecimal utilityFees = new BigDecimal(utilityStr);
+                // Only set utility fees if they are 1000 CZK or more (reasonable minimum)
+                if (utilityFees.compareTo(new BigDecimal(1000)) >= 0) {
+                    apartment.setUtilityFees(utilityFees);
+                } else {
+                    log.debug("Utility fees {} CZK too low, likely parsing error - treating as unknown", utilityFees);
+                }
+            } catch (NumberFormatException e) {
+                log.debug("Could not parse utility fees from: {}", utilityMatcher.group(2));
+            }
+        }
+
+        // Extract security deposit - improved pattern to handle Czech number formatting
+        Pattern depositPattern = Pattern.compile("(kauce|záloha).*?([0-9\\s,]+)\\s*kč", Pattern.CASE_INSENSITIVE);
+        Matcher depositMatcher = depositPattern.matcher(pageText);
+        if (depositMatcher.find()) {
+            try {
+                String depositStr = depositMatcher.group(2).replaceAll("[\\s,]", ""); // Remove spaces and commas
+                BigDecimal securityDeposit = new BigDecimal(depositStr);
+                // Only set security deposit if it is 1000 CZK or more (reasonable minimum)
+                if (securityDeposit.compareTo(new BigDecimal(1000)) >= 0) {
+                    apartment.setSecurityDeposit(securityDeposit);
+                } else {
+                    log.debug("Security deposit {} CZK too low, likely parsing error - treating as unknown",
+                            securityDeposit);
+                }
+            } catch (NumberFormatException e) {
+                log.debug("Could not parse security deposit from: {}", depositMatcher.group(2));
+            }
+        }
+    }
+
+    /**
+     * Extract building details from detail page
+     */
+    private void extractBuildingDetails(Document detailDoc, Apartment apartment) {
+        String pageText = detailDoc.text();
+
+        // Extract building type
+        if (pageText.toLowerCase().contains("cihlová")) {
+            apartment.setBuildingType("Cihlová stavba");
+        } else if (pageText.toLowerCase().contains("panel")) {
+            apartment.setBuildingType("Panelová stavba");
+        }
+
+        // Extract year built
+        Pattern yearPattern = Pattern.compile("rok\\s*výstavby\\s*(\\d{4})|stavba\\s*(\\d{4})",
+                Pattern.CASE_INSENSITIVE);
+        Matcher yearMatcher = yearPattern.matcher(pageText);
+        if (yearMatcher.find()) {
+            try {
+                String yearStr = yearMatcher.group(1) != null ? yearMatcher.group(1) : yearMatcher.group(2);
+                apartment.setYearBuilt(Integer.parseInt(yearStr));
+            } catch (NumberFormatException e) {
+                log.debug("Could not parse year built");
+            }
+        }
+
+        // Extract energy class
+        extractEnergyClass(detailDoc, apartment);
+
+        // Extract neighborhood information
+        Element neighborhoodElement = detailDoc.selectFirst("[class*='neighborhood'], [class*='location']");
+        if (neighborhoodElement != null) {
+            String neighborhoodText = neighborhoodElement.text().trim();
+            if (neighborhoodText.length() > 10) {
+                apartment.setNeighborhood(neighborhoodText.substring(0, Math.min(neighborhoodText.length(), 200)));
+            }
+        }
+
+        // Enhanced area parsing
+        enhancedAreaParsing(detailDoc, apartment);
+    }
+
+    /**
+     * Extract energy class from detail page
+     */
+    private void extractEnergyClass(Document detailDoc, Apartment apartment) {
+        String pageText = detailDoc.text();
+
+        // Look for energy class patterns
+        Pattern energyPattern = Pattern.compile("energetick[áé]\\s+t[řr][íi]da\\s*[:-]?\\s*([A-G])|" +
+                "energy\\s+class\\s*[:-]?\\s*([A-G])|" +
+                "energetick[áé]\\s+n[áa]ro[čc]nost\\s*[:-]?\\s*([A-G])|" +
+                "t[řr][íi]da\\s+energetick[éé]\\s+n[áa]ro[čc]nosti\\s*[:-]?\\s*([A-G])",
+                Pattern.CASE_INSENSITIVE);
+
+        Matcher energyMatcher = energyPattern.matcher(pageText);
+        if (energyMatcher.find()) {
+            // Find the first non-null group
+            for (int i = 1; i <= energyMatcher.groupCount(); i++) {
+                String energyClass = energyMatcher.group(i);
+                if (energyClass != null && !energyClass.trim().isEmpty()) {
+                    apartment.setEnergyClass(energyClass.toUpperCase().trim());
+                    log.debug("Extracted energy class: {}", energyClass);
+                    break;
+                }
+            }
+        }
+
+        // Alternative patterns for specific Czech terms
+        Pattern altEnergyPattern = Pattern.compile("(mimořádně\\s+nehospodárn[áé]|" +
+                "velmi\\s+nehospodárn[áé]|" +
+                "nehospodárn[áé]|" +
+                "méně\\s+hospodárn[áé]|" +
+                "hospodárn[áé]|" +
+                "velmi\\s+hospodárn[áé]|" +
+                "mimořádně\\s+hospodárn[áé])", Pattern.CASE_INSENSITIVE);
+
+        Matcher altEnergyMatcher = altEnergyPattern.matcher(pageText);
+        if (altEnergyMatcher.find() && apartment.getEnergyClass() == null) {
+            String energyDesc = altEnergyMatcher.group(1);
+            // Map Czech descriptions to energy classes
+            String energyClass = mapCzechEnergyDescription(energyDesc);
+            if (energyClass != null) {
+                apartment.setEnergyClass(energyClass);
+                log.debug("Extracted energy class from description: {} -> {}", energyDesc, energyClass);
+            }
+        }
+    }
+
+    /**
+     * Enhanced area parsing to capture different types of areas
+     */
+    private void enhancedAreaParsing(Document detailDoc, Apartment apartment) {
+        String pageText = detailDoc.text();
+
+        // Look for specific area types
+        Pattern usableAreaPattern = Pattern.compile("užitn[áé]\\s+plocha\\s*[:-]?\\s*(\\d+)\\s*m",
+                Pattern.CASE_INSENSITIVE);
+        Pattern totalAreaPattern = Pattern.compile("celkov[áé]\\s+plocha\\s*[:-]?\\s*(\\d+)\\s*m",
+                Pattern.CASE_INSENSITIVE);
+
+        // Extract usable area (preferred for apartment size)
+        Matcher usableAreaMatcher = usableAreaPattern.matcher(pageText);
+        if (usableAreaMatcher.find()) {
+            try {
+                int usableArea = Integer.parseInt(usableAreaMatcher.group(1));
+                apartment.setAreaSqm(usableArea);
+                log.debug("Extracted usable area: {} m²", usableArea);
+            } catch (NumberFormatException e) {
+                log.debug("Could not parse usable area");
+            }
+        }
+
+        // If no usable area found, try total area
+        if (apartment.getAreaSqm() == null) {
+            Matcher totalAreaMatcher = totalAreaPattern.matcher(pageText);
+            if (totalAreaMatcher.find()) {
+                try {
+                    int totalArea = Integer.parseInt(totalAreaMatcher.group(1));
+                    apartment.setAreaSqm(totalArea);
+                    log.debug("Extracted total area: {} m²", totalArea);
+                } catch (NumberFormatException e) {
+                    log.debug("Could not parse total area");
+                }
+            }
+        }
+
+        // Extract additional area information for amenities
+        Pattern gardenAreaPattern = Pattern.compile("zahrada\\s+o\\s+ploše\\s*(\\d+)\\s*m", Pattern.CASE_INSENSITIVE);
+        Matcher gardenAreaMatcher = gardenAreaPattern.matcher(pageText);
+        if (gardenAreaMatcher.find()) {
+            apartment.setGarden(true);
+            log.debug("Extracted garden area: {} m²", gardenAreaMatcher.group(1));
+        }
+
+        Pattern balconyAreaPattern = Pattern.compile("(balkon|lodžie)\\s+o\\s+ploše\\s*(\\d+)\\s*m",
+                Pattern.CASE_INSENSITIVE);
+        Matcher balconyAreaMatcher = balconyAreaPattern.matcher(pageText);
+        if (balconyAreaMatcher.find()) {
+            apartment.setBalcony(true);
+            log.debug("Extracted balcony/loggia area: {} m²", balconyAreaMatcher.group(2));
+        }
+
+        Pattern terraceAreaPattern = Pattern.compile("terasa\\s+o\\s+ploše\\s*(\\d+)\\s*m", Pattern.CASE_INSENSITIVE);
+        Matcher terraceAreaMatcher = terraceAreaPattern.matcher(pageText);
+        if (terraceAreaMatcher.find()) {
+            apartment.setTerrace(true);
+            log.debug("Extracted terrace area: {} m²", terraceAreaMatcher.group(1));
+        }
+    }
+
+    /**
+     * Map Czech energy efficiency descriptions to energy classes
+     */
+    private String mapCzechEnergyDescription(String description) {
+        String lower = description.toLowerCase();
+        if (lower.contains("mimořádně hospodárn"))
+            return "A";
+        if (lower.contains("velmi hospodárn"))
+            return "B";
+        if (lower.contains("hospodárn") && !lower.contains("nehospodárn"))
+            return "C";
+        if (lower.contains("méně hospodárn"))
+            return "D";
+        if (lower.contains("nehospodárn") && !lower.contains("velmi") && !lower.contains("mimořádně"))
+            return "E";
+        if (lower.contains("velmi nehospodárn"))
+            return "F";
+        if (lower.contains("mimořádně nehospodárn"))
+            return "G";
+        return null;
     }
 
     /**

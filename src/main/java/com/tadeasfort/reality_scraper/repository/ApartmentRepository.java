@@ -247,4 +247,5 @@ public interface ApartmentRepository extends JpaRepository<Apartment, Long> {
          */
         @Query("SELECT a FROM Apartment a LEFT JOIN FETCH a.districts WHERE a.id = :id")
         Optional<Apartment> findByIdWithDistricts(@Param("id") Long id);
+
 }
