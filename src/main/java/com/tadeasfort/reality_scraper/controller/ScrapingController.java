@@ -177,8 +177,14 @@ public class ScrapingController {
             // Get statistics
             ApartmentService.ApartmentStatistics stats = apartmentService.getApartmentStatistics();
 
+            // Check if user has valid preferences
+            boolean hasPreferences = (userWithPrefs.getPreferredFlatTypes() != null
+                    && !userWithPrefs.getPreferredFlatTypes().isEmpty()) ||
+                    (userWithPrefs.getPreferredDistricts() != null && !userWithPrefs.getPreferredDistricts().isEmpty());
+
             // Add attributes to model
             model.addAttribute("user", userWithPrefs);
+            model.addAttribute("hasPreferences", hasPreferences);
             model.addAttribute("jobInfo", jobInfo);
             model.addAttribute("hasActiveJob", hasActiveJob);
             model.addAttribute("apartments", apartments);

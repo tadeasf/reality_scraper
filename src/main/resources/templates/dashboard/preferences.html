@@ -6,6 +6,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title th:text="${pageTitle}">Preferences - Najdi Byt</title>
 
+    <!-- CSRF Token for HTMX -->
+    <meta name="csrf-token" th:content="${_csrf?.token}" />
+    <meta name="csrf-header" th:content="${_csrf?.headerName}" />
+
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com/3.4.16"></script>
     <script>
@@ -408,6 +412,15 @@
 
     <!-- HTMX Error Handling Script -->
     <script>
+        // Configure HTMX to send CSRF token
+        document.addEventListener('htmx:configRequest', function (evt) {
+            const csrfHeader = document.querySelector('meta[name=csrf-header]')?.getAttribute('content');
+            const csrfToken = document.querySelector('meta[name=csrf-token]')?.getAttribute('content');
+            if (csrfHeader && csrfToken) {
+                evt.detail.headers[csrfHeader] = csrfToken;
+            }
+        });
+
         // HTMX form validation error handling based on web search results
         document.addEventListener('htmx:responseError', function (evt) {
             const xhr = evt.detail.xhr;

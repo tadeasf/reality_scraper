@@ -24,8 +24,57 @@
 
         <div th:replace="~{fragments/messages :: messages}"></div>
 
+        <!-- Prerequisites Check -->
+        <div th:if="${!hasPreferences or !user.emailVerified}"
+            class="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg p-6 mb-8">
+            <div class="flex">
+                <div class="flex-shrink-0">
+                    <svg class="h-5 w-5 text-yellow-400" viewBox="0 0 20 20" fill="currentColor">
+                        <path fill-rule="evenodd"
+                            d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z"
+                            clip-rule="evenodd" />
+                    </svg>
+                </div>
+                <div class="ml-3">
+                    <h3 class="text-sm font-medium text-yellow-800 dark:text-yellow-200">Setup Required</h3>
+                    <div class="mt-2 text-sm text-yellow-700 dark:text-yellow-300">
+                        <p>Before you can start scraping, please complete the following:</p>
+                        <ul class="mt-2 list-disc list-inside space-y-1">
+                            <li th:if="${!user.emailVerified}">
+                                <span class="text-red-600 dark:text-red-400">✗</span> Verify your email address to
+                                receive notifications
+                            </li>
+                            <li th:if="${user.emailVerified}">
+                                <span class="text-green-600 dark:text-green-400">✓</span> Email verified
+                            </li>
+                            <li th:if="${!hasPreferences}">
+                                <span class="text-red-600 dark:text-red-400">✗</span> Set your apartment search
+                                preferences
+                            </li>
+                            <li th:if="${hasPreferences}">
+                                <span class="text-green-600 dark:text-green-400">✓</span> Preferences configured
+                            </li>
+                        </ul>
+                    </div>
+                    <div class="mt-4">
+                        <div class="flex space-x-3">
+                            <a th:if="${!hasPreferences}" th:href="@{/dashboard/preferences}"
+                                class="bg-yellow-600 hover:bg-yellow-700 text-white px-4 py-2 rounded-md text-sm font-medium">
+                                Set Preferences
+                            </a>
+                            <a th:if="${!user.emailVerified}" th:href="@{/dashboard/profile}"
+                                class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md text-sm font-medium">
+                                Verify Email
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
         <!-- Job Status Card -->
-        <div class="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 mb-8">
+        <div th:if="${hasPreferences and user.emailVerified}"
+            class="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 mb-8">
             <div class="p-6">
                 <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-4">Scraping Job Status</h2>
 
@@ -97,7 +146,8 @@
         </div>
 
         <!-- Statistics -->
-        <div th:if="${stats != null}" class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+        <div th:if="${stats != null and hasPreferences and user.emailVerified}"
+            class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
             <div class="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6">
                 <div class="text-sm text-gray-600 dark:text-gray-400">Total Apartments</div>
                 <div class="text-2xl font-bold text-gray-900 dark:text-white" th:text="${stats.totalApartments}">0</div>
@@ -125,7 +175,8 @@
         </div>
 
         <!-- Enhanced Filters -->
-        <div class="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 mb-6">
+        <div th:if="${hasPreferences and user.emailVerified}"
+            class="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 mb-6">
             <div class="p-6">
                 <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Filter Apartments</h3>
 
@@ -396,7 +447,8 @@
         </div>
 
         <!-- Apartments List -->
-        <div class="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700">
+        <div th:if="${hasPreferences and user.emailVerified}"
+            class="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700">
             <div class="p-6">
                 <div class="flex justify-between items-center mb-4">
                     <h2 class="text-xl font-semibold text-gray-900 dark:text-white">Recent Apartments</h2>
