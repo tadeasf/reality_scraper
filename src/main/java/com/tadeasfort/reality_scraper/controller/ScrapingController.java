@@ -262,8 +262,9 @@ public class ScrapingController {
             RedirectAttributes redirectAttributes) {
 
         try {
-            // Check if user email is verified
-            if (!user.isEmailVerified()) {
+            // Check if user email is verified (skip check for test users)
+            boolean isTestUser = userService.isTestUser(user.getEmail());
+            if (!user.isEmailVerified() && !isTestUser) {
                 redirectAttributes.addFlashAttribute("errorMessage",
                         "Please verify your email address before starting automatic scraping. Check your inbox for the verification link.");
                 return "redirect:/dashboard/scraping";

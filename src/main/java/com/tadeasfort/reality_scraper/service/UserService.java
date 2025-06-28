@@ -54,38 +54,47 @@ public class UserService implements UserDetailsService {
 
         // Create user
         User user = new User();
-        user.setEmail(registrationDto.getEmail().toLowerCase().trim());
+        String email = registrationDto.getEmail().toLowerCase().trim();
+        user.setEmail(email);
         user.setFirstName(registrationDto.getFirstName().trim());
         user.setLastName(registrationDto.getLastName().trim());
         user.setPassword(passwordEncoder.encode(registrationDto.getPassword()));
-        user.setEmailVerified(false);
+
+        // Check if this is a test user (email matches pattern
+        // test_{number}@example.com)
+        boolean isTestUser = email.matches("test_\\d+@example\\.com");
+        user.setEmailVerified(isTestUser); // Test users are auto-verified
         user.setEnabled(true);
         user.setRole(User.Role.USER);
 
         // Save user first
         User savedUser = userRepository.save(user);
 
-        // Try to send verification email - if this fails, rollback the user creation
-        try {
-            String verificationToken = generateVerificationToken(savedUser);
-            emailService.sendVerificationEmail(savedUser.getEmail(), savedUser.getFirstName(), verificationToken);
-            log.info("User registered successfully: {}", savedUser.getEmail());
-        } catch (Exception emailException) {
-            log.error("Failed to send verification email for user: {}, rolling back user creation",
-                    savedUser.getEmail(), emailException);
-
-            // Clean up in proper order to avoid referential integrity issues
+        // Try to send verification email - skip for test users
+        if (!isTestUser) {
             try {
-                // First delete any tokens that might have been created
-                tokenRepository.deleteByUserAndType(savedUser, Token.TokenType.EMAIL_VERIFICATION);
-                // Then delete the user
-                userRepository.delete(savedUser);
-            } catch (Exception cleanupException) {
-                log.error("Error during cleanup after email failure", cleanupException);
-            }
+                String verificationToken = generateVerificationToken(savedUser);
+                emailService.sendVerificationEmail(savedUser.getEmail(), savedUser.getFirstName(), verificationToken);
+                log.info("User registered successfully: {}", savedUser.getEmail());
+            } catch (Exception emailException) {
+                log.error("Failed to send verification email for user: {}, rolling back user creation",
+                        savedUser.getEmail(), emailException);
 
-            throw new RuntimeException(
-                    "Registration failed: Unable to send verification email. Please try again or contact support if the problem persists.");
+                // Clean up in proper order to avoid referential integrity issues
+                try {
+                    // First delete any tokens that might have been created
+                    tokenRepository.deleteByUserAndType(savedUser, Token.TokenType.EMAIL_VERIFICATION);
+                    // Then delete the user
+                    userRepository.delete(savedUser);
+                } catch (Exception cleanupException) {
+                    log.error("Error during cleanup after email failure", cleanupException);
+                }
+
+                throw new RuntimeException(
+                        "Registration failed: Unable to send verification email. Please try again or contact support if the problem persists.");
+            }
+        } else {
+            log.info("Test user registered successfully (auto-verified): {}", savedUser.getEmail());
         }
 
         return savedUser;
@@ -333,8 +342,35 @@ public class UserService implements UserDetailsService {
     }
 
     public boolean isUserUnverified(String email) {
-        Optional<User> userOpt = userRepository.findByEmail(email);
-        return userOpt.isPresent() && userOpt.get().isEnabled() && !userOpt.get().isEmailVerified();
+        // Test users should not be considered unverified
+        if (isTestUser(email)) {
+            return false;
+        }
+
+        return userRepository.findByEmail(email.toLowerCase().trim())
+                .map(user -> !user.isEmailVerified())
+                .orElse(false);
+    }
+
+    /**
+     * Check if the given email belongs to a test user
+     */
+    public boolean isTestUser(String email) {
+        if (email == null) {
+            return false;
+        }
+        return email.matches("test_\\d+@example\\.com");
+    }
+
+    /**
+     * Delete all test users from the database
+     */
+    @Transactional
+    public int deleteAllTestUsers() {
+        log.info("Deleting all test users from database");
+        int deletedCount = userRepository.deleteTestUsers();
+        log.info("Deleted {} test users", deletedCount);
+        return deletedCount;
     }
 
     private String generateVerificationToken(User user) {

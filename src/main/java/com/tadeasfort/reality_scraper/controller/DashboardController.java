@@ -205,7 +205,10 @@ public class DashboardController {
             boolean isInfoMessage = false;
 
             if (hasValidPreferences && !scrapingJobService.hasActiveJob(user.getId())) {
-                if (!user.isEmailVerified()) {
+                // Check if this is a test user
+                boolean isTestUser = userService.isTestUser(user.getEmail());
+
+                if (!user.isEmailVerified() && !isTestUser) {
                     // Don't auto-start for unverified users, but show a helpful message
                     message = "Preferences updated successfully! To start automatic scraping, please verify your email address first.";
                     isInfoMessage = true;

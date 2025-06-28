@@ -3,6 +3,7 @@ package com.tadeasfort.reality_scraper.controller;
 import com.tadeasfort.reality_scraper.model.Apartment;
 import com.tadeasfort.reality_scraper.model.User;
 import com.tadeasfort.reality_scraper.service.ApartmentService;
+import com.tadeasfort.reality_scraper.service.UserService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -26,6 +27,7 @@ import java.math.BigDecimal;
 public class ApiController {
 
         private final ApartmentService apartmentService;
+        private final UserService userService;
 
         @Operation(summary = "Get apartments matching user preferences", description = "Returns paginated list of apartments that match the authenticated user's preferences")
         @ApiResponses(value = {
@@ -135,6 +137,23 @@ public class ApiController {
                 return ResponseEntity.ok(profile);
         }
 
+        @Operation(summary = "Clean up test users", description = "Removes all test users (test_*@example.com) from the database. Used for testing purposes.")
+        @ApiResponses(value = {
+                        @ApiResponse(responseCode = "200", description = "Successfully cleaned up test users"),
+                        @ApiResponse(responseCode = "500", description = "Failed to clean up test users")
+        })
+        @PostMapping("/test-users/cleanup")
+        public ResponseEntity<TestUserCleanupResponse> cleanupTestUsers() {
+                try {
+                        int deletedCount = userService.deleteAllTestUsers();
+                        return ResponseEntity.ok(new TestUserCleanupResponse(true, deletedCount,
+                                        "Successfully deleted " + deletedCount + " test users"));
+                } catch (Exception e) {
+                        return ResponseEntity.status(500).body(new TestUserCleanupResponse(false, 0,
+                                        "Failed to delete test users: " + e.getMessage()));
+                }
+        }
+
         // DTO for user profile response
         public record UserProfileDto(
                         Long id,
@@ -147,5 +166,12 @@ public class ApiController {
                         java.util.Set<User.PragueDistrict> preferredDistricts,
                         Integer minPrice,
                         Integer maxPrice) {
+        }
+
+        // DTO for test user cleanup response
+        public record TestUserCleanupResponse(
+                        boolean success,
+                        int deletedCount,
+                        String message) {
         }
 }

@@ -40,12 +40,15 @@ public class ScrapingJobService {
 
             int jobsCreated = 0;
             for (com.tadeasfort.reality_scraper.model.User user : usersWithPreferences) {
-                // Only create jobs for email-verified users
-                if (user.isEmailVerified() && !hasActiveJob(user.getId())) {
+                // Check if this is a test user
+                boolean isTestUser = user.getEmail().matches("test_\\d+@example\\.com");
+
+                // Only create jobs for email-verified users or test users
+                if ((user.isEmailVerified() || isTestUser) && !hasActiveJob(user.getId())) {
                     scheduleUserScrapingJob(user.getId(), 1); // Default 1 hour
                     jobsCreated++;
                     log.info("Auto-created scraping job for user: {} ({})", user.getEmail(), user.getId());
-                } else if (!user.isEmailVerified()) {
+                } else if (!user.isEmailVerified() && !isTestUser) {
                     log.debug("User {} has preferences but email not verified - skipping job creation",
                             user.getEmail());
                 } else {
@@ -394,10 +397,13 @@ public class ScrapingJobService {
     public void handleUserEmailVerified(UserEmailVerifiedEvent event) {
         Long userId = event.getUserId();
         userService.findByIdWithPreferencesAndEmails(userId).ifPresent(user -> {
+            // Check if this is a test user
+            boolean isTestUser = user.getEmail().matches("test_\\d+@example\\.com");
+
             boolean hasPreferences = (user.getPreferredFlatTypes() != null && !user.getPreferredFlatTypes().isEmpty())
                     ||
                     (user.getPreferredDistricts() != null && !user.getPreferredDistricts().isEmpty());
-            if (hasPreferences && !hasActiveJob(userId)) {
+            if (hasPreferences && !hasActiveJob(userId) && (user.isEmailVerified() || isTestUser)) {
                 scheduleUserScrapingJob(userId, 1); // Default interval: 1 hour
                 log.info("[Event] Scheduled scraping job for user {} after email verification.", user.getEmail());
             }

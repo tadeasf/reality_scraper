@@ -46,7 +46,10 @@ public class UserScrapingJob implements Job {
             // Log job start
             jobResultLogger.logJobStart(userId, user.getEmail());
 
-            if (!user.isEnabled() || !user.isEmailVerified()) {
+            // Check if this is a test user
+            boolean isTestUser = userService.isTestUser(user.getEmail());
+
+            if (!user.isEnabled() || (!user.isEmailVerified() && !isTestUser)) {
                 log.warn("User {} is disabled or email not verified, skipping scraping", userId);
                 jobResultLogger.logJobSkipped(userId, user.getEmail(), "User disabled or email not verified");
                 return;
@@ -73,7 +76,11 @@ public class UserScrapingJob implements Job {
             jobResultLogger.logJobComplete(userId, user.getEmail(), sourceResults, true, null, duration);
 
             // Send notification email if new apartments found and notifications enabled
-            if (totalNewApartments > 0 && user.isNotificationsEnabled()) {
+            // For test users, always send notifications regardless of email verification
+            // status
+            boolean isTestUserForNotification = userService.isTestUser(user.getEmail());
+            if (totalNewApartments > 0 && user.isNotificationsEnabled()
+                    && (user.isEmailVerified() || isTestUserForNotification)) {
                 sendNewApartmentsNotification(user, totalNewApartments);
             }
 
