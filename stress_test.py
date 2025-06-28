@@ -200,13 +200,38 @@ class StressTestRunner:
         await page.fill('#confirmPassword', 'TestPassword123!')
         
         # Submit registration
-        async with page.expect_navigation(timeout=self.config.timeout):
-            await page.click('#submit-spinner')
-        
-        metrics.registration_time = time.time() - step_start
-        metrics.steps_completed.append('registration')
-        
-        logger.debug(f"User {metrics.user_id} registered in {metrics.registration_time:.2f}s")
+        try:
+            async with page.expect_navigation(timeout=self.config.timeout):
+                await page.click('#submit-spinner')
+            
+            metrics.registration_time = time.time() - step_start
+            metrics.steps_completed.append('registration')
+            
+            logger.debug(f"User {metrics.user_id} registered in {metrics.registration_time:.2f}s")
+            
+        except Exception as e:
+            # Check if we're still on the registration page (indicating an error)
+            current_url = page.url
+            if "/auth/register" in current_url:
+                # Check for error messages on the page
+                try:
+                    error_elements = await page.query_selector_all('.text-red-700, .bg-red-100, .error')
+                    if error_elements:
+                        error_text = await error_elements[0].inner_text()
+                        if "already registered" in error_text.lower() or "email address is already registered" in error_text.lower():
+                            logger.debug(f"User {metrics.user_id} already exists, will proceed to login")
+                            metrics.registration_time = time.time() - step_start
+                            metrics.steps_completed.append('registration_skipped')
+                            
+                            # Navigate to login page
+                            await page.goto(f"{self.config.base_url}/auth/login")
+                            await page.wait_for_load_state('networkidle')
+                            return
+                except:
+                    pass
+            
+            # Re-raise if it's a different error or we couldn't handle it
+            raise e
     
     async def _login_user(self, page: Page, metrics: UserMetrics):
         """Handle user login"""

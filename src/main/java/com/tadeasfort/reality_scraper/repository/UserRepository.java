@@ -63,4 +63,11 @@ public interface UserRepository extends JpaRepository<User, Long> {
         @Modifying
         @Query("DELETE FROM User u WHERE u.email LIKE 'test_%@example.com'")
         int deleteTestUsers();
+
+        @Query("SELECT u FROM User u WHERE u.email LIKE 'test_%@example.com'")
+        List<User> findTestUsers();
+
+        @Modifying
+        @Query("DELETE FROM ApartmentNotification an WHERE an.user.email LIKE 'test_%@example.com'")
+        void deleteTestUserNotifications();
 }

@@ -368,6 +368,27 @@ public class UserService implements UserDetailsService {
     @Transactional
     public int deleteAllTestUsers() {
         log.info("Deleting all test users from database");
+
+        // First, find all test users
+        List<User> testUsers = userRepository.findTestUsers();
+        log.info("Found {} test users to delete", testUsers.size());
+
+        if (testUsers.isEmpty()) {
+            return 0;
+        }
+
+        // Delete related records first to avoid foreign key constraint violations
+        for (User testUser : testUsers) {
+            // Delete tokens for this user
+            tokenRepository.deleteByUser(testUser);
+            log.debug("Deleted tokens for test user: {}", testUser.getEmail());
+        }
+
+        // Delete apartment notifications for test users
+        userRepository.deleteTestUserNotifications();
+        log.debug("Deleted apartment notifications for test users");
+
+        // Now delete the users (this will cascade delete the collection tables)
         int deletedCount = userRepository.deleteTestUsers();
         log.info("Deleted {} test users", deletedCount);
         return deletedCount;

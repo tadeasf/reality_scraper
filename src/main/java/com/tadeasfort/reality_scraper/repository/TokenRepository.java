@@ -23,6 +23,10 @@ public interface TokenRepository extends JpaRepository<Token, Long> {
     void deleteByUserAndType(User user, Token.TokenType type);
 
     @Modifying
+    @Query("DELETE FROM Token t WHERE t.user = ?1")
+    void deleteByUser(User user);
+
+    @Modifying
     @Query("DELETE FROM Token t WHERE t.expiresAt < ?1")
     void deleteExpiredTokens(LocalDateTime now);
-} 
+}
