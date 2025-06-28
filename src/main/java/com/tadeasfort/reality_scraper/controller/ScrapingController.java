@@ -204,6 +204,7 @@ public class ScrapingController {
 
             // Add attributes to model
             model.addAttribute("user", userWithPrefs);
+            model.addAttribute("hasCookieConsent", userWithPrefs.hasCookieConsent());
             model.addAttribute("hasPreferences", hasPreferences);
             model.addAttribute("jobInfo", jobInfo);
             model.addAttribute("hasActiveJob", hasActiveJob);
@@ -313,6 +314,7 @@ public class ScrapingController {
                 .orElseThrow(() -> new RuntimeException("Apartment not found"));
 
         model.addAttribute("apartment", apartment);
+        model.addAttribute("hasCookieConsent", user.hasCookieConsent());
 
         return "dashboard/scraping/apartment-details";
     }

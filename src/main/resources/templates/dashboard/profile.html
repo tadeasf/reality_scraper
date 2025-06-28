@@ -204,6 +204,235 @@
                 </div>
             </div>
 
+            <!-- Cookie Preferences Section -->
+            <div class="bg-white dark:bg-gray-800 shadow border border-gray-200 dark:border-gray-700">
+                <div class="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
+                    <h3 class="text-lg font-semibold text-gray-900 dark:text-white" th:text="#{profile.cookies.title}">
+                        Cookie Preferences
+                    </h3>
+                    <p class="text-sm text-gray-600 dark:text-gray-400 mt-1" th:text="#{profile.cookies.subtitle}">
+                        Manage your cookie consent and privacy preferences.
+                    </p>
+                </div>
+
+                <div class="p-6">
+                    <!-- Current Consent Status -->
+                    <div class="mb-6">
+                        <h4 class="text-md font-medium text-gray-900 dark:text-white mb-3"
+                            th:text="#{profile.cookies.current.status}">
+                            Current Consent Status
+                        </h4>
+
+                        <div th:if="${user.hasCookieConsent()}" class="space-y-3">
+                            <div
+                                class="flex items-center justify-between p-3 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800">
+                                <div class="flex items-center">
+                                    <svg class="w-5 h-5 text-green-600 dark:text-green-400 mr-2" fill="currentColor"
+                                        viewBox="0 0 20 20">
+                                        <path fill-rule="evenodd"
+                                            d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"
+                                            clip-rule="evenodd"></path>
+                                    </svg>
+                                    <span class="text-sm font-medium text-green-800 dark:text-green-200"
+                                        th:text="#{profile.cookies.consent.given}">
+                                        Cookie consent given
+                                    </span>
+                                </div>
+                                <span class="text-xs text-green-600 dark:text-green-400"
+                                    th:text="#{profile.cookies.consent.date} + ': ' + ${#temporals.format(user.cookieConsentDate, 'dd.MM.yyyy HH:mm')}">
+                                    Consent date: 01.01.2024 10:00
+                                </span>
+                            </div>
+
+                            <!-- Current Preferences -->
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                                <div
+                                    class="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600">
+                                    <span class="text-sm text-gray-700 dark:text-gray-300"
+                                        th:text="#{cookies.preferences.title}">Preferences</span>
+                                    <span th:if="${user.hasPreferencesConsent()}"
+                                        class="text-green-600 dark:text-green-400 text-sm font-medium"
+                                        th:text="#{common.enabled}">Enabled</span>
+                                    <span th:unless="${user.hasPreferencesConsent()}"
+                                        class="text-red-600 dark:text-red-400 text-sm font-medium"
+                                        th:text="#{common.disabled}">Disabled</span>
+                                </div>
+                                <div
+                                    class="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600">
+                                    <span class="text-sm text-gray-700 dark:text-gray-300"
+                                        th:text="#{cookies.analytics.title}">Analytics</span>
+                                    <span th:if="${user.hasAnalyticsConsent()}"
+                                        class="text-green-600 dark:text-green-400 text-sm font-medium"
+                                        th:text="#{common.enabled}">Enabled</span>
+                                    <span th:unless="${user.hasAnalyticsConsent()}"
+                                        class="text-red-600 dark:text-red-400 text-sm font-medium"
+                                        th:text="#{common.disabled}">Disabled</span>
+                                </div>
+                                <div
+                                    class="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600">
+                                    <span class="text-sm text-gray-700 dark:text-gray-300"
+                                        th:text="#{cookies.marketing.title}">Marketing</span>
+                                    <span th:if="${user.hasMarketingConsent()}"
+                                        class="text-green-600 dark:text-green-400 text-sm font-medium"
+                                        th:text="#{common.enabled}">Enabled</span>
+                                    <span th:unless="${user.hasMarketingConsent()}"
+                                        class="text-red-600 dark:text-red-400 text-sm font-medium"
+                                        th:text="#{common.disabled}">Disabled</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div th:unless="${user.hasCookieConsent()}"
+                            class="p-3 bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800">
+                            <div class="flex items-center">
+                                <svg class="w-5 h-5 text-yellow-600 dark:text-yellow-400 mr-2" fill="currentColor"
+                                    viewBox="0 0 20 20">
+                                    <path fill-rule="evenodd"
+                                        d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z"
+                                        clip-rule="evenodd"></path>
+                                </svg>
+                                <span class="text-sm font-medium text-yellow-800 dark:text-yellow-200"
+                                    th:text="#{profile.cookies.no.consent}">
+                                    No cookie consent given
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Cookie Preferences Form -->
+                    <form hx-post="/cookie-preferences" hx-target="#cookie-preferences-response" class="space-y-4">
+                        <div id="cookie-preferences-response"></div>
+
+                        <h4 class="text-md font-medium text-gray-900 dark:text-white mb-3"
+                            th:text="#{profile.cookies.update.preferences}">
+                            Update Cookie Preferences
+                        </h4>
+
+                        <div class="space-y-4">
+                            <!-- Essential Cookies (Always On) -->
+                            <div
+                                class="flex items-center justify-between p-4 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800">
+                                <div class="flex-1">
+                                    <h5 class="text-sm font-medium text-blue-900 dark:text-blue-100"
+                                        th:text="#{cookies.essential.title}">
+                                        Essential Cookies
+                                    </h5>
+                                    <p class="text-xs text-blue-700 dark:text-blue-300 mt-1"
+                                        th:text="#{cookies.essential.description}">
+                                        These cookies are necessary for the website to function properly.
+                                    </p>
+                                </div>
+                                <div class="flex items-center ml-4">
+                                    <span class="text-xs text-blue-600 dark:text-blue-400 mr-3"
+                                        th:text="#{cookies.essential.always.on}">Always On</span>
+                                    <div class="w-10 h-5 bg-blue-600 rounded-full relative">
+                                        <div class="w-4 h-4 bg-white rounded-full absolute top-0.5 right-0.5"></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Preference Cookies -->
+                            <div
+                                class="flex items-center justify-between p-4 border border-gray-200 dark:border-gray-600">
+                                <div class="flex-1">
+                                    <h5 class="text-sm font-medium text-gray-900 dark:text-white"
+                                        th:text="#{cookies.preferences.title}">
+                                        Preference Cookies
+                                    </h5>
+                                    <p class="text-xs text-gray-600 dark:text-gray-400 mt-1"
+                                        th:text="#{cookies.preferences.description}">
+                                        These cookies remember your choices and preferences.
+                                    </p>
+                                </div>
+                                <label class="relative inline-flex items-center cursor-pointer ml-4">
+                                    <input type="checkbox" name="cookiePreferences" class="sr-only peer"
+                                        th:checked="${user.hasPreferencesConsent()}">
+                                    <div
+                                        class="w-10 h-5 bg-gray-200 dark:bg-gray-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-blue-600">
+                                    </div>
+                                </label>
+                            </div>
+
+                            <!-- Analytics Cookies -->
+                            <div
+                                class="flex items-center justify-between p-4 border border-gray-200 dark:border-gray-600">
+                                <div class="flex-1">
+                                    <h5 class="text-sm font-medium text-gray-900 dark:text-white"
+                                        th:text="#{cookies.analytics.title}">
+                                        Analytics Cookies
+                                    </h5>
+                                    <p class="text-xs text-gray-600 dark:text-gray-400 mt-1"
+                                        th:text="#{cookies.analytics.description}">
+                                        These cookies help us understand how visitors interact with our website.
+                                    </p>
+                                </div>
+                                <label class="relative inline-flex items-center cursor-pointer ml-4">
+                                    <input type="checkbox" name="cookieAnalytics" class="sr-only peer"
+                                        th:checked="${user.hasAnalyticsConsent()}">
+                                    <div
+                                        class="w-10 h-5 bg-gray-200 dark:bg-gray-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-blue-600">
+                                    </div>
+                                </label>
+                            </div>
+
+                            <!-- Marketing Cookies -->
+                            <div
+                                class="flex items-center justify-between p-4 border border-gray-200 dark:border-gray-600">
+                                <div class="flex-1">
+                                    <h5 class="text-sm font-medium text-gray-900 dark:text-white"
+                                        th:text="#{cookies.marketing.title}">
+                                        Marketing Cookies
+                                    </h5>
+                                    <p class="text-xs text-gray-600 dark:text-gray-400 mt-1"
+                                        th:text="#{cookies.marketing.description}">
+                                        These cookies track your browsing habits to enable targeted advertising.
+                                    </p>
+                                </div>
+                                <label class="relative inline-flex items-center cursor-pointer ml-4">
+                                    <input type="checkbox" name="cookieMarketing" class="sr-only peer"
+                                        th:checked="${user.hasMarketingConsent()}">
+                                    <div
+                                        class="w-10 h-5 bg-gray-200 dark:bg-gray-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-blue-600">
+                                    </div>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="flex flex-col sm:flex-row gap-3 pt-4">
+                            <button type="submit"
+                                class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 text-sm font-medium transition-colors"
+                                th:text="#{profile.cookies.save.preferences}">
+                                Save Cookie Preferences
+                            </button>
+                            <button type="button" hx-post="/revoke-cookie-consent"
+                                hx-target="#cookie-preferences-response"
+                                hx-confirm="Are you sure you want to revoke all cookie consent? This will disable all non-essential cookies."
+                                class="border border-red-300 dark:border-red-600 text-red-700 dark:text-red-300 hover:bg-red-50 dark:hover:bg-red-900/20 px-4 py-2 text-sm font-medium transition-colors"
+                                th:text="#{profile.cookies.revoke.consent}">
+                                Revoke All Consent
+                            </button>
+                        </div>
+                    </form>
+
+                    <!-- Cookie Information -->
+                    <div class="mt-6 p-4 bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600">
+                        <h4 class="text-sm font-medium text-gray-900 dark:text-white mb-2"
+                            th:text="#{profile.cookies.information.title}">
+                            Cookie Information
+                        </h4>
+                        <p class="text-xs text-gray-600 dark:text-gray-400 mb-2"
+                            th:text="#{profile.cookies.information.description}">
+                            You can change your cookie preferences at any time. Changes will take effect immediately.
+                        </p>
+                        <a th:href="@{/privacy}"
+                            class="text-xs text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 transition-colors"
+                            th:text="#{profile.cookies.learn.more}">
+                            Learn more about our cookie policy
+                        </a>
+                    </div>
+                </div>
+            </div>
+
             <!-- Account Information -->
             <div class="mt-8 bg-white dark:bg-gray-800 p-6 shadow-sm border border-gray-200 dark:border-gray-700">
                 <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-6" th:text="#{profile.account.title}">

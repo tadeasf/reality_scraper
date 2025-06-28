@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<body>
+    <!-- Cookie Banner - Only show if user hasn't given consent -->
+    <div th:fragment="cookieBanner" th:if="${hasCookieConsent == null or !hasCookieConsent}" id="cookie-banner"
+        class="fixed bottom-0 left-0 right-0 bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700 shadow-lg z-50">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                <!-- Banner Content -->
+                <div class="flex-1">
+                    <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-2"
+                        th:text="#{cookies.banner.title}">We use cookies</h3>
+                    <p class="text-sm text-gray-600 dark:text-gray-400" th:text="#{cookies.banner.message}">
+                        We use cookies and similar technologies to enhance your experience, analyze site usage, and
+                        improve our services. Choose your preferences below.
+                    </p>
+                </div>
+
+                <!-- Banner Actions -->
+                <div class="flex flex-col sm:flex-row gap-2 lg:flex-shrink-0">
+                    <button onclick="acceptAllCookies()"
+                        class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 text-sm font-medium transition-colors"
+                        th:text="#{cookies.banner.accept.all}">
+                        Accept All
+                    </button>
+                    <button onclick="rejectAllCookies()"
+                        class="border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 px-4 py-2 text-sm font-medium transition-colors"
+                        th:text="#{cookies.banner.reject.all}">
+                        Reject All
+                    </button>
+                    <button onclick="showCookieModal()"
+                        class="text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 px-4 py-2 text-sm font-medium transition-colors"
+                        th:text="#{cookies.banner.customize}">
+                        Customize
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Cookie Preferences Modal -->
+    <div th:fragment="cookieModal" id="cookie-modal"
+        class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden items-center justify-center p-4">
+        <div
+            class="bg-white dark:bg-gray-800 max-w-2xl w-full max-h-[90vh] overflow-y-auto border border-gray-200 dark:border-gray-700 shadow-xl">
+            <div class="p-6">
+                <!-- Modal Header -->
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-2xl font-bold text-gray-900 dark:text-white" th:text="#{cookies.manage.title}">
+                        Manage Cookie Preferences</h2>
+                    <button onclick="hideCookieModal()"
+                        class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M6 18L18 6M6 6l12 12"></path>
+                        </svg>
+                    </button>
+                </div>
+
+                <p class="text-gray-600 dark:text-gray-400 mb-6" th:text="#{cookies.manage.description}">
+                    You can change your cookie preferences at any time by visiting your profile settings.
+                </p>
+
+                <!-- Cookie Consent Form -->
+                <form id="cookie-preferences-form" hx-post="/cookie-consent" hx-target="#cookie-response"
+                    hx-on::after-request="handleCookieResponse(event)">
+
+                    <!-- Response area for HTMX -->
+                    <div id="cookie-response" class="mb-4"></div>
+
+                    <!-- Cookie Categories -->
+                    <div class="space-y-6">
+                        <!-- Essential Cookies -->
+                        <div class="border border-gray-200 dark:border-gray-700 p-4">
+                            <div class="flex justify-between items-center mb-3">
+                                <h3 class="text-lg font-semibold text-gray-900 dark:text-white"
+                                    th:text="#{cookies.essential.title}">Essential Cookies</h3>
+                                <div class="flex items-center">
+                                    <span class="text-sm text-gray-500 dark:text-gray-400 mr-3"
+                                        th:text="#{cookies.essential.always.on}">Always On</span>
+                                    <div class="w-12 h-6 bg-blue-600 rounded-full relative">
+                                        <div class="w-5 h-5 bg-white rounded-full absolute top-0.5 right-0.5"></div>
+                                    </div>
+                                </div>
+                            </div>
+                            <p class="text-sm text-gray-600 dark:text-gray-400"
+                                th:text="#{cookies.essential.description}">
+                                These cookies are necessary for the website to function properly.
+                            </p>
+                        </div>
+
+                        <!-- Preference Cookies -->
+                        <div class="border border-gray-200 dark:border-gray-700 p-4">
+                            <div class="flex justify-between items-center mb-3">
+                                <h3 class="text-lg font-semibold text-gray-900 dark:text-white"
+                                    th:text="#{cookies.preferences.title}">Preference Cookies</h3>
+                                <label class="relative inline-flex items-center cursor-pointer">
+                                    <input type="checkbox" id="preferences-cookies" name="preferences"
+                                        class="sr-only peer">
+                                    <div
+                                        class="w-12 h-6 bg-gray-200 dark:bg-gray-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600">
+                                    </div>
+                                </label>
+                            </div>
+                            <p class="text-sm text-gray-600 dark:text-gray-400"
+                                th:text="#{cookies.preferences.description}">
+                                These cookies remember your choices and preferences.
+                            </p>
+                        </div>
+
+                        <!-- Analytics Cookies -->
+                        <div class="border border-gray-200 dark:border-gray-700 p-4">
+                            <div class="flex justify-between items-center mb-3">
+                                <h3 class="text-lg font-semibold text-gray-900 dark:text-white"
+                                    th:text="#{cookies.analytics.title}">Analytics Cookies</h3>
+                                <label class="relative inline-flex items-center cursor-pointer">
+                                    <input type="checkbox" id="analytics-cookies" name="analytics" class="sr-only peer">
+                                    <div
+                                        class="w-12 h-6 bg-gray-200 dark:bg-gray-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600">
+                                    </div>
+                                </label>
+                            </div>
+                            <p class="text-sm text-gray-600 dark:text-gray-400"
+                                th:text="#{cookies.analytics.description}">
+                                These cookies help us understand how visitors interact with our website.
+                            </p>
+                        </div>
+
+                        <!-- Marketing Cookies -->
+                        <div class="border border-gray-200 dark:border-gray-700 p-4">
+                            <div class="flex justify-between items-center mb-3">
+                                <h3 class="text-lg font-semibold text-gray-900 dark:text-white"
+                                    th:text="#{cookies.marketing.title}">Marketing Cookies</h3>
+                                <label class="relative inline-flex items-center cursor-pointer">
+                                    <input type="checkbox" id="marketing-cookies" name="marketing" class="sr-only peer">
+                                    <div
+                                        class="w-12 h-6 bg-gray-200 dark:bg-gray-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600">
+                                    </div>
+                                </label>
+                            </div>
+                            <p class="text-sm text-gray-600 dark:text-gray-400"
+                                th:text="#{cookies.marketing.description}">
+                                These cookies track your browsing habits to enable targeted advertising.
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Modal Actions -->
+                    <div class="flex flex-col sm:flex-row gap-3 mt-8">
+                        <button type="submit"
+                            class="flex-1 bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 font-medium transition-colors"
+                            th:text="#{cookies.banner.save.preferences}">
+                            Save Preferences
+                        </button>
+                        <button type="button" onclick="acceptAllCookies()"
+                            class="flex-1 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 px-6 py-3 font-medium transition-colors"
+                            th:text="#{cookies.banner.accept.all}">
+                            Accept All
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Cookie Management JavaScript -->
+    <script th:fragment="cookieScript">
+        // GDPR-compliant cookie management with backend integration and anonymous user support
+
+        // Cookie consent storage keys
+        const COOKIE_CONSENT_KEY = 'cookie_consent';
+        const COOKIE_CONSENT_TIMESTAMP = 'cookie_consent_timestamp';
+
+        function showCookieModal() {
+            const modal = document.getElementById('cookie-modal');
+            if (modal) {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                // Load current preferences into modal
+                loadCurrentPreferences();
+            }
+        }
+
+        function hideCookieModal() {
+            const modal = document.getElementById('cookie-modal');
+            if (modal) {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+        }
+
+        function hideCookieBanner() {
+            const banner = document.getElementById('cookie-banner');
+            if (banner) {
+                banner.style.display = 'none';
+            }
+        }
+
+        function loadCurrentPreferences() {
+            // Load current preferences from localStorage for anonymous users
+            const storedConsent = localStorage.getItem(COOKIE_CONSENT_KEY);
+            if (storedConsent) {
+                try {
+                    const consent = JSON.parse(storedConsent);
+                    document.getElementById('preferences-cookies').checked = consent.preferences || false;
+                    document.getElementById('analytics-cookies').checked = consent.analytics || false;
+                    document.getElementById('marketing-cookies').checked = consent.marketing || false;
+                } catch (e) {
+                    console.warn('Failed to parse stored cookie consent:', e);
+                }
+            }
+        }
+
+        function saveCookieConsent(preferences, analytics, marketing) {
+            const consentData = {
+                preferences: preferences,
+                analytics: analytics,
+                marketing: marketing,
+                timestamp: new Date().toISOString()
+            };
+
+            // Always store in localStorage for client-side access
+            localStorage.setItem(COOKIE_CONSENT_KEY, JSON.stringify(consentData));
+            localStorage.setItem(COOKIE_CONSENT_TIMESTAMP, consentData.timestamp);
+
+            // Try to save to backend (will work for authenticated users)
+            return fetch('/cookie-consent', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                body: `preferences=${preferences}&analytics=${analytics}&marketing=${marketing}`
+            })
+                .then(response => response.json())
+                .then(data => {
+                    // Backend save successful (authenticated user)
+                    console.log('Cookie consent saved to backend:', data);
+                    return { success: true, source: 'backend', data: data };
+                })
+                .catch(error => {
+                    // Backend save failed (anonymous user or error) - that's okay, we have localStorage
+                    console.log('Backend save failed, using localStorage only:', error);
+                    return { success: true, source: 'localStorage', data: consentData };
+                });
+        }
+
+        function acceptAllCookies() {
+            saveCookieConsent(true, true, true)
+                .then(result => {
+                    hideCookieBanner();
+                    hideCookieModal();
+                    showNotification('Cookie preferences saved', 'success');
+                    enableTracking(true, true, true);
+                })
+                .catch(error => {
+                    console.error('Error saving cookie preferences:', error);
+                    showNotification('Failed to save preferences', 'error');
+                });
+        }
+
+        function rejectAllCookies() {
+            saveCookieConsent(false, false, false)
+                .then(result => {
+                    hideCookieBanner();
+                    hideCookieModal();
+                    showNotification('Cookie preferences saved', 'success');
+                    enableTracking(false, false, false);
+                })
+                .catch(error => {
+                    console.error('Error saving cookie preferences:', error);
+                    showNotification('Failed to save preferences', 'error');
+                });
+        }
+
+        function handleCookieResponse(event) {
+            // Get form data
+            const form = document.getElementById('cookie-preferences-form');
+            const formData = new FormData(form);
+            const preferences = formData.get('preferences') === 'on';
+            const analytics = formData.get('analytics') === 'on';
+            const marketing = formData.get('marketing') === 'on';
+
+            // Save using our unified function
+            saveCookieConsent(preferences, analytics, marketing)
+                .then(result => {
+                    hideCookieBanner();
+                    hideCookieModal();
+                    showNotification('Cookie preferences saved', 'success');
+                    enableTracking(preferences, analytics, marketing);
+                })
+                .catch(error => {
+                    console.error('Error saving cookie preferences:', error);
+                    showNotification('Failed to save preferences', 'error');
+                });
+
+            // Prevent default form submission
+            event.preventDefault();
+            return false;
+        }
+
+        function checkExistingConsent() {
+            // Check if user has already given consent (localStorage for anonymous, backend for authenticated)
+            const storedConsent = localStorage.getItem(COOKIE_CONSENT_KEY);
+            const hasCookieConsent = /*[[${hasCookieConsent != null ? hasCookieConsent : false}]]*/ false;
+
+            if (hasCookieConsent || storedConsent) {
+                // User has already given consent, hide banner
+                hideCookieBanner();
+
+                if (storedConsent) {
+                    try {
+                        const consent = JSON.parse(storedConsent);
+                        enableTracking(consent.preferences, consent.analytics, consent.marketing);
+                    } catch (e) {
+                        console.warn('Failed to parse stored cookie consent:', e);
+                    }
+                }
+            }
+        }
+
+        function migrateCookieConsentToAccount() {
+            // Check if there's stored consent to migrate
+            const storedConsent = localStorage.getItem(COOKIE_CONSENT_KEY);
+            const timestamp = localStorage.getItem(COOKIE_CONSENT_TIMESTAMP);
+
+            if (storedConsent) {
+                try {
+                    const consent = JSON.parse(storedConsent);
+
+                    // Attempt to migrate to user account
+                    fetch('/cookie-consent/migrate', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/x-www-form-urlencoded',
+                            'X-Requested-With': 'XMLHttpRequest'
+                        },
+                        body: `preferences=${consent.preferences}&analytics=${consent.analytics}&marketing=${consent.marketing}&timestamp=${timestamp || ''}`
+                    })
+                        .then(response => response.json())
+                        .then(data => {
+                            if (data.success && data.migrated) {
+                                console.log('Cookie consent migrated to user account');
+                                // Optionally clear localStorage since it's now in the database
+                                // localStorage.removeItem(COOKIE_CONSENT_KEY);
+                                // localStorage.removeItem(COOKIE_CONSENT_TIMESTAMP);
+                            } else if (data.success && !data.migrated) {
+                                console.log('User already has cookie consent, no migration needed');
+                            }
+                        })
+                        .catch(error => {
+                            console.warn('Failed to migrate cookie consent:', error);
+                            // Keep localStorage as fallback
+                        });
+                } catch (e) {
+                    console.warn('Failed to parse stored cookie consent for migration:', e);
+                }
+            }
+        }
+
+        // Check for existing consent when page loads
+        document.addEventListener('DOMContentLoaded', function () {
+            checkExistingConsent();
+
+            // Try to migrate consent if user is authenticated but doesn't have consent in database
+            const hasCookieConsent = /*[[${hasCookieConsent != null ? hasCookieConsent : false}]]*/ false;
+
+            // Check if we should attempt migration (only for authenticated users without database consent)
+            if (!hasCookieConsent) {
+                // User might be logged in but doesn't have consent in database - try to migrate
+                setTimeout(migrateCookieConsentToAccount, 1000); // Small delay to ensure page is fully loaded
+            }
+        });
+
+        function enableTracking(preferences, analytics, marketing) {
+            // This is where you would enable/disable actual tracking scripts
+            // For now, we'll just log the preferences
+            console.log('Tracking preferences updated:', {
+                preferences: preferences,
+                analytics: analytics,
+                marketing: marketing
+            });
+
+            // Example: Enable/disable Google Analytics
+            if (analytics && typeof gtag !== 'undefined') {
+                gtag('consent', 'update', {
+                    'analytics_storage': 'granted'
+                });
+            } else if (typeof gtag !== 'undefined') {
+                gtag('consent', 'update', {
+                    'analytics_storage': 'denied'
+                });
+            }
+
+            // Example: Enable/disable marketing cookies
+            if (marketing && typeof gtag !== 'undefined') {
+                gtag('consent', 'update', {
+                    'ad_storage': 'granted'
+                });
+            } else if (typeof gtag !== 'undefined') {
+                gtag('consent', 'update', {
+                    'ad_storage': 'denied'
+                });
+            }
+        }
+
+        function showNotification(message, type = 'info') {
+            const notification = document.createElement('div');
+            const bgColor = type === 'success' ? 'bg-green-600' : type === 'error' ? 'bg-red-600' : 'bg-blue-600';
+            notification.className = `fixed top-4 right-4 ${bgColor} text-white px-4 py-2 shadow-lg z-50 transition-opacity duration-300`;
+            notification.textContent = message;
+            document.body.appendChild(notification);
+
+            setTimeout(() => {
+                notification.style.opacity = '0';
+                setTimeout(() => {
+                    if (notification.parentNode) {
+                        notification.parentNode.removeChild(notification);
+                    }
+                }, 300);
+            }, 3000);
+        }
+
+        // Global function to reopen cookie settings
+        function openCookieSettings() {
+            showCookieModal();
+        }
+
+        // Close modal when clicking outside
+        document.addEventListener('click', function (event) {
+            const modal = document.getElementById('cookie-modal');
+            if (modal && event.target === modal) {
+                hideCookieModal();
+            }
+        });
+
+        // Handle escape key to close modal
+        document.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape') {
+                hideCookieModal();
+            }
+        });
+
+        // Initialize Google Consent Mode if gtag is available
+        if (typeof gtag !== 'undefined') {
+            gtag('consent', 'default', {
+                'analytics_storage': 'denied',
+                'ad_storage': 'denied',
+                'functionality_storage': 'granted',
+                'security_storage': 'granted'
+            });
+        }
+    </script>
+</body>
+
+</html>
