@@ -230,6 +230,7 @@ public class SecurityConfig {
 
                                                 // API endpoints
                                                 .requestMatchers("/api/public/**").permitAll()
+                                                .requestMatchers("/api/v1/test-users/cleanup").permitAll()
 
                                                 // Protected endpoints
                                                 .requestMatchers("/dashboard/**", "/profile/**", "/api/user/**",
