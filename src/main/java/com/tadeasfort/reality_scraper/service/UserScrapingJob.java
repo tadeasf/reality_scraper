@@ -52,13 +52,14 @@ public class UserScrapingJob implements Job {
                 return;
             }
 
-            // Check if user has preferences set
-            if ((user.getPreferredDistricts() == null || user.getPreferredDistricts().isEmpty()) &&
-                    (user.getPreferredFlatTypes() == null || user.getPreferredFlatTypes().isEmpty())) {
-                log.warn("User {} has no preferences set, skipping scraping", userId);
-                jobResultLogger.logJobSkipped(userId, user.getEmail(), "No preferences set");
-                return;
-            }
+            // Allow scraping even if user has no specific preferences - this will scrape
+            // all apartments
+            // Only skip if user explicitly disabled scraping (which we don't have a flag
+            // for yet)
+            log.info("Starting scraping for user {} with preferences: districts={}, flatTypes={}",
+                    userId,
+                    user.getPreferredDistricts() != null ? user.getPreferredDistricts().size() : "all",
+                    user.getPreferredFlatTypes() != null ? user.getPreferredFlatTypes().size() : "all");
 
             // Perform scraping and get results per source
             Map<String, Integer> sourceResults = apartmentService.scrapeApartmentsForUserWithResults(user);

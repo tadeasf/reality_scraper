@@ -756,16 +756,23 @@ public class ApartmentService {
         LocalDateTime fromDateTime = fromDate != null ? fromDate.atStartOfDay() : null;
         LocalDateTime toDateTime = toDate != null ? toDate.atTime(23, 59, 59) : null;
 
-        // Use user's preferences as defaults if not specified, ensure we have empty
-        // sets instead of null
+        // Use user's preferences as defaults if not specified, but pass null for empty
+        // sets
+        // so the repository queries can properly handle "all" cases
         if (districts == null || districts.isEmpty()) {
-            districts = user.getPreferredDistricts() != null ? user.getPreferredDistricts() : Set.of();
+            districts = user.getPreferredDistricts();
+            if (districts != null && districts.isEmpty()) {
+                districts = null; // Convert empty set to null for "all districts"
+            }
         }
         if (flatTypes == null || flatTypes.isEmpty()) {
-            flatTypes = user.getPreferredFlatTypes() != null ? user.getPreferredFlatTypes() : Set.of();
+            flatTypes = user.getPreferredFlatTypes();
+            if (flatTypes != null && flatTypes.isEmpty()) {
+                flatTypes = null; // Convert empty set to null for "all flat types"
+            }
         }
-        if (sources == null) {
-            sources = Set.of(); // Empty set instead of null
+        if (sources == null || (sources != null && sources.isEmpty())) {
+            sources = null; // Pass null for "all sources"
         }
 
         if (minPrice == null && user.getMinPrice() != null) {
@@ -806,10 +813,14 @@ public class ApartmentService {
         LocalDateTime fromDateTime = fromDate != null ? fromDate.atStartOfDay() : null;
         LocalDateTime toDateTime = toDate != null ? toDate.atTime(23, 59, 59) : null;
 
-        // Use user's preferences as defaults if not specified, ensure we have empty
-        // sets instead of null
+        // Use user's preferences as defaults if not specified, but pass null for empty
+        // sets
+        // so the repository queries can properly handle "all" cases
         if (districts == null || districts.isEmpty()) {
-            districts = user.getPreferredDistricts() != null ? user.getPreferredDistricts() : Set.of();
+            districts = user.getPreferredDistricts();
+            if (districts != null && districts.isEmpty()) {
+                districts = null; // Convert empty set to null for "all districts"
+            }
         }
 
         // Convert subdistricts to districts and merge with existing districts
@@ -819,17 +830,24 @@ public class ApartmentService {
                 Set<User.PragueDistrict> mappedDistricts = SubdistrictMapping.getDistrictsForSubdistrict(subdistrict);
                 subdistrictMappedDistricts.addAll(mappedDistricts);
             }
-            // Merge with existing districts
-            Set<User.PragueDistrict> mergedDistricts = new HashSet<>(districts);
-            mergedDistricts.addAll(subdistrictMappedDistricts);
-            districts = mergedDistricts;
+            // Merge with existing districts - handle null case
+            if (districts == null) {
+                districts = subdistrictMappedDistricts;
+            } else {
+                Set<User.PragueDistrict> mergedDistricts = new HashSet<>(districts);
+                mergedDistricts.addAll(subdistrictMappedDistricts);
+                districts = mergedDistricts;
+            }
         }
 
         if (flatTypes == null || flatTypes.isEmpty()) {
-            flatTypes = user.getPreferredFlatTypes() != null ? user.getPreferredFlatTypes() : Set.of();
+            flatTypes = user.getPreferredFlatTypes();
+            if (flatTypes != null && flatTypes.isEmpty()) {
+                flatTypes = null; // Convert empty set to null for "all flat types"
+            }
         }
-        if (sources == null) {
-            sources = Set.of(); // Empty set instead of null
+        if (sources == null || (sources != null && sources.isEmpty())) {
+            sources = null; // Pass null for "all sources"
         }
 
         if (minPrice == null && user.getMinPrice() != null) {

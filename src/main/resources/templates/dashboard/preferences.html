@@ -48,6 +48,7 @@
                 <h1 class="text-3xl font-bold text-gray-900 dark:text-white mb-2">Search Preferences</h1>
                 <p class="text-gray-600 dark:text-gray-400">
                     Configure your ideal flat criteria and we'll notify you when matching properties become available.
+                    Leave sections empty to include all options (e.g., no district selection = all districts).
                 </p>
             </div>
 
@@ -81,7 +82,7 @@
                     <div class="mb-6">
                         <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Flat Types</h3>
                         <p class="text-sm text-gray-600 dark:text-gray-400 mb-4">Select the types of flats you're
-                            interested in:</p>
+                            interested in (leave empty to include all flat types):</p>
                         <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
                             <div th:each="flatType : ${flatTypes}" class="flex items-center">
                                 <input type="checkbox" th:id="${'flatType_' + flatType.name()}" name="flatTypes"
@@ -99,7 +100,7 @@
                     <div class="mb-6">
                         <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Preferred Districts</h3>
                         <p class="text-sm text-gray-600 dark:text-gray-400 mb-4">Choose the Prague districts you'd like
-                            to live in:</p>
+                            to live in (leave empty to include all districts):</p>
                         <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 max-h-64 overflow-y-auto">
                             <div th:each="district : ${districts}" class="flex items-center">
                                 <input type="checkbox" th:id="${'district_' + district.name()}" name="districts"

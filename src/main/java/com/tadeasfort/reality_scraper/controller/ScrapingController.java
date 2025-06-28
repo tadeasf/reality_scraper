@@ -268,17 +268,8 @@ public class ScrapingController {
                 return "redirect:/dashboard/scraping";
             }
 
-            // Check if user has preferences set
-            User userWithPrefs = userService.findByIdWithPreferencesAndEmails(user.getId())
-                    .orElseThrow(() -> new RuntimeException("User not found"));
-
-            if ((userWithPrefs.getPreferredDistricts() == null || userWithPrefs.getPreferredDistricts().isEmpty()) &&
-                    (userWithPrefs.getPreferredFlatTypes() == null
-                            || userWithPrefs.getPreferredFlatTypes().isEmpty())) {
-                redirectAttributes.addFlashAttribute("errorMessage",
-                        "Please set your preferences first before starting scraping.");
-                return "redirect:/dashboard/preferences";
-            }
+            // Allow starting scraping even without specific preferences - will scrape all
+            // apartments
 
             scrapingJobService.scheduleUserScrapingJob(user.getId(), intervalHours);
             redirectAttributes.addFlashAttribute("successMessage",
