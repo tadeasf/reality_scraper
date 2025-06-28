@@ -66,6 +66,8 @@ public class DashboardController {
         model.addAttribute("user", userWithPreferences);
         model.addAttribute("flatTypes", User.FlatType.values());
         model.addAttribute("districts", User.PragueDistrict.values());
+        model.addAttribute("buildingTypes", User.BuildingType.values());
+        model.addAttribute("buildingConditions", User.BuildingCondition.values());
         return "dashboard/preferences";
     }
 
@@ -77,6 +79,27 @@ public class DashboardController {
             @RequestParam(value = "maxPrice", required = false) Integer maxPrice,
             @RequestParam(value = "notificationsEnabled", defaultValue = "false") boolean notificationsEnabled,
             @RequestParam(value = "additionalEmails", required = false) String additionalEmailsText,
+            // Amenity preferences
+            @RequestParam(value = "requiresElevator", required = false) Boolean requiresElevator,
+            @RequestParam(value = "requiresParking", required = false) Boolean requiresParking,
+            @RequestParam(value = "requiresCellar", required = false) Boolean requiresCellar,
+            @RequestParam(value = "requiresBalcony", required = false) Boolean requiresBalcony,
+            @RequestParam(value = "requiresTerrace", required = false) Boolean requiresTerrace,
+            @RequestParam(value = "requiresGarden", required = false) Boolean requiresGarden,
+            @RequestParam(value = "requiresFurnished", required = false) Boolean requiresFurnished,
+            // Building preferences
+            @RequestParam(value = "preferredBuildingTypes", required = false) Set<String> preferredBuildingTypes,
+            @RequestParam(value = "preferredBuildingConditions", required = false) Set<String> preferredBuildingConditions,
+            @RequestParam(value = "minYearBuilt", required = false) Integer minYearBuilt,
+            @RequestParam(value = "maxYearBuilt", required = false) Integer maxYearBuilt,
+            // Floor preferences
+            @RequestParam(value = "minFloor", required = false) Integer minFloor,
+            @RequestParam(value = "maxFloor", required = false) Integer maxFloor,
+            // Financial preferences
+            @RequestParam(value = "maxUtilityFees", required = false) Integer maxUtilityFees,
+            @RequestParam(value = "maxSecurityDeposit", required = false) Integer maxSecurityDeposit,
+            // Energy efficiency preferences
+            @RequestParam(value = "preferredEnergyClasses", required = false) Set<String> preferredEnergyClasses,
             Model model) {
 
         try {
@@ -89,8 +112,13 @@ public class DashboardController {
                         .collect(Collectors.toSet());
             }
 
-            userService.updateUserPreferences(user, flatTypes, districts, minPrice, maxPrice, notificationsEnabled,
-                    additionalEmails);
+            // Use the new advanced preferences update method
+            userService.updateUserPreferencesAdvanced(user, flatTypes, districts, minPrice, maxPrice,
+                    notificationsEnabled,
+                    additionalEmails, requiresElevator, requiresParking, requiresCellar, requiresBalcony,
+                    requiresTerrace, requiresGarden, requiresFurnished, preferredBuildingTypes,
+                    preferredBuildingConditions, minYearBuilt, maxYearBuilt, minFloor, maxFloor,
+                    maxUtilityFees, maxSecurityDeposit, preferredEnergyClasses);
 
             // Auto-start scraping job if user has valid preferences and doesn't already
             // have an active job
@@ -138,6 +166,8 @@ public class DashboardController {
         model.addAttribute("user", userWithPreferences);
         model.addAttribute("flatTypes", User.FlatType.values());
         model.addAttribute("districts", User.PragueDistrict.values());
+        model.addAttribute("buildingTypes", User.BuildingType.values());
+        model.addAttribute("buildingConditions", User.BuildingCondition.values());
 
         return "dashboard/preferences";
     }

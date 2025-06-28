@@ -38,7 +38,7 @@
 
     <!-- Main content -->
     <main class="flex-1">
-        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
             <!-- Page Header -->
             <div class="mb-8">
                 <h1 class="text-3xl font-bold text-gray-900 dark:text-white mb-2">Search Preferences</h1>
@@ -52,7 +52,11 @@
 
             <!-- Preferences Form -->
             <form th:action="@{/dashboard/preferences}" method="post" class="space-y-8">
+
+                <!-- Basic Preferences -->
                 <div class="bg-white dark:bg-gray-800 p-6 shadow-sm border border-gray-200 dark:border-gray-700">
+                    <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-6">Basic Preferences</h2>
+
                     <!-- Flat Types -->
                     <div class="mb-6">
                         <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Flat Types</h3>
@@ -113,35 +117,254 @@
                             </div>
                         </div>
                     </div>
+                </div>
 
-                    <!-- Notifications -->
-                    <div class="mb-6">
-                        <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Notification Settings</h3>
-                        <div class="flex items-center mb-4">
-                            <input type="checkbox" id="notificationsEnabled" name="notificationsEnabled"
-                                th:checked="${user.notificationsEnabled}"
+                <!-- Amenities & Features -->
+                <div class="bg-white dark:bg-gray-800 p-6 shadow-sm border border-gray-200 dark:border-gray-700">
+                    <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-6">Required Amenities & Features
+                    </h2>
+                    <p class="text-sm text-gray-600 dark:text-gray-400 mb-4">Select amenities that are required
+                        (apartments without these will be filtered out):</p>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        <div class="flex items-center">
+                            <input type="checkbox" id="requiresElevator" name="requiresElevator" value="true"
+                                th:checked="${user.requiresElevator != null and user.requiresElevator}"
                                 class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 dark:border-gray-600">
-                            <label for="notificationsEnabled" class="ml-2 text-sm text-gray-700 dark:text-gray-300">
-                                Send me email notifications when new flats match my criteria
+                            <label for="requiresElevator" class="ml-2 text-sm text-gray-700 dark:text-gray-300">
+                                Elevator Required
                             </label>
                         </div>
 
-                        <!-- Additional Email Addresses -->
-                        <div>
-                            <h4 class="text-md font-medium text-gray-900 dark:text-white mb-2">Additional Email
-                                Addresses</h4>
-                            <p class="text-sm text-gray-600 dark:text-gray-400 mb-3">
-                                Add extra email addresses to receive notifications (one per line):
-                            </p>
-                            <textarea id="additionalEmails" name="additionalEmails" rows="4"
-                                placeholder="partner@example.com&#10;family@example.com"
-                                class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                                th:text="${user.additionalEmails != null ? #strings.listJoin(user.additionalEmails, '&#10;') : ''}"></textarea>
-                            <p class="text-xs text-gray-500 dark:text-gray-500 mt-1">
-                                Enter one email address per line. Notifications will be sent to your primary email and
-                                all additional addresses.
-                            </p>
+                        <div class="flex items-center">
+                            <input type="checkbox" id="requiresParking" name="requiresParking" value="true"
+                                th:checked="${user.requiresParking != null and user.requiresParking}"
+                                class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 dark:border-gray-600">
+                            <label for="requiresParking" class="ml-2 text-sm text-gray-700 dark:text-gray-300">
+                                Parking Required
+                            </label>
                         </div>
+
+                        <div class="flex items-center">
+                            <input type="checkbox" id="requiresCellar" name="requiresCellar" value="true"
+                                th:checked="${user.requiresCellar != null and user.requiresCellar}"
+                                class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 dark:border-gray-600">
+                            <label for="requiresCellar" class="ml-2 text-sm text-gray-700 dark:text-gray-300">
+                                Cellar Required
+                            </label>
+                        </div>
+
+                        <div class="flex items-center">
+                            <input type="checkbox" id="requiresBalcony" name="requiresBalcony" value="true"
+                                th:checked="${user.requiresBalcony != null and user.requiresBalcony}"
+                                class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 dark:border-gray-600">
+                            <label for="requiresBalcony" class="ml-2 text-sm text-gray-700 dark:text-gray-300">
+                                Balcony Required
+                            </label>
+                        </div>
+
+                        <div class="flex items-center">
+                            <input type="checkbox" id="requiresTerrace" name="requiresTerrace" value="true"
+                                th:checked="${user.requiresTerrace != null and user.requiresTerrace}"
+                                class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 dark:border-gray-600">
+                            <label for="requiresTerrace" class="ml-2 text-sm text-gray-700 dark:text-gray-300">
+                                Terrace Required
+                            </label>
+                        </div>
+
+                        <div class="flex items-center">
+                            <input type="checkbox" id="requiresGarden" name="requiresGarden" value="true"
+                                th:checked="${user.requiresGarden != null and user.requiresGarden}"
+                                class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 dark:border-gray-600">
+                            <label for="requiresGarden" class="ml-2 text-sm text-gray-700 dark:text-gray-300">
+                                Garden Required
+                            </label>
+                        </div>
+
+                        <div class="flex items-center">
+                            <input type="checkbox" id="requiresFurnished" name="requiresFurnished" value="true"
+                                th:checked="${user.requiresFurnished != null and user.requiresFurnished}"
+                                class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 dark:border-gray-600">
+                            <label for="requiresFurnished" class="ml-2 text-sm text-gray-700 dark:text-gray-300">
+                                Furnished Required
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Building Preferences -->
+                <div class="bg-white dark:bg-gray-800 p-6 shadow-sm border border-gray-200 dark:border-gray-700">
+                    <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-6">Building Preferences</h2>
+
+                    <!-- Building Types -->
+                    <div class="mb-6">
+                        <h3 class="text-lg font-medium text-gray-900 dark:text-white mb-4">Preferred Building Types</h3>
+                        <p class="text-sm text-gray-600 dark:text-gray-400 mb-4">Select building types you prefer (leave
+                            empty for no preference):</p>
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                            <div th:each="buildingType : ${buildingTypes}" class="flex items-center">
+                                <input type="checkbox" th:id="${'buildingType_' + buildingType.name()}"
+                                    name="preferredBuildingTypes" th:value="${buildingType.display}"
+                                    th:checked="${user.preferredBuildingTypes != null and user.preferredBuildingTypes.contains(buildingType.display)}"
+                                    class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 dark:border-gray-600">
+                                <label th:for="${'buildingType_' + buildingType.name()}"
+                                    class="ml-2 text-sm text-gray-700 dark:text-gray-300"
+                                    th:text="${buildingType.display}">Building Type</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Building Conditions -->
+                    <div class="mb-6">
+                        <h3 class="text-lg font-medium text-gray-900 dark:text-white mb-4">Preferred Building Conditions
+                        </h3>
+                        <p class="text-sm text-gray-600 dark:text-gray-400 mb-4">Select building conditions you prefer
+                            (leave empty for no preference):</p>
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                            <div th:each="buildingCondition : ${buildingConditions}" class="flex items-center">
+                                <input type="checkbox" th:id="${'buildingCondition_' + buildingCondition.name()}"
+                                    name="preferredBuildingConditions" th:value="${buildingCondition.display}"
+                                    th:checked="${user.preferredBuildingConditions != null and user.preferredBuildingConditions.contains(buildingCondition.display)}"
+                                    class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 dark:border-gray-600">
+                                <label th:for="${'buildingCondition_' + buildingCondition.name()}"
+                                    class="ml-2 text-sm text-gray-700 dark:text-gray-300"
+                                    th:text="${buildingCondition.display}">Building Condition</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Year Built Range -->
+                    <div class="mb-6">
+                        <h3 class="text-lg font-medium text-gray-900 dark:text-white mb-4">Building Age Preferences</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label for="minYearBuilt"
+                                    class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                                    Built After Year
+                                </label>
+                                <input type="number" id="minYearBuilt" name="minYearBuilt"
+                                    th:value="${user.minYearBuilt}" placeholder="e.g., 1990" min="1800" max="2030"
+                                    class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                            </div>
+                            <div>
+                                <label for="maxYearBuilt"
+                                    class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                                    Built Before Year
+                                </label>
+                                <input type="number" id="maxYearBuilt" name="maxYearBuilt"
+                                    th:value="${user.maxYearBuilt}" placeholder="e.g., 2020" min="1800" max="2030"
+                                    class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Energy Efficiency Preferences -->
+                    <div class="mb-6">
+                        <h3 class="text-lg font-medium text-gray-900 dark:text-white mb-4">Energy Efficiency Preferences
+                        </h3>
+                        <p class="text-sm text-gray-600 dark:text-gray-400 mb-4">Select preferred energy efficiency
+                            classes (leave empty for no preference):</p>
+                        <div class="grid grid-cols-4 md:grid-cols-7 gap-3">
+                            <div th:each="energyClass : ${'A,B,C,D,E,F,G'.split(',')}" class="flex items-center">
+                                <input type="checkbox" th:id="${'energyClass_' + energyClass}"
+                                    name="preferredEnergyClasses" th:value="${energyClass}"
+                                    th:checked="${user.preferredEnergyClasses != null and user.preferredEnergyClasses.contains(energyClass)}"
+                                    class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 dark:border-gray-600">
+                                <label th:for="${'energyClass_' + energyClass}"
+                                    class="ml-2 text-sm text-gray-700 dark:text-gray-300"
+                                    th:text="${'Class ' + energyClass}">Class A</label>
+                            </div>
+                        </div>
+                        <p class="text-xs text-gray-500 dark:text-gray-500 mt-2">
+                            Energy classes: A (most efficient) to G (least efficient). Select the classes you find
+                            acceptable.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Floor & Financial Preferences -->
+                <div class="bg-white dark:bg-gray-800 p-6 shadow-sm border border-gray-200 dark:border-gray-700">
+                    <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-6">Floor & Financial Preferences
+                    </h2>
+
+                    <!-- Floor Preferences -->
+                    <div class="mb-6">
+                        <h3 class="text-lg font-medium text-gray-900 dark:text-white mb-4">Floor Preferences</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label for="minFloor"
+                                    class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                                    Minimum Floor
+                                </label>
+                                <input type="number" id="minFloor" name="minFloor" th:value="${user.minFloor}"
+                                    placeholder="e.g., 1" min="0" max="50"
+                                    class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                            </div>
+                            <div>
+                                <label for="maxFloor"
+                                    class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                                    Maximum Floor
+                                </label>
+                                <input type="number" id="maxFloor" name="maxFloor" th:value="${user.maxFloor}"
+                                    placeholder="e.g., 10" min="0" max="50"
+                                    class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Financial Preferences -->
+                    <div class="mb-6">
+                        <h3 class="text-lg font-medium text-gray-900 dark:text-white mb-4">Additional Cost Limits</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label for="maxUtilityFees"
+                                    class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                                    Maximum Utility Fees (CZK)
+                                </label>
+                                <input type="number" id="maxUtilityFees" name="maxUtilityFees"
+                                    th:value="${user.maxUtilityFees}" placeholder="e.g., 5000" min="0" step="500"
+                                    class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                            </div>
+                            <div>
+                                <label for="maxSecurityDeposit"
+                                    class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                                    Maximum Security Deposit (CZK)
+                                </label>
+                                <input type="number" id="maxSecurityDeposit" name="maxSecurityDeposit"
+                                    th:value="${user.maxSecurityDeposit}" placeholder="e.g., 50000" min="0" step="5000"
+                                    class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Notifications -->
+                <div class="bg-white dark:bg-gray-800 p-6 shadow-sm border border-gray-200 dark:border-gray-700">
+                    <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-6">Notification Settings</h2>
+                    <div class="flex items-center mb-4">
+                        <input type="checkbox" id="notificationsEnabled" name="notificationsEnabled"
+                            th:checked="${user.notificationsEnabled}"
+                            class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 dark:border-gray-600">
+                        <label for="notificationsEnabled" class="ml-2 text-sm text-gray-700 dark:text-gray-300">
+                            Send me email notifications when new flats match my criteria
+                        </label>
+                    </div>
+
+                    <!-- Additional Email Addresses -->
+                    <div>
+                        <h3 class="text-md font-medium text-gray-900 dark:text-white mb-2">Additional Email
+                            Addresses</h3>
+                        <p class="text-sm text-gray-600 dark:text-gray-400 mb-3">
+                            Add extra email addresses to receive notifications (one per line):
+                        </p>
+                        <textarea id="additionalEmails" name="additionalEmails" rows="4"
+                            placeholder="partner@example.com&#10;family@example.com"
+                            class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                            th:text="${user.additionalEmails != null ? #strings.listJoin(user.additionalEmails, '&#10;') : ''}"></textarea>
+                        <p class="text-xs text-gray-500 dark:text-gray-500 mt-1">
+                            Enter one email address per line. Notifications will be sent to your primary email and
+                            all additional addresses.
+                        </p>
                     </div>
                 </div>
 

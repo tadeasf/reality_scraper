@@ -247,4 +247,123 @@ public interface ApartmentRepository extends JpaRepository<Apartment, Long> {
          */
         @Query("SELECT a FROM Apartment a LEFT JOIN FETCH a.districts WHERE a.id = :id")
         Optional<Apartment> findByIdWithDistricts(@Param("id") Long id);
+
+        /**
+         * Find apartments matching advanced user preferences with all filter options
+         */
+        @Query("SELECT DISTINCT a FROM Apartment a LEFT JOIN FETCH a.districts d WHERE " +
+                        "a.isActive = true AND " +
+                        "(:districts IS NULL OR d IN :districts) AND " +
+                        "(:flatTypes IS NULL OR a.flatType IN :flatTypes) AND " +
+                        "(:sources IS NULL OR a.source IN :sources) AND " +
+                        "a.pricePerMonth >= :minPrice AND " +
+                        "a.pricePerMonth <= :maxPrice AND " +
+                        "(:fromDate IS NULL OR a.createdAt >= :fromDate) AND " +
+                        "(:toDate IS NULL OR a.createdAt <= :toDate) AND " +
+                        // Amenity filters
+                        "(:requiresElevator IS NULL OR :requiresElevator = false OR a.elevator = true) AND " +
+                        "(:requiresParking IS NULL OR :requiresParking = false OR a.parking = true) AND " +
+                        "(:requiresCellar IS NULL OR :requiresCellar = false OR a.cellar = true) AND " +
+                        "(:requiresBalcony IS NULL OR :requiresBalcony = false OR a.balcony = true) AND " +
+                        "(:requiresTerrace IS NULL OR :requiresTerrace = false OR a.terrace = true) AND " +
+                        "(:requiresGarden IS NULL OR :requiresGarden = false OR a.garden = true) AND " +
+                        "(:requiresFurnished IS NULL OR :requiresFurnished = false OR a.furnished = true) AND " +
+                        // Building filters
+                        "(:buildingTypes IS NULL OR a.buildingType IN :buildingTypes) AND " +
+                        "(:buildingConditions IS NULL OR a.buildingCondition IN :buildingConditions) AND " +
+                        "(:minYearBuilt IS NULL OR a.yearBuilt IS NULL OR a.yearBuilt >= :minYearBuilt) AND " +
+                        "(:maxYearBuilt IS NULL OR a.yearBuilt IS NULL OR a.yearBuilt <= :maxYearBuilt) AND " +
+                        // Floor filters
+                        "(:minFloor IS NULL OR a.floorNumber IS NULL OR a.floorNumber >= :minFloor) AND " +
+                        "(:maxFloor IS NULL OR a.floorNumber IS NULL OR a.floorNumber <= :maxFloor) AND " +
+                        // Financial filters
+                        "(:maxUtilityFees IS NULL OR a.utilityFees IS NULL OR a.utilityFees <= :maxUtilityFees) AND " +
+                        "(:maxSecurityDeposit IS NULL OR a.securityDeposit IS NULL OR a.securityDeposit <= :maxSecurityDeposit) "
+                        +
+                        "ORDER BY a.createdAt DESC")
+        Page<Apartment> findByAdvancedUserPreferences(
+                        @Param("districts") Set<User.PragueDistrict> districts,
+                        @Param("flatTypes") Set<User.FlatType> flatTypes,
+                        @Param("sources") Set<Apartment.ApartmentSource> sources,
+                        @Param("minPrice") BigDecimal minPrice,
+                        @Param("maxPrice") BigDecimal maxPrice,
+                        @Param("fromDate") LocalDateTime fromDate,
+                        @Param("toDate") LocalDateTime toDate,
+                        // Amenity parameters
+                        @Param("requiresElevator") Boolean requiresElevator,
+                        @Param("requiresParking") Boolean requiresParking,
+                        @Param("requiresCellar") Boolean requiresCellar,
+                        @Param("requiresBalcony") Boolean requiresBalcony,
+                        @Param("requiresTerrace") Boolean requiresTerrace,
+                        @Param("requiresGarden") Boolean requiresGarden,
+                        @Param("requiresFurnished") Boolean requiresFurnished,
+                        // Building parameters
+                        @Param("buildingTypes") Set<String> buildingTypes,
+                        @Param("buildingConditions") Set<String> buildingConditions,
+                        @Param("minYearBuilt") Integer minYearBuilt,
+                        @Param("maxYearBuilt") Integer maxYearBuilt,
+                        // Floor parameters
+                        @Param("minFloor") Integer minFloor,
+                        @Param("maxFloor") Integer maxFloor,
+                        // Financial parameters
+                        @Param("maxUtilityFees") BigDecimal maxUtilityFees,
+                        @Param("maxSecurityDeposit") BigDecimal maxSecurityDeposit,
+                        Pageable pageable);
+
+        /**
+         * Find new apartments matching advanced user preferences (for notifications)
+         */
+        @Query("SELECT DISTINCT a FROM Apartment a LEFT JOIN a.districts d WHERE " +
+                        "a.isActive = true AND " +
+                        "a.createdAt > :since AND " +
+                        "(:districts IS NULL OR d IN :districts) AND " +
+                        "(:flatTypes IS NULL OR a.flatType IN :flatTypes) AND " +
+                        "a.pricePerMonth >= :minPrice AND " +
+                        "a.pricePerMonth <= :maxPrice AND " +
+                        // Amenity filters
+                        "(:requiresElevator IS NULL OR :requiresElevator = false OR a.elevator = true) AND " +
+                        "(:requiresParking IS NULL OR :requiresParking = false OR a.parking = true) AND " +
+                        "(:requiresCellar IS NULL OR :requiresCellar = false OR a.cellar = true) AND " +
+                        "(:requiresBalcony IS NULL OR :requiresBalcony = false OR a.balcony = true) AND " +
+                        "(:requiresTerrace IS NULL OR :requiresTerrace = false OR a.terrace = true) AND " +
+                        "(:requiresGarden IS NULL OR :requiresGarden = false OR a.garden = true) AND " +
+                        "(:requiresFurnished IS NULL OR :requiresFurnished = false OR a.furnished = true) AND " +
+                        // Building filters
+                        "(:buildingTypes IS NULL OR a.buildingType IN :buildingTypes) AND " +
+                        "(:buildingConditions IS NULL OR a.buildingCondition IN :buildingConditions) AND " +
+                        "(:minYearBuilt IS NULL OR a.yearBuilt IS NULL OR a.yearBuilt >= :minYearBuilt) AND " +
+                        "(:maxYearBuilt IS NULL OR a.yearBuilt IS NULL OR a.yearBuilt <= :maxYearBuilt) AND " +
+                        // Floor filters
+                        "(:minFloor IS NULL OR a.floorNumber IS NULL OR a.floorNumber >= :minFloor) AND " +
+                        "(:maxFloor IS NULL OR a.floorNumber IS NULL OR a.floorNumber <= :maxFloor) AND " +
+                        // Financial filters
+                        "(:maxUtilityFees IS NULL OR a.utilityFees IS NULL OR a.utilityFees <= :maxUtilityFees) AND " +
+                        "(:maxSecurityDeposit IS NULL OR a.securityDeposit IS NULL OR a.securityDeposit <= :maxSecurityDeposit) "
+                        +
+                        "ORDER BY a.createdAt DESC")
+        List<Apartment> findNewApartmentsByAdvancedUserPreferences(
+                        @Param("districts") Set<User.PragueDistrict> districts,
+                        @Param("flatTypes") Set<User.FlatType> flatTypes,
+                        @Param("minPrice") BigDecimal minPrice,
+                        @Param("maxPrice") BigDecimal maxPrice,
+                        @Param("since") LocalDateTime since,
+                        // Amenity parameters
+                        @Param("requiresElevator") Boolean requiresElevator,
+                        @Param("requiresParking") Boolean requiresParking,
+                        @Param("requiresCellar") Boolean requiresCellar,
+                        @Param("requiresBalcony") Boolean requiresBalcony,
+                        @Param("requiresTerrace") Boolean requiresTerrace,
+                        @Param("requiresGarden") Boolean requiresGarden,
+                        @Param("requiresFurnished") Boolean requiresFurnished,
+                        // Building parameters
+                        @Param("buildingTypes") Set<String> buildingTypes,
+                        @Param("buildingConditions") Set<String> buildingConditions,
+                        @Param("minYearBuilt") Integer minYearBuilt,
+                        @Param("maxYearBuilt") Integer maxYearBuilt,
+                        // Floor parameters
+                        @Param("minFloor") Integer minFloor,
+                        @Param("maxFloor") Integer maxFloor,
+                        // Financial parameters
+                        @Param("maxUtilityFees") BigDecimal maxUtilityFees,
+                        @Param("maxSecurityDeposit") BigDecimal maxSecurityDeposit);
 }

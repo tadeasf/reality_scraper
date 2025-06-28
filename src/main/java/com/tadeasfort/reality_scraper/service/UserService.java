@@ -192,6 +192,96 @@ public class UserService implements UserDetailsService {
     }
 
     @Transactional
+    public void updateUserPreferencesAdvanced(User user,
+            Set<User.FlatType> flatTypes,
+            Set<User.PragueDistrict> districts,
+            Integer minPrice,
+            Integer maxPrice,
+            boolean notificationsEnabled,
+            Set<String> additionalEmails,
+            // Amenity preferences
+            Boolean requiresElevator,
+            Boolean requiresParking,
+            Boolean requiresCellar,
+            Boolean requiresBalcony,
+            Boolean requiresTerrace,
+            Boolean requiresGarden,
+            Boolean requiresFurnished,
+            // Building preferences
+            Set<String> preferredBuildingTypes,
+            Set<String> preferredBuildingConditions,
+            Integer minYearBuilt,
+            Integer maxYearBuilt,
+            // Floor preferences
+            Integer minFloor,
+            Integer maxFloor,
+            // Financial preferences
+            Integer maxUtilityFees,
+            Integer maxSecurityDeposit,
+            // Energy efficiency preferences
+            Set<String> preferredEnergyClasses) {
+
+        // Set basic preferences
+        user.setPreferredFlatTypes(flatTypes);
+        user.setPreferredDistricts(districts);
+        user.setMinPrice(minPrice);
+        user.setMaxPrice(maxPrice);
+        user.setNotificationsEnabled(notificationsEnabled);
+
+        // Set amenity preferences
+        user.setRequiresElevator(requiresElevator);
+        user.setRequiresParking(requiresParking);
+        user.setRequiresCellar(requiresCellar);
+        user.setRequiresBalcony(requiresBalcony);
+        user.setRequiresTerrace(requiresTerrace);
+        user.setRequiresGarden(requiresGarden);
+        user.setRequiresFurnished(requiresFurnished);
+
+        // Set building preferences
+        user.setPreferredBuildingTypes(
+                preferredBuildingTypes != null ? preferredBuildingTypes : new java.util.HashSet<>());
+        user.setPreferredBuildingConditions(
+                preferredBuildingConditions != null ? preferredBuildingConditions : new java.util.HashSet<>());
+        user.setMinYearBuilt(minYearBuilt);
+        user.setMaxYearBuilt(maxYearBuilt);
+
+        // Set floor preferences
+        user.setMinFloor(minFloor);
+        user.setMaxFloor(maxFloor);
+
+        // Set financial preferences
+        user.setMaxUtilityFees(maxUtilityFees);
+        user.setMaxSecurityDeposit(maxSecurityDeposit);
+
+        // Set energy efficiency preferences
+        user.setPreferredEnergyClasses(
+                preferredEnergyClasses != null ? preferredEnergyClasses : new java.util.HashSet<>());
+
+        // Clean and validate additional emails
+        if (additionalEmails != null) {
+            Set<String> cleanedEmails = additionalEmails.stream()
+                    .filter(email -> email != null && !email.trim().isEmpty())
+                    .map(String::trim)
+                    .map(String::toLowerCase)
+                    .collect(java.util.stream.Collectors.toSet());
+            user.setAdditionalEmails(cleanedEmails);
+        } else {
+            user.setAdditionalEmails(new java.util.HashSet<>());
+        }
+
+        userRepository.save(user);
+
+        log.info(
+                "Advanced preferences updated for user: {} (amenities: {}, building: {}, floor: {}, financial: {}, energy: {})",
+                user.getEmail(),
+                user.hasAmenityRequirements(),
+                user.hasBuildingRequirements(),
+                user.hasFloorRequirements(),
+                user.hasFinancialRequirements(),
+                user.hasEnergyRequirements());
+    }
+
+    @Transactional
     public void updateUserProfile(User user, String firstName, String lastName, String email) {
         boolean emailChanged = !user.getEmail().equals(email.toLowerCase().trim());
 

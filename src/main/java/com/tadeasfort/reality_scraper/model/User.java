@@ -25,7 +25,8 @@ import java.util.Set;
 @Data
 @NoArgsConstructor
 @EqualsAndHashCode(of = "id")
-@ToString(exclude = { "preferredFlatTypes", "preferredDistricts", "additionalEmails" })
+@ToString(exclude = { "preferredFlatTypes", "preferredDistricts", "additionalEmails", "preferredBuildingTypes",
+        "preferredBuildingConditions" })
 public class User implements UserDetails {
 
     @Id
@@ -69,7 +70,7 @@ public class User implements UserDetails {
     @Column(nullable = false)
     private Role role = Role.USER;
 
-    // Flat preferences
+    // Basic flat preferences
     @ElementCollection(targetClass = FlatType.class)
     @Enumerated(EnumType.STRING)
     @CollectionTable(name = "user_flat_types", joinColumns = @JoinColumn(name = "user_id"))
@@ -87,6 +88,65 @@ public class User implements UserDetails {
 
     @Column(name = "max_price")
     private Integer maxPrice;
+
+    // Amenity preferences
+    @Column(name = "requires_elevator")
+    private Boolean requiresElevator;
+
+    @Column(name = "requires_parking")
+    private Boolean requiresParking;
+
+    @Column(name = "requires_cellar")
+    private Boolean requiresCellar;
+
+    @Column(name = "requires_balcony")
+    private Boolean requiresBalcony;
+
+    @Column(name = "requires_terrace")
+    private Boolean requiresTerrace;
+
+    @Column(name = "requires_garden")
+    private Boolean requiresGarden;
+
+    @Column(name = "requires_furnished")
+    private Boolean requiresFurnished;
+
+    // Building preferences
+    @ElementCollection
+    @CollectionTable(name = "user_building_types", joinColumns = @JoinColumn(name = "user_id"))
+    @Column(name = "building_type", length = 100)
+    private Set<String> preferredBuildingTypes = new HashSet<>();
+
+    @ElementCollection
+    @CollectionTable(name = "user_building_conditions", joinColumns = @JoinColumn(name = "user_id"))
+    @Column(name = "building_condition", length = 100)
+    private Set<String> preferredBuildingConditions = new HashSet<>();
+
+    @Column(name = "min_year_built")
+    private Integer minYearBuilt;
+
+    @Column(name = "max_year_built")
+    private Integer maxYearBuilt;
+
+    // Floor preferences
+    @Column(name = "min_floor")
+    private Integer minFloor;
+
+    @Column(name = "max_floor")
+    private Integer maxFloor;
+
+    // Financial preferences
+    @Column(name = "max_utility_fees")
+    private Integer maxUtilityFees;
+
+    @Column(name = "max_security_deposit")
+    private Integer maxSecurityDeposit;
+
+    // Energy efficiency preferences
+    @ElementCollection
+    @CollectionTable(name = "user_energy_classes", joinColumns = @JoinColumn(name = "user_id"))
+    @Column(name = "energy_class", length = 10)
+    private Set<String> preferredEnergyClasses = new HashSet<>();
 
     @Column(name = "notifications_enabled", nullable = false)
     private boolean notificationsEnabled = true;
@@ -141,6 +201,35 @@ public class User implements UserDetails {
         return firstName + " " + lastName;
     }
 
+    // Helper methods for amenity preferences
+    public boolean hasAmenityRequirements() {
+        return (requiresElevator != null && requiresElevator) ||
+                (requiresParking != null && requiresParking) ||
+                (requiresCellar != null && requiresCellar) ||
+                (requiresBalcony != null && requiresBalcony) ||
+                (requiresTerrace != null && requiresTerrace) ||
+                (requiresGarden != null && requiresGarden) ||
+                (requiresFurnished != null && requiresFurnished);
+    }
+
+    public boolean hasBuildingRequirements() {
+        return (preferredBuildingTypes != null && !preferredBuildingTypes.isEmpty()) ||
+                (preferredBuildingConditions != null && !preferredBuildingConditions.isEmpty()) ||
+                minYearBuilt != null || maxYearBuilt != null;
+    }
+
+    public boolean hasFloorRequirements() {
+        return minFloor != null || maxFloor != null;
+    }
+
+    public boolean hasFinancialRequirements() {
+        return maxUtilityFees != null || maxSecurityDeposit != null;
+    }
+
+    public boolean hasEnergyRequirements() {
+        return preferredEnergyClasses != null && !preferredEnergyClasses.isEmpty();
+    }
+
     public enum Role {
         USER, ADMIN
     }
@@ -177,6 +266,47 @@ public class User implements UserDetails {
         private final String display;
 
         PragueDistrict(String display) {
+            this.display = display;
+        }
+
+        public String getDisplay() {
+            return display;
+        }
+    }
+
+    // Common building types enum for consistency
+    public enum BuildingType {
+        BRICK("Cihlová stavba"),
+        PANEL("Panelová stavba"),
+        MONOLITH("Monolitická stavba"),
+        MIXED("Smíšená stavba"),
+        WOOD("Dřevostavba"),
+        OTHER("Ostatní");
+
+        private final String display;
+
+        BuildingType(String display) {
+            this.display = display;
+        }
+
+        public String getDisplay() {
+            return display;
+        }
+    }
+
+    // Common building conditions enum for consistency
+    public enum BuildingCondition {
+        EXCELLENT("Výborný stav"),
+        VERY_GOOD("Velmi dobrý stav"),
+        GOOD("Dobrý stav"),
+        AVERAGE("Průměrný stav"),
+        NEEDS_RENOVATION("Před rekonstrukcí"),
+        NEW_CONSTRUCTION("Novostavba"),
+        UNDER_CONSTRUCTION("Ve výstavbě");
+
+        private final String display;
+
+        BuildingCondition(String display) {
             this.display = display;
         }
 
