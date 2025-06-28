@@ -754,13 +754,18 @@ public class ApartmentService {
         LocalDateTime fromDateTime = fromDate != null ? fromDate.atStartOfDay() : null;
         LocalDateTime toDateTime = toDate != null ? toDate.atTime(23, 59, 59) : null;
 
-        // Use user's preferences as defaults if not specified
+        // Use user's preferences as defaults if not specified, ensure we have empty
+        // sets instead of null
         if (districts == null || districts.isEmpty()) {
-            districts = user.getPreferredDistricts();
+            districts = user.getPreferredDistricts() != null ? user.getPreferredDistricts() : Set.of();
         }
         if (flatTypes == null || flatTypes.isEmpty()) {
-            flatTypes = user.getPreferredFlatTypes();
+            flatTypes = user.getPreferredFlatTypes() != null ? user.getPreferredFlatTypes() : Set.of();
         }
+        if (sources == null) {
+            sources = Set.of(); // Empty set instead of null
+        }
+
         if (minPrice == null && user.getMinPrice() != null) {
             minPrice = BigDecimal.valueOf(user.getMinPrice());
         }
@@ -783,6 +788,13 @@ public class ApartmentService {
                 ? BigDecimal.valueOf(user.getMaxSecurityDeposit())
                 : null;
 
+        // Ensure building preferences are empty sets instead of null
+        Set<String> buildingTypes = user.getPreferredBuildingTypes() != null ? user.getPreferredBuildingTypes()
+                : Set.of();
+        Set<String> buildingConditions = user.getPreferredBuildingConditions() != null
+                ? user.getPreferredBuildingConditions()
+                : Set.of();
+
         return apartmentRepository.findByAdvancedUserPreferences(
                 districts, flatTypes, sources, minPrice, maxPrice, fromDateTime, toDateTime,
                 // Amenity filters
@@ -790,7 +802,7 @@ public class ApartmentService {
                 user.getRequiresBalcony(), user.getRequiresTerrace(), user.getRequiresGarden(),
                 user.getRequiresFurnished(),
                 // Building filters
-                user.getPreferredBuildingTypes(), user.getPreferredBuildingConditions(),
+                buildingTypes, buildingConditions,
                 user.getMinYearBuilt(), user.getMaxYearBuilt(),
                 // Floor filters
                 user.getMinFloor(), user.getMaxFloor(),
@@ -815,13 +827,18 @@ public class ApartmentService {
         LocalDateTime fromDateTime = fromDate != null ? fromDate.atStartOfDay() : null;
         LocalDateTime toDateTime = toDate != null ? toDate.atTime(23, 59, 59) : null;
 
-        // Use user's preferences as defaults if not specified
+        // Use user's preferences as defaults if not specified, ensure we have empty
+        // sets instead of null
         if (districts == null || districts.isEmpty()) {
-            districts = user.getPreferredDistricts();
+            districts = user.getPreferredDistricts() != null ? user.getPreferredDistricts() : Set.of();
         }
         if (flatTypes == null || flatTypes.isEmpty()) {
-            flatTypes = user.getPreferredFlatTypes();
+            flatTypes = user.getPreferredFlatTypes() != null ? user.getPreferredFlatTypes() : Set.of();
         }
+        if (sources == null) {
+            sources = Set.of(); // Empty set instead of null
+        }
+
         if (minPrice == null && user.getMinPrice() != null) {
             minPrice = BigDecimal.valueOf(user.getMinPrice());
         }
@@ -840,8 +857,11 @@ public class ApartmentService {
         // Convert energy classes to building types if needed
         // Note: This assumes energyClasses maps to building energy efficiency
         // You may need to adjust this based on your data model
-        Set<String> buildingTypes = user.getPreferredBuildingTypes();
-        Set<String> buildingConditions = user.getPreferredBuildingConditions();
+        Set<String> buildingTypes = user.getPreferredBuildingTypes() != null ? user.getPreferredBuildingTypes()
+                : Set.of();
+        Set<String> buildingConditions = user.getPreferredBuildingConditions() != null
+                ? user.getPreferredBuildingConditions()
+                : Set.of();
 
         return apartmentRepository.findByAdvancedUserPreferences(
                 districts, flatTypes, sources, minPrice, maxPrice, fromDateTime, toDateTime,
