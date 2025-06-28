@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title th:text="${pageTitle}">Dashboard - Najdi Byt</title>
+    <title th:text="${pageTitle} ?: #{nav.dashboard} + ' - ' + #{app.name}">Dashboard - Najdi Byt</title>
 
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com/3.4.16"></script>
@@ -45,9 +45,9 @@
             <!-- Welcome Section -->
             <div class="mb-8">
                 <h1 class="text-3xl font-bold text-gray-900 mb-2">
-                    Welcome back, <span th:text="${user.firstName}">User</span>!
+                    <span th:text="#{dashboard.welcome(${user.firstName})}">Welcome back, User!</span>
                 </h1>
-                <p class="text-gray-600">
+                <p class="text-gray-600" th:text="#{dashboard.subtitle}">
                     Monitor your flat search preferences and get notified about new listings.
                 </p>
             </div>
@@ -57,19 +57,23 @@
                 <!-- Preferences Status -->
                 <div class="bg-white p-6 shadow-sm border border-gray-200">
                     <div class="flex items-center justify-between mb-4">
-                        <h3 class="text-lg font-semibold text-gray-900">Search Preferences</h3>
+                        <h3 class="text-lg font-semibold text-gray-900" th:text="#{dashboard.preferences.title}">Search
+                            Preferences</h3>
                         <div th:if="${hasPreferences}" class="w-3 h-3 bg-green-500"></div>
                         <div th:unless="${hasPreferences}" class="w-3 h-3 bg-red-500"></div>
                     </div>
 
                     <div th:if="${hasPreferences}">
-                        <p class="text-sm text-gray-600 mb-2">Monitoring is active</p>
+                        <p class="text-sm text-gray-600 mb-2" th:text="#{dashboard.preferences.active}">Monitoring is
+                            active</p>
                     </div>
 
                     <div th:unless="${hasPreferences}">
-                        <p class="text-sm text-gray-600 mb-3">Set up your preferences to start monitoring</p>
+                        <p class="text-sm text-gray-600 mb-3" th:text="#{dashboard.preferences.inactive}">Set up your
+                            preferences to start monitoring</p>
                         <a th:href="@{/dashboard/preferences}"
-                            class="inline-block bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 text-sm font-medium transition-colors">
+                            class="inline-block bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 text-sm font-medium transition-colors"
+                            th:text="#{dashboard.preferences.button}">
                             Set Preferences
                         </a>
                     </div>
@@ -78,31 +82,34 @@
                 <!-- Email Status -->
                 <div class="bg-white p-6 shadow-sm border border-gray-200">
                     <div class="flex items-center justify-between mb-4">
-                        <h3 class="text-lg font-semibold text-gray-900">Email Status</h3>
+                        <h3 class="text-lg font-semibold text-gray-900" th:text="#{dashboard.email.title}">Email Status
+                        </h3>
                         <div th:if="${user.emailVerified}" class="w-3 h-3 bg-green-500"></div>
                         <div th:unless="${user.emailVerified}" class="w-3 h-3 bg-red-500"></div>
                     </div>
 
                     <div th:if="${user.emailVerified}">
-                        <p class="text-sm text-gray-600 mb-2">Email verified ✓</p>
+                        <p class="text-sm text-gray-600 mb-2" th:text="#{dashboard.email.verified}">Email verified ✓</p>
                         <p class="text-sm text-gray-500" th:text="${user.email}"></p>
                     </div>
 
                     <div th:unless="${user.emailVerified}">
-                        <p class="text-sm text-red-600 mb-3">Please verify your email to receive notifications</p>
+                        <p class="text-sm text-red-600 mb-3" th:text="#{dashboard.email.unverified}">Please verify your
+                            email to receive notifications</p>
                     </div>
                 </div>
 
                 <!-- Quick Stats -->
                 <div class="bg-white p-6 shadow-sm border border-gray-200">
-                    <h3 class="text-lg font-semibold text-gray-900 mb-4">Account Stats</h3>
+                    <h3 class="text-lg font-semibold text-gray-900 mb-4" th:text="#{dashboard.stats.title}">Account
+                        Stats</h3>
                     <div class="space-y-2 text-sm">
                         <div class="flex justify-between">
-                            <span class="text-gray-600">Member since:</span>
+                            <span class="text-gray-600" th:text="#{dashboard.stats.member.since}">Member since:</span>
                             <span th:text="${#temporals.format(user.createdAt, 'MMM yyyy')}">Jan 2024</span>
                         </div>
                         <div class="flex justify-between">
-                            <span class="text-gray-600">Last updated:</span>
+                            <span class="text-gray-600" th:text="#{dashboard.stats.last.updated}">Last updated:</span>
                             <span th:text="${#temporals.format(user.updatedAt, 'MMM dd, yyyy')}">Jan 15, 2024</span>
                         </div>
                     </div>
@@ -111,21 +118,22 @@
 
             <!-- Quick Actions -->
             <div class="bg-white p-6 shadow-sm border border-gray-200">
-                <h3 class="text-lg font-semibold text-gray-900 mb-4">Quick Actions</h3>
+                <h3 class="text-lg font-semibold text-gray-900 mb-4" th:text="#{dashboard.actions.title}">Quick Actions
+                </h3>
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                     <a th:href="@{/dashboard/preferences}"
                         class="flex items-center space-x-3 p-4 border border-gray-200 hover:bg-gray-50 transition-colors">
-                        <span class="font-medium">Manage Preferences</span>
+                        <span class="font-medium" th:text="#{dashboard.actions.preferences}">Manage Preferences</span>
                     </a>
 
                     <a th:href="@{/dashboard/profile}"
                         class="flex items-center space-x-3 p-4 border border-gray-200 hover:bg-gray-50 transition-colors">
-                        <span class="font-medium">Edit Profile</span>
+                        <span class="font-medium" th:text="#{dashboard.actions.profile}">Edit Profile</span>
                     </a>
 
                     <a th:href="@{/dashboard/scraping}"
                         class="flex items-center space-x-3 p-4 border border-gray-200 hover:bg-gray-50 transition-colors">
-                        <span class="font-medium">Apartment Scraping</span>
+                        <span class="font-medium" th:text="#{dashboard.actions.monitoring}">Apartment Monitoring</span>
                     </a>
                 </div>
             </div>
