@@ -1,7 +1,4 @@
-- localization cz/en
-- cookies consent
 - stripe integration
-- making text nicer in privacy policy about etc
 - build new modules:
 https://www.ceskereality.cz/pronajem/byty/hlavni-mesto-praha/nejlevnejsi/
 https://www.hledambyt.cz/pronajem/byty/praha/

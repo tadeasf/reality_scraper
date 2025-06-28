@@ -187,14 +187,40 @@
                             <h3 th:text="#{privacy.cookies.title}">Cookies</h3>
                             <p th:text="#{privacy.cookies.content}">We use cookies and similar technologies to enhance
                                 your experience:</p>
+
+                            <h4 th:text="#{cookies.policy.what.are}">What are cookies?</h4>
+                            <p th:text="#{cookies.policy.what.description}">Cookies are small text files that are placed
+                                on your computer or mobile device when you visit a website. They are widely used to make
+                                websites work more efficiently and to provide information to website owners.</p>
+
+                            <h4 th:text="#{cookies.policy.types.title}">Types of cookies we use:</h4>
                             <ul>
-                                <li><strong th:text="#{privacy.essential.cookies}">Essential Cookies:</strong> Required
-                                    for basic site functionality and security</li>
-                                <li><strong th:text="#{privacy.preference.cookies}">Preference Cookies:</strong>
-                                    Remember your settings and preferences</li>
-                                <li><strong th:text="#{privacy.analytics.cookies}">Analytics Cookies:</strong> Help us
-                                    understand how you use our service to improve it</li>
+                                <li><strong th:text="#{cookies.essential.title}">Essential Cookies:</strong> <span
+                                        th:text="#{cookies.essential.description}">These cookies are necessary for the
+                                        website to function properly. They enable basic functionality like page
+                                        navigation, access to secure areas, and form submissions.</span></li>
+                                <li><strong th:text="#{cookies.preferences.title}">Preference Cookies:</strong> <span
+                                        th:text="#{cookies.preferences.description}">These cookies remember your choices
+                                        and preferences to provide a more personalized experience.</span></li>
+                                <li><strong th:text="#{cookies.analytics.title}">Analytics Cookies:</strong> <span
+                                        th:text="#{cookies.analytics.description}">These cookies help us understand how
+                                        visitors interact with our website by collecting and reporting information
+                                        anonymously.</span></li>
+                                <li><strong th:text="#{cookies.marketing.title}">Marketing Cookies:</strong> <span
+                                        th:text="#{cookies.marketing.description}">These cookies track your browsing
+                                        habits to enable us to show advertising which is more likely to be of interest
+                                        to you.</span></li>
                             </ul>
+
+                            <h4 th:text="#{cookies.policy.manage.title}">Managing your cookies</h4>
+                            <p th:text="#{cookies.policy.manage.description}">You can control cookies through your
+                                browser settings and through our cookie preference center. Note that disabling certain
+                                cookies may affect website functionality.</p>
+                            <p>
+                                <button onclick="openCookieSettings()"
+                                    class="text-blue-600 dark:text-blue-400 hover:underline font-medium"
+                                    th:text="#{cookies.manage.link}">Cookie Settings</button>
+                            </p>
                         </div>
                     </div>
 
