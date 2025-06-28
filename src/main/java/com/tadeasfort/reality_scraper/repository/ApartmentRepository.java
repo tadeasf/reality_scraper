@@ -261,13 +261,13 @@ public interface ApartmentRepository extends JpaRepository<Apartment, Long> {
                         "(:fromDate IS NULL OR a.createdAt >= :fromDate) AND " +
                         "(:toDate IS NULL OR a.createdAt <= :toDate) AND " +
                         // Amenity filters
-                        "(:requiresElevator IS NULL OR :requiresElevator = false OR a.elevator = true) AND " +
-                        "(:requiresParking IS NULL OR :requiresParking = false OR a.parking = true) AND " +
-                        "(:requiresCellar IS NULL OR :requiresCellar = false OR a.cellar = true) AND " +
-                        "(:requiresBalcony IS NULL OR :requiresBalcony = false OR a.balcony = true) AND " +
-                        "(:requiresTerrace IS NULL OR :requiresTerrace = false OR a.terrace = true) AND " +
-                        "(:requiresGarden IS NULL OR :requiresGarden = false OR a.garden = true) AND " +
-                        "(:requiresFurnished IS NULL OR :requiresFurnished = false OR a.furnished = true) AND " +
+                        "(COALESCE(:requiresElevator, false) = false OR a.elevator = true) AND " +
+                        "(COALESCE(:requiresParking, false) = false OR a.parking = true) AND " +
+                        "(COALESCE(:requiresCellar, false) = false OR a.cellar = true) AND " +
+                        "(COALESCE(:requiresBalcony, false) = false OR a.balcony = true) AND " +
+                        "(COALESCE(:requiresTerrace, false) = false OR a.terrace = true) AND " +
+                        "(COALESCE(:requiresGarden, false) = false OR a.garden = true) AND " +
+                        "(COALESCE(:requiresFurnished, false) = false OR a.furnished = true) AND " +
                         // Building filters
                         "(:buildingTypes IS NULL OR a.buildingType IN :buildingTypes) AND " +
                         "(:buildingConditions IS NULL OR a.buildingCondition IN :buildingConditions) AND " +
@@ -321,13 +321,13 @@ public interface ApartmentRepository extends JpaRepository<Apartment, Long> {
                         "a.pricePerMonth >= :minPrice AND " +
                         "a.pricePerMonth <= :maxPrice AND " +
                         // Amenity filters
-                        "(:requiresElevator IS NULL OR :requiresElevator = false OR a.elevator = true) AND " +
-                        "(:requiresParking IS NULL OR :requiresParking = false OR a.parking = true) AND " +
-                        "(:requiresCellar IS NULL OR :requiresCellar = false OR a.cellar = true) AND " +
-                        "(:requiresBalcony IS NULL OR :requiresBalcony = false OR a.balcony = true) AND " +
-                        "(:requiresTerrace IS NULL OR :requiresTerrace = false OR a.terrace = true) AND " +
-                        "(:requiresGarden IS NULL OR :requiresGarden = false OR a.garden = true) AND " +
-                        "(:requiresFurnished IS NULL OR :requiresFurnished = false OR a.furnished = true) AND " +
+                        "(COALESCE(:requiresElevator, false) = false OR a.elevator = true) AND " +
+                        "(COALESCE(:requiresParking, false) = false OR a.parking = true) AND " +
+                        "(COALESCE(:requiresCellar, false) = false OR a.cellar = true) AND " +
+                        "(COALESCE(:requiresBalcony, false) = false OR a.balcony = true) AND " +
+                        "(COALESCE(:requiresTerrace, false) = false OR a.terrace = true) AND " +
+                        "(COALESCE(:requiresGarden, false) = false OR a.garden = true) AND " +
+                        "(COALESCE(:requiresFurnished, false) = false OR a.furnished = true) AND " +
                         // Building filters
                         "(:buildingTypes IS NULL OR a.buildingType IN :buildingTypes) AND " +
                         "(:buildingConditions IS NULL OR a.buildingCondition IN :buildingConditions) AND " +
