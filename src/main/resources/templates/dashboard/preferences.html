@@ -56,7 +56,7 @@
 
             <!-- Preferences Form -->
             <form id="preferences-form" th:action="@{/dashboard/preferences}" method="post"
-                hx-post="/dashboard/preferences" hx-target="#messages" hx-swap="outerHTML"
+                hx-post="/dashboard/preferences" hx-target="#messages" hx-swap="innerHTML"
                 hx-indicator="#loading-indicator" class="space-y-8">
 
                 <!-- Loading indicator -->

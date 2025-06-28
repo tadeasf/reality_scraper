@@ -39,8 +39,7 @@ public class DashboardController {
      * Create a success message HTML fragment for HTMX responses
      */
     private String createSuccessMessage(String message) {
-        return "<div id=\"messages\">" +
-                "<div class=\"bg-green-100 dark:bg-green-900/20 border border-green-200 dark:border-green-800 text-green-700 dark:text-green-300 px-4 py-3 mb-4\">"
+        return "<div class=\"bg-green-100 dark:bg-green-900/20 border border-green-200 dark:border-green-800 text-green-700 dark:text-green-300 px-4 py-3 mb-4\">"
                 +
                 "<div class=\"flex\">" +
                 "<div class=\"flex-shrink-0\">" +
@@ -53,7 +52,6 @@ public class DashboardController {
                 "<p class=\"text-sm font-medium\">" + message + "</p>" +
                 "</div>" +
                 "</div>" +
-                "</div>" +
                 "</div>";
     }
 
@@ -61,8 +59,7 @@ public class DashboardController {
      * Create an info message HTML fragment for HTMX responses
      */
     private String createInfoMessage(String message) {
-        return "<div id=\"messages\">" +
-                "<div class=\"bg-blue-100 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 px-4 py-3 mb-4\">"
+        return "<div class=\"bg-blue-100 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 px-4 py-3 mb-4\">"
                 +
                 "<div class=\"flex\">" +
                 "<div class=\"flex-shrink-0\">" +
@@ -75,7 +72,6 @@ public class DashboardController {
                 "<p class=\"text-sm font-medium\">" + message + "</p>" +
                 "</div>" +
                 "</div>" +
-                "</div>" +
                 "</div>";
     }
 
@@ -83,8 +79,7 @@ public class DashboardController {
      * Create an error message HTML fragment for HTMX responses
      */
     private String createErrorMessage(String message) {
-        return "<div id=\"messages\">" +
-                "<div class=\"bg-red-100 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 px-4 py-3 mb-4\">"
+        return "<div class=\"bg-red-100 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 px-4 py-3 mb-4\">"
                 +
                 "<div class=\"flex\">" +
                 "<div class=\"flex-shrink-0\">" +
@@ -95,7 +90,6 @@ public class DashboardController {
                 "</div>" +
                 "<div class=\"ml-3\">" +
                 "<p class=\"text-sm font-medium\">" + message + "</p>" +
-                "</div>" +
                 "</div>" +
                 "</div>" +
                 "</div>";
