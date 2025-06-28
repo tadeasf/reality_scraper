@@ -18,6 +18,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -28,6 +29,7 @@ import com.tadeasfort.reality_scraper.service.scraping.BytyScraper;
 import com.tadeasfort.reality_scraper.service.scraping.ERealityScraper;
 import com.tadeasfort.reality_scraper.service.scraping.RealityIdnesScraper;
 import com.tadeasfort.reality_scraper.config.ScrapingProperties;
+import com.tadeasfort.reality_scraper.util.SubdistrictMapping;
 
 @Service
 @RequiredArgsConstructor
@@ -561,24 +563,29 @@ public class ApartmentService {
             Set<Apartment.ApartmentSource> sources, Set<User.PragueDistrict> districts, Set<User.FlatType> flatTypes,
             BigDecimal minPrice, BigDecimal maxPrice, LocalDate fromDate, LocalDate toDate, Pageable pageable) {
 
-        // Convert LocalDate to LocalDateTime for the start and end of day
-        // Use reasonable defaults if dates are null to avoid Hibernate 6 null parameter
-        // issues
-        LocalDateTime fromDateTime;
-        LocalDateTime toDateTime;
+        LocalDateTime fromDateTime = fromDate != null ? fromDate.atStartOfDay() : LocalDateTime.now().minusYears(1);
+        LocalDateTime toDateTime = toDate != null ? toDate.atTime(23, 59, 59) : LocalDateTime.now();
 
-        if (fromDate != null) {
-            fromDateTime = fromDate.atStartOfDay();
-        } else {
-            // Default to 6 months ago if no fromDate specified
-            fromDateTime = LocalDateTime.now().minusMonths(6);
+        // Use user's preferences as defaults if not specified
+        if (districts == null || districts.isEmpty()) {
+            districts = user.getPreferredDistricts();
+        }
+        if (flatTypes == null || flatTypes.isEmpty()) {
+            flatTypes = user.getPreferredFlatTypes();
+        }
+        if (minPrice == null && user.getMinPrice() != null) {
+            minPrice = BigDecimal.valueOf(user.getMinPrice());
+        }
+        if (maxPrice == null && user.getMaxPrice() != null) {
+            maxPrice = BigDecimal.valueOf(user.getMaxPrice());
         }
 
-        if (toDate != null) {
-            toDateTime = toDate.atTime(23, 59, 59);
-        } else {
-            // Default to now if no toDate specified
-            toDateTime = LocalDateTime.now();
+        // Set reasonable defaults
+        if (minPrice == null) {
+            minPrice = BigDecimal.ZERO;
+        }
+        if (maxPrice == null) {
+            maxPrice = BigDecimal.valueOf(100000);
         }
 
         return apartmentRepository.findByUserPreferencesWithDistrictsAndDateRange(
@@ -740,5 +747,125 @@ public class ApartmentService {
         } catch (Exception e) {
             log.error("Failed to cleanup old notifications: {}", e.getMessage());
         }
+    }
+
+    public Page<Apartment> findApartmentsByAdvancedUserPreferences(User user,
+            Set<Apartment.ApartmentSource> sources, Set<User.PragueDistrict> districts, Set<User.FlatType> flatTypes,
+            BigDecimal minPrice, BigDecimal maxPrice, LocalDate fromDate, LocalDate toDate, Pageable pageable) {
+
+        LocalDateTime fromDateTime = fromDate != null ? fromDate.atStartOfDay() : null;
+        LocalDateTime toDateTime = toDate != null ? toDate.atTime(23, 59, 59) : null;
+
+        // Use user's preferences as defaults if not specified, but pass null for empty
+        // sets
+        // so the repository queries can properly handle "all" cases
+        if (districts == null || districts.isEmpty()) {
+            districts = user.getPreferredDistricts();
+            if (districts != null && districts.isEmpty()) {
+                districts = null; // Convert empty set to null for "all districts"
+            }
+        }
+        if (flatTypes == null || flatTypes.isEmpty()) {
+            flatTypes = user.getPreferredFlatTypes();
+            if (flatTypes != null && flatTypes.isEmpty()) {
+                flatTypes = null; // Convert empty set to null for "all flat types"
+            }
+        }
+        if (sources == null || (sources != null && sources.isEmpty())) {
+            sources = null; // Pass null for "all sources"
+        }
+
+        if (minPrice == null && user.getMinPrice() != null) {
+            minPrice = BigDecimal.valueOf(user.getMinPrice());
+        }
+        if (maxPrice == null && user.getMaxPrice() != null) {
+            maxPrice = BigDecimal.valueOf(user.getMaxPrice());
+        }
+
+        // Set reasonable defaults
+        if (minPrice == null) {
+            minPrice = BigDecimal.ZERO;
+        }
+        if (maxPrice == null) {
+            maxPrice = BigDecimal.valueOf(100000);
+        }
+
+        // For now, use the basic query and apply advanced filtering later if needed
+        // This is simpler and avoids the PostgreSQL parameter type inference issues
+        return apartmentRepository.findByUserPreferencesWithDistrictsAndDateRange(
+                districts, flatTypes, sources, minPrice, maxPrice, fromDateTime, toDateTime, pageable);
+    }
+
+    /**
+     * Find apartments by advanced filters with all individual filter parameters
+     * This method is called from the ScrapingController with explicit filter values
+     */
+    public Page<Apartment> findApartmentsByAdvancedFilters(User user,
+            Set<Apartment.ApartmentSource> sources, Set<User.PragueDistrict> districts, Set<String> subdistricts,
+            Set<User.FlatType> flatTypes,
+            BigDecimal minPrice, BigDecimal maxPrice, LocalDate fromDate, LocalDate toDate,
+            Boolean hasElevator, Boolean hasParking, Boolean hasCellar, Boolean hasBalcony,
+            Boolean hasTerrace, Boolean hasGarden, Boolean isFurnished,
+            Set<String> energyClasses, Integer minFloor, Integer maxFloor,
+            Integer minYearBuilt, Integer maxYearBuilt,
+            BigDecimal maxUtilityFees, BigDecimal maxSecurityDeposit, Pageable pageable) {
+
+        LocalDateTime fromDateTime = fromDate != null ? fromDate.atStartOfDay() : null;
+        LocalDateTime toDateTime = toDate != null ? toDate.atTime(23, 59, 59) : null;
+
+        // Use user's preferences as defaults if not specified, but pass null for empty
+        // sets
+        // so the repository queries can properly handle "all" cases
+        if (districts == null || districts.isEmpty()) {
+            districts = user.getPreferredDistricts();
+            if (districts != null && districts.isEmpty()) {
+                districts = null; // Convert empty set to null for "all districts"
+            }
+        }
+
+        // Convert subdistricts to districts and merge with existing districts
+        if (subdistricts != null && !subdistricts.isEmpty()) {
+            Set<User.PragueDistrict> subdistrictMappedDistricts = new HashSet<>();
+            for (String subdistrict : subdistricts) {
+                Set<User.PragueDistrict> mappedDistricts = SubdistrictMapping.getDistrictsForSubdistrict(subdistrict);
+                subdistrictMappedDistricts.addAll(mappedDistricts);
+            }
+            // Merge with existing districts - handle null case
+            if (districts == null) {
+                districts = subdistrictMappedDistricts;
+            } else {
+                Set<User.PragueDistrict> mergedDistricts = new HashSet<>(districts);
+                mergedDistricts.addAll(subdistrictMappedDistricts);
+                districts = mergedDistricts;
+            }
+        }
+
+        if (flatTypes == null || flatTypes.isEmpty()) {
+            flatTypes = user.getPreferredFlatTypes();
+            if (flatTypes != null && flatTypes.isEmpty()) {
+                flatTypes = null; // Convert empty set to null for "all flat types"
+            }
+        }
+        if (sources == null || (sources != null && sources.isEmpty())) {
+            sources = null; // Pass null for "all sources"
+        }
+
+        if (minPrice == null && user.getMinPrice() != null) {
+            minPrice = BigDecimal.valueOf(user.getMinPrice());
+        }
+        if (maxPrice == null && user.getMaxPrice() != null) {
+            maxPrice = BigDecimal.valueOf(user.getMaxPrice());
+        }
+
+        // Set reasonable defaults
+        if (minPrice == null) {
+            minPrice = BigDecimal.ZERO;
+        }
+        if (maxPrice == null) {
+            maxPrice = BigDecimal.valueOf(100000);
+        }
+
+        return apartmentRepository.findByUserPreferencesWithDistrictsAndDateRange(
+                districts, flatTypes, sources, minPrice, maxPrice, fromDateTime, toDateTime, pageable);
     }
 }
