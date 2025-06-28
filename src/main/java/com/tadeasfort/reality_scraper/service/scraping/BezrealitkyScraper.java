@@ -377,7 +377,12 @@ public class BezrealitkyScraper {
         }
 
         if (totalUtilityFees.compareTo(BigDecimal.ZERO) > 0) {
-            apartment.setUtilityFees(totalUtilityFees);
+            // Only set utility fees if they are 1000 CZK or more (reasonable minimum)
+            if (totalUtilityFees.compareTo(new BigDecimal(1000)) >= 0) {
+                apartment.setUtilityFees(totalUtilityFees);
+            } else {
+                log.debug("Utility fees {} CZK too low, likely parsing error - treating as unknown", totalUtilityFees);
+            }
         }
 
         // Look for security deposit (Vratná kauce)
@@ -388,8 +393,14 @@ public class BezrealitkyScraper {
                 String rowText = row.text();
                 BigDecimal deposit = extractPrice(rowText);
                 if (deposit != null) {
-                    apartment.setSecurityDeposit(deposit);
-                    log.debug("Extracted security deposit: {}", deposit);
+                    // Only set security deposit if it is 1000 CZK or more (reasonable minimum)
+                    if (deposit.compareTo(new BigDecimal(1000)) >= 0) {
+                        apartment.setSecurityDeposit(deposit);
+                        log.debug("Extracted security deposit: {}", deposit);
+                    } else {
+                        log.debug("Security deposit {} CZK too low, likely parsing error - treating as unknown",
+                                deposit);
+                    }
                 }
             }
         }
@@ -400,8 +411,13 @@ public class BezrealitkyScraper {
             String rowText = depositRow.text();
             BigDecimal deposit = extractPrice(rowText);
             if (deposit != null && apartment.getSecurityDeposit() == null) {
-                apartment.setSecurityDeposit(deposit);
-                log.debug("Extracted security deposit from CSS selector: {}", deposit);
+                // Only set security deposit if it is 1000 CZK or more (reasonable minimum)
+                if (deposit.compareTo(new BigDecimal(1000)) >= 0) {
+                    apartment.setSecurityDeposit(deposit);
+                    log.debug("Extracted security deposit from CSS selector: {}", deposit);
+                } else {
+                    log.debug("Security deposit {} CZK too low, likely parsing error - treating as unknown", deposit);
+                }
                 break;
             }
         }

@@ -448,7 +448,13 @@ public class ERealityScraper {
         Matcher utilityMatcher = utilityPattern.matcher(pageText);
         if (utilityMatcher.find()) {
             try {
-                apartment.setUtilityFees(new BigDecimal(utilityMatcher.group(2)));
+                BigDecimal utilityFees = new BigDecimal(utilityMatcher.group(2));
+                // Only set utility fees if they are 1000 CZK or more (reasonable minimum)
+                if (utilityFees.compareTo(new BigDecimal(1000)) >= 0) {
+                    apartment.setUtilityFees(utilityFees);
+                } else {
+                    log.debug("Utility fees {} CZK too low, likely parsing error - treating as unknown", utilityFees);
+                }
             } catch (NumberFormatException e) {
                 log.debug("Could not parse utility fees");
             }
@@ -459,7 +465,14 @@ public class ERealityScraper {
         Matcher depositMatcher = depositPattern.matcher(pageText);
         if (depositMatcher.find()) {
             try {
-                apartment.setSecurityDeposit(new BigDecimal(depositMatcher.group(2)));
+                BigDecimal securityDeposit = new BigDecimal(depositMatcher.group(2));
+                // Only set security deposit if it is 1000 CZK or more (reasonable minimum)
+                if (securityDeposit.compareTo(new BigDecimal(1000)) >= 0) {
+                    apartment.setSecurityDeposit(securityDeposit);
+                } else {
+                    log.debug("Security deposit {} CZK too low, likely parsing error - treating as unknown",
+                            securityDeposit);
+                }
             } catch (NumberFormatException e) {
                 log.debug("Could not parse security deposit");
             }

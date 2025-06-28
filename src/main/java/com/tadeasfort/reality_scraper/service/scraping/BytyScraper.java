@@ -466,7 +466,13 @@ public class BytyScraper {
         if (utilityMatcher.find()) {
             try {
                 String utilityStr = utilityMatcher.group(2).replaceAll("[\\s,]", ""); // Remove spaces and commas
-                apartment.setUtilityFees(new BigDecimal(utilityStr));
+                BigDecimal utilityFees = new BigDecimal(utilityStr);
+                // Only set utility fees if they are 1000 CZK or more (reasonable minimum)
+                if (utilityFees.compareTo(new BigDecimal(1000)) >= 0) {
+                    apartment.setUtilityFees(utilityFees);
+                } else {
+                    log.debug("Utility fees {} CZK too low, likely parsing error - treating as unknown", utilityFees);
+                }
             } catch (NumberFormatException e) {
                 log.debug("Could not parse utility fees from: {}", utilityMatcher.group(2));
             }
@@ -478,7 +484,14 @@ public class BytyScraper {
         if (depositMatcher.find()) {
             try {
                 String depositStr = depositMatcher.group(2).replaceAll("[\\s,]", ""); // Remove spaces and commas
-                apartment.setSecurityDeposit(new BigDecimal(depositStr));
+                BigDecimal securityDeposit = new BigDecimal(depositStr);
+                // Only set security deposit if it is 1000 CZK or more (reasonable minimum)
+                if (securityDeposit.compareTo(new BigDecimal(1000)) >= 0) {
+                    apartment.setSecurityDeposit(securityDeposit);
+                } else {
+                    log.debug("Security deposit {} CZK too low, likely parsing error - treating as unknown",
+                            securityDeposit);
+                }
             } catch (NumberFormatException e) {
                 log.debug("Could not parse security deposit from: {}", depositMatcher.group(2));
             }
