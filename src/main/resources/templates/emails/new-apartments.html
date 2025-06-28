@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>New Apartments Found</title>
+    <title th:text="#{email.new.apartments.title}">New Apartments Found</title>
     <style>
         body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
@@ -145,12 +145,14 @@
 <body>
     <div class="container">
         <div class="header">
-            <div class="logo">Najdi Byt</div>
-            <h1>🎉 New Apartments Found!</h1>
-            <p>Hi <span th:text="${firstName}">User</span>, great news! We found new apartments matching your
-                preferences.</p>
+            <div class="logo" th:text="#{app.name}">Najdi Byt</div>
+            <h1 th:text="#{email.new.apartments.subject}">🎉 New Apartments Found!</h1>
+            <p th:text="#{email.new.apartments.greeting(${firstName})}">Hi User, great news! We found new apartments
+                matching your preferences.</p>
             <p style="font-size: 14px; color: #6c757d;">
-                Scraped on <span th:text="${#temporals.format(scrapingDate, 'dd.MM.yyyy HH:mm')}">Date</span>
+                <span
+                    th:text="#{email.new.apartments.scraped(${#temporals.format(scrapingDate, 'dd.MM.yyyy HH:mm')})}">Monitored
+                    on Date</span>
             </p>
         </div>
 
@@ -158,59 +160,67 @@
         <div class="stats-grid">
             <div class="stat-card">
                 <div class="stat-number" th:text="${apartmentCount}">0</div>
-                <div class="stat-label">New Apartments</div>
+                <div class="stat-label" th:text="#{email.new.apartments.new}">New Apartments</div>
             </div>
             <div class="stat-card">
                 <div class="stat-number" th:text="${sourceCount ?: '5'}">5</div>
-                <div class="stat-label">Sources Checked</div>
+                <div class="stat-label" th:text="#{email.new.apartments.sources}">Sources Checked</div>
             </div>
             <div class="stat-card" th:if="${avgPrice}">
                 <div class="stat-number" th:text="${#numbers.formatDecimal(avgPrice, 0, 0)}">25000</div>
-                <div class="stat-label">Avg Price (CZK)</div>
+                <div class="stat-label" th:text="#{email.new.apartments.avg.price}">Avg Price (CZK)</div>
             </div>
             <div class="stat-card" th:if="${priceRange}">
                 <div class="stat-number" th:text="${priceRange}">15k-35k</div>
-                <div class="stat-label">Price Range</div>
+                <div class="stat-label" th:text="#{email.new.apartments.price.range}">Price Range</div>
             </div>
         </div>
 
         <!-- Your Preferences Summary -->
         <div class="preferences-summary">
-            <div class="preferences-title">Your Search Preferences</div>
+            <div class="preferences-title" th:text="#{email.new.apartments.preferences}">Your Search Preferences</div>
             <div>
-                <span class="preference-item"><strong>Types:</strong> <span th:text="${preferredFlatTypesDisplay}">All
-                        types</span></span>
-                <span class="preference-item"><strong>Districts:</strong> <span
-                        th:text="${preferredDistrictsDisplay}">All districts</span></span>
-                <span th:if="${userPreferences.minPrice}" class="preference-item"><strong>Min:</strong> <span
+                <span class="preference-item"><strong th:text="#{email.new.apartments.types}">Types:</strong> <span
+                        th:text="${preferredFlatTypesDisplay}">All types</span></span>
+                <span class="preference-item"><strong th:text="#{email.new.apartments.districts}">Districts:</strong>
+                    <span th:text="${preferredDistrictsDisplay}">All districts</span></span>
+                <span th:if="${userPreferences.minPrice}" class="preference-item"><strong
+                        th:text="#{email.new.apartments.min}">Min:</strong> <span
                         th:text="${userPreferences.minPrice} + ' CZK'">Min</span></span>
-                <span th:if="${userPreferences.maxPrice}" class="preference-item"><strong>Max:</strong> <span
+                <span th:if="${userPreferences.maxPrice}" class="preference-item"><strong
+                        th:text="#{email.new.apartments.max}">Max:</strong> <span
                         th:text="${userPreferences.maxPrice} + ' CZK'">Max</span></span>
             </div>
         </div>
 
         <!-- Call to Action -->
         <div class="cta-section">
-            <div class="cta-title">Ready to Find Your Perfect Flat?</div>
-            <p>View all new apartments, filter by your preferences, and never miss the perfect opportunity!</p>
-            <a th:href="${dashboardUrl}" class="cta-button">View All New Apartments →</a>
+            <div class="cta-title" th:text="#{email.new.apartments.cta.title}">Ready to Find Your Perfect Flat?</div>
+            <p th:text="#{email.new.apartments.cta.subtitle}">View all new apartments, filter by your preferences, and
+                never miss the perfect opportunity!</p>
+            <a th:href="${dashboardUrl}" class="cta-button" th:text="#{email.new.apartments.cta.button}">View All New
+                Apartments →</a>
         </div>
 
         <!-- Secondary Actions -->
         <div style="text-align: center; margin: 20px 0;">
-            <a th:href="${preferencesUrl}" class="secondary-cta">Update Preferences</a>
-            <a th:href="${dashboardUrl}" class="secondary-cta">Browse All Listings</a>
+            <a th:href="${preferencesUrl}" class="secondary-cta"
+                th:text="#{email.new.apartments.update.preferences}">Update Preferences</a>
+            <a th:href="${dashboardUrl}" class="secondary-cta" th:text="#{email.new.apartments.browse}">Browse All
+                Listings</a>
         </div>
 
         <div class="footer">
-            <p>This email was sent because you have apartment notifications enabled.</p>
-            <p th:if="${userPreferences.additionalEmails != null and !userPreferences.additionalEmails.isEmpty()}">
-                This notification was also sent to: <span
-                    th:text="${#strings.listJoin(userPreferences.additionalEmails, ', ')}">Additional emails</span>
+            <p th:text="#{email.new.apartments.footer.enabled}">This email was sent because you have apartment
+                notifications enabled.</p>
+            <p th:if="${userPreferences.additionalEmails != null and !userPreferences.additionalEmails.isEmpty()}"
+                th:text="#{email.new.apartments.footer.additional(${#strings.listJoin(userPreferences.additionalEmails, ', ')})}">
+                This notification was also sent to: Additional emails
             </p>
-            <p>You can manage your preferences or disable notifications in your <a
-                    th:href="${preferencesUrl}">dashboard</a>.</p>
-            <p>&copy; 2025 Najdi Byt. All rights reserved.</p>
+            <p
+                th:utext="#{email.new.apartments.footer.manage(|&lt;a href=&quot;${preferencesUrl}&quot;&gt;#{email.new.apartments.footer.dashboard}&lt;/a&gt;|)}">
+                You can manage your preferences or disable notifications in your dashboard.</p>
+            <p th:text="#{email.new.apartments.footer.copyright}">&copy; 2025 Najdi Byt. All rights reserved.</p>
         </div>
     </div>
 </body>

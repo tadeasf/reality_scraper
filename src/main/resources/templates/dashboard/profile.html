@@ -71,8 +71,9 @@
         <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
             <!-- Page Header -->
             <div class="mb-8">
-                <h1 class="text-3xl font-bold text-gray-900 dark:text-white mb-2">Profile Settings</h1>
-                <p class="text-gray-600 dark:text-gray-400">
+                <h1 class="text-3xl font-bold text-gray-900 dark:text-white mb-2" th:text="#{profile.title}">Profile
+                    Settings</h1>
+                <p class="text-gray-600 dark:text-gray-400" th:text="#{profile.subtitle}">
                     Manage your account information and preferences.
                 </p>
             </div>
@@ -83,12 +84,14 @@
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
                 <!-- Profile Information -->
                 <div class="bg-white dark:bg-gray-800 p-6 shadow-sm border border-gray-200 dark:border-gray-700">
-                    <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-6">Profile Information</h2>
+                    <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-6"
+                        th:text="#{profile.info.title}">Profile Information</h2>
 
                     <form th:action="@{/dashboard/profile}" method="post" class="space-y-4">
                         <div>
                             <label for="firstName"
-                                class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                                class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1"
+                                th:text="#{profile.firstname}">
                                 First Name
                             </label>
                             <input type="text" id="firstName" name="firstName" th:value="${user.firstName}" required
@@ -97,7 +100,8 @@
 
                         <div>
                             <label for="lastName"
-                                class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                                class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1"
+                                th:text="#{profile.lastname}">
                                 Last Name
                             </label>
                             <input type="text" id="lastName" name="lastName" th:value="${user.lastName}" required
@@ -105,19 +109,21 @@
                         </div>
 
                         <div>
-                            <label for="email" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                            <label for="email" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1"
+                                th:text="#{profile.email}">
                                 Email Address
                             </label>
                             <input type="email" id="email" name="email" th:value="${user.email}" required
                                 class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
-                            <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                            <p class="mt-1 text-xs text-gray-500 dark:text-gray-400" th:text="#{profile.email.note}">
                                 If you change your email, you'll need to verify the new address.
                             </p>
                         </div>
 
                         <div class="pt-4">
                             <button type="submit"
-                                class="w-full bg-blue-600 hover:bg-blue-700 text-white py-2 px-4 font-medium transition-colors">
+                                class="w-full bg-blue-600 hover:bg-blue-700 text-white py-2 px-4 font-medium transition-colors"
+                                th:text="#{profile.update}">
                                 Update Profile
                             </button>
                         </div>
@@ -126,7 +132,8 @@
 
                 <!-- Password Change -->
                 <div class="bg-white dark:bg-gray-800 p-6 shadow-sm border border-gray-200 dark:border-gray-700">
-                    <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-6">Change Password</h2>
+                    <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-6"
+                        th:text="#{profile.password.title}">Change Password</h2>
 
                     <!-- Password change messages -->
                     <div th:if="${passwordSuccess}"
@@ -141,7 +148,8 @@
                     <form th:action="@{/dashboard/change-password}" method="post" class="space-y-4">
                         <div>
                             <label for="currentPassword"
-                                class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                                class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1"
+                                th:text="#{profile.current.password}">
                                 Current Password
                             </label>
                             <input type="password" id="currentPassword" name="currentPassword" required
@@ -150,7 +158,8 @@
 
                         <div>
                             <label for="newPassword"
-                                class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                                class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1"
+                                th:text="#{profile.new.password}">
                                 New Password
                             </label>
                             <input type="password" id="newPassword" name="newPassword" required minlength="8"
@@ -163,14 +172,16 @@
                             </div>
 
                             <!-- Password feedback -->
-                            <div id="password-feedback" class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                            <div id="password-feedback" class="mt-1 text-xs text-gray-500 dark:text-gray-400"
+                                th:text="#{password.strength.requirements}">
                                 Must be at least 8 characters long
                             </div>
                         </div>
 
                         <div>
                             <label for="confirmPassword"
-                                class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                                class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1"
+                                th:text="#{profile.confirm.password}">
                                 Confirm New Password
                             </label>
                             <input type="password" id="confirmPassword" name="confirmPassword" required minlength="8"
@@ -184,7 +195,8 @@
 
                         <div class="pt-4">
                             <button id="submit-btn" type="submit"
-                                class="w-full bg-red-600 hover:bg-red-700 text-white py-2 px-4 font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+                                class="w-full bg-red-600 hover:bg-red-700 text-white py-2 px-4 font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                                th:text="#{profile.change.password}">
                                 Change Password
                             </button>
                         </div>
@@ -194,47 +206,57 @@
 
             <!-- Account Information -->
             <div class="mt-8 bg-white dark:bg-gray-800 p-6 shadow-sm border border-gray-200 dark:border-gray-700">
-                <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-6">Account Information</h2>
+                <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-6" th:text="#{profile.account.title}">
+                    Account Information</h2>
 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div>
-                        <h3 class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Account Status</h3>
+                        <h3 class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2"
+                            th:text="#{profile.account.status}">Account Status</h3>
                         <div class="space-y-2 text-sm">
                             <div class="flex justify-between">
-                                <span class="text-gray-600 dark:text-gray-400">Email Verified:</span>
-                                <span th:if="${user.emailVerified}" class="text-green-600 dark:text-green-400">✓
-                                    Yes</span>
-                                <span th:unless="${user.emailVerified}" class="text-red-600 dark:text-red-400">✗
-                                    No</span>
+                                <span class="text-gray-600 dark:text-gray-400" th:text="#{profile.email.verified}">Email
+                                    Verified:</span>
+                                <span th:if="${user.emailVerified}" class="text-green-600 dark:text-green-400"
+                                    th:text="'✓ ' + #{common.yes}">✓ Yes</span>
+                                <span th:unless="${user.emailVerified}" class="text-red-600 dark:text-red-400"
+                                    th:text="'✗ ' + #{common.no}">✗ No</span>
                             </div>
                             <div class="flex justify-between">
-                                <span class="text-gray-600 dark:text-gray-400">Account Enabled:</span>
-                                <span th:if="${user.enabled}" class="text-green-600 dark:text-green-400">✓ Yes</span>
-                                <span th:unless="${user.enabled}" class="text-red-600 dark:text-red-400">✗ No</span>
+                                <span class="text-gray-600 dark:text-gray-400"
+                                    th:text="#{profile.account.enabled}">Account Enabled:</span>
+                                <span th:if="${user.enabled}" class="text-green-600 dark:text-green-400"
+                                    th:text="'✓ ' + #{common.yes}">✓ Yes</span>
+                                <span th:unless="${user.enabled}" class="text-red-600 dark:text-red-400"
+                                    th:text="'✗ ' + #{common.no}">✗ No</span>
                             </div>
                             <div class="flex justify-between">
-                                <span class="text-gray-600 dark:text-gray-400">Notifications:</span>
-                                <span th:if="${user.notificationsEnabled}" class="text-green-600 dark:text-green-400">✓
-                                    Enabled</span>
-                                <span th:unless="${user.notificationsEnabled}"
-                                    class="text-gray-600 dark:text-gray-400">Disabled</span>
+                                <span class="text-gray-600 dark:text-gray-400"
+                                    th:text="#{profile.notifications}">Notifications:</span>
+                                <span th:if="${user.notificationsEnabled}" class="text-green-600 dark:text-green-400"
+                                    th:text="'✓ ' + #{profile.enabled}">✓ Enabled</span>
+                                <span th:unless="${user.notificationsEnabled}" class="text-gray-600 dark:text-gray-400"
+                                    th:text="#{profile.disabled}">Disabled</span>
                             </div>
                         </div>
                     </div>
 
                     <div>
-                        <h3 class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Account Details</h3>
+                        <h3 class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2"
+                            th:text="#{profile.account.details}">Account Details</h3>
                         <div class="space-y-2 text-sm">
                             <div class="flex justify-between">
-                                <span class="text-gray-600 dark:text-gray-400">Member Since:</span>
+                                <span class="text-gray-600 dark:text-gray-400" th:text="#{profile.member.since}">Member
+                                    Since:</span>
                                 <span th:text="${#temporals.format(user.createdAt, 'MMM dd, yyyy')}">Jan 15, 2024</span>
                             </div>
                             <div class="flex justify-between">
-                                <span class="text-gray-600 dark:text-gray-400">Last Updated:</span>
+                                <span class="text-gray-600 dark:text-gray-400" th:text="#{profile.last.updated}">Last
+                                    Updated:</span>
                                 <span th:text="${#temporals.format(user.updatedAt, 'MMM dd, yyyy')}">Jan 15, 2024</span>
                             </div>
                             <div class="flex justify-between">
-                                <span class="text-gray-600 dark:text-gray-400">Role:</span>
+                                <span class="text-gray-600 dark:text-gray-400" th:text="#{profile.role}">Role:</span>
                                 <span th:text="${user.role}">USER</span>
                             </div>
                         </div>
@@ -245,7 +267,8 @@
             <!-- Back to Dashboard -->
             <div class="mt-8 text-center">
                 <a th:href="@{/dashboard}"
-                    class="text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 font-medium">
+                    class="text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 font-medium"
+                    th:text="#{profile.back.dashboard}">
                     ← Back to Dashboard
                 </a>
             </div>
@@ -255,7 +278,7 @@
     <!-- Footer -->
     <footer th:replace="~{fragments/footer :: footer}"></footer>
 
-    <script>
+    <script th:inline="javascript">
         // Password strength validation
         function validatePassword() {
             const password = document.getElementById('newPassword').value;
@@ -270,35 +293,35 @@
             if (password.length >= 8) {
                 strength += 1;
             } else {
-                messages.push('At least 8 characters');
+                messages.push(/*[[#{password.strength.characters}]]*/ 'At least 8 characters');
             }
 
             // Uppercase check
             if (/[A-Z]/.test(password)) {
                 strength += 1;
             } else {
-                messages.push('One uppercase letter');
+                messages.push(/*[[#{password.strength.uppercase}]]*/ 'One uppercase letter');
             }
 
             // Lowercase check
             if (/[a-z]/.test(password)) {
                 strength += 1;
             } else {
-                messages.push('One lowercase letter');
+                messages.push(/*[[#{password.strength.lowercase}]]*/ 'One lowercase letter');
             }
 
             // Number check
             if (/\d/.test(password)) {
                 strength += 1;
             } else {
-                messages.push('One number');
+                messages.push(/*[[#{password.strength.number}]]*/ 'One number');
             }
 
             // Special character check
             if (/[!@#$%^&*(),.?":{}|<>]/.test(password)) {
                 strength += 1;
             } else {
-                messages.push('One special character');
+                messages.push(/*[[#{password.strength.special}]]*/ 'One special character');
             }
 
             // Update strength bar
@@ -323,12 +346,12 @@
 
             // Update feedback text
             if (password.length === 0) {
-                feedback.textContent = 'Must be at least 8 characters long';
+                feedback.textContent = /*[[#{password.strength.requirements}]]*/ 'Must be at least 8 characters long';
                 feedback.className = 'mt-1 text-xs text-gray-500 dark:text-gray-400';
             } else if (messages.length > 0) {
-                feedback.textContent = 'Missing: ' + messages.join(', ');
+                feedback.textContent = /*[[#{password.strength.missing}]]*/ 'Missing: ' + messages.join(', ');
             } else {
-                feedback.textContent = 'Strong password!';
+                feedback.textContent = /*[[#{password.strength.strong}]]*/ 'Strong password!';
             }
 
             // Validate password match if confirm password is filled
@@ -350,10 +373,10 @@
                 feedback.textContent = '';
                 feedback.className = 'mt-1 text-xs text-gray-500 dark:text-gray-400';
             } else if (password === confirmPassword) {
-                feedback.textContent = 'Passwords match!';
+                feedback.textContent = /*[[#{password.match.success}]]*/ 'Passwords match!';
                 feedback.className = 'mt-1 text-xs text-green-600 dark:text-green-400';
             } else {
-                feedback.textContent = 'Passwords do not match';
+                feedback.textContent = /*[[#{password.match.error}]]*/ 'Passwords do not match';
                 feedback.className = 'mt-1 text-xs text-red-600 dark:text-red-400';
             }
 

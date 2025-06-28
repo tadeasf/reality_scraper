@@ -2,62 +2,153 @@
 <html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{base :: layout(~{::title}, ~{::main})}">
 
 <head>
-    <title th:text="${pageTitle}">About - Najdi Byt</title>
+    <title th:text="${pageTitle} ?: #{about.title}">About - Najdi Byt</title>
 </head>
 
 <main>
     <div class="bg-white">
         <div class="max-w-4xl mx-auto py-16 px-4 sm:px-6 lg:px-8">
             <div class="text-center">
-                <h1 class="text-4xl font-bold text-gray-900 sm:text-5xl">About Najdi Byt</h1>
-                <p class="mt-4 text-xl text-gray-600">Your intelligent companion for finding the perfect flat in Prague
+                <h1 class="text-4xl font-bold text-gray-900 sm:text-5xl" th:text="#{about.title}">About Najdi Byt</h1>
+                <p class="mt-4 text-xl text-gray-600" th:text="#{about.subtitle}">Your intelligent companion for finding
+                    the perfect flat in Prague
                 </p>
             </div>
 
-            <div class="mt-16 prose prose-lg mx-auto">
-                <h2>What We Do</h2>
-                <p>
-                    Najdi Byt is a powerful tool designed to help you find your perfect rental property in Prague.
-                    We monitor multiple real estate websites and notify you when new properties that match your criteria
-                    become available.
-                </p>
+            <div class="mt-16 max-w-4xl mx-auto">
+                <!-- Accordion Section -->
+                <div class="space-y-4">
+                    <!-- What We Do -->
+                    <div class="border border-gray-200 dark:border-gray-700 rounded-lg">
+                        <button onclick="toggleAccordion('what-we-do')"
+                            class="w-full px-6 py-4 text-left bg-gray-50 dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700 flex justify-between items-center">
+                            <h2 class="text-xl font-semibold text-gray-900 dark:text-white"
+                                th:text="#{about.what.title}">What We Do</h2>
+                            <svg id="what-we-do-icon" class="w-5 h-5 text-gray-500 transform transition-transform"
+                                fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M19 9l-7 7-7-7"></path>
+                            </svg>
+                        </button>
+                        <div id="what-we-do" class="hidden px-6 py-4 prose prose-lg dark:prose-invert">
+                            <p th:text="#{about.what.content}">
+                                Najdi Byt is a powerful tool designed to help you find your perfect rental property in
+                                Prague.
+                                We monitor multiple real estate websites and notify you when new properties that match
+                                your criteria
+                                become available.
+                            </p>
+                        </div>
+                    </div>
 
-                <h2>How It Works</h2>
-                <ol>
-                    <li><strong>Set Your Preferences:</strong> Tell us what you're looking for - apartment type,
-                        districts, price range, and more.</li>
-                    <li><strong>We Search for You:</strong> Our automated system continuously monitors multiple real
-                        estate websites.</li>
-                    <li><strong>Get Notified:</strong> Receive instant notifications when new properties matching your
-                        criteria are found.</li>
-                    <li><strong>Never Miss Out:</strong> Be among the first to know about new listings in Prague's
-                        competitive rental market.</li>
-                </ol>
+                    <!-- How It Works -->
+                    <div class="border border-gray-200 dark:border-gray-700 rounded-lg">
+                        <button onclick="toggleAccordion('how-it-works')"
+                            class="w-full px-6 py-4 text-left bg-gray-50 dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700 flex justify-between items-center">
+                            <h2 class="text-xl font-semibold text-gray-900 dark:text-white"
+                                th:text="#{about.how.title}">How It Works</h2>
+                            <svg id="how-it-works-icon" class="w-5 h-5 text-gray-500 transform transition-transform"
+                                fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M19 9l-7 7-7-7"></path>
+                            </svg>
+                        </button>
+                        <div id="how-it-works" class="hidden px-6 py-4 prose prose-lg dark:prose-invert">
+                            <ol>
+                                <li th:utext="#{about.how.step1}"><strong>Set Your Preferences:</strong> Tell us what
+                                    you're looking
+                                    for - apartment type, districts, price range, and more.</li>
+                                <li th:utext="#{about.how.step2}"><strong>We Search for You:</strong> Our automated
+                                    system
+                                    continuously monitors multiple real estate websites.</li>
+                                <li th:utext="#{about.how.step3}"><strong>Get Notified:</strong> Receive instant
+                                    notifications when
+                                    new properties matching your criteria are found.</li>
+                                <li th:utext="#{about.how.step4}"><strong>Never Miss Out:</strong> Be among the first to
+                                    know about
+                                    new listings in Prague's competitive rental market.</li>
+                            </ol>
+                        </div>
+                    </div>
 
-                <h2>Why Choose Najdi Byt?</h2>
-                <ul>
-                    <li><strong>Comprehensive Coverage:</strong> We monitor multiple real estate platforms
-                        simultaneously.</li>
-                    <li><strong>Real-time Alerts:</strong> Get notified as soon as new properties are listed.</li>
-                    <li><strong>Customizable Filters:</strong> Set specific criteria to find exactly what you're looking
-                        for.</li>
-                    <li><strong>Save Time:</strong> No need to manually check multiple websites daily.</li>
-                    <li><strong>Free to Use:</strong> Our basic service is completely free for all users.</li>
-                </ul>
+                    <!-- Why Choose Us -->
+                    <div class="border border-gray-200 dark:border-gray-700 rounded-lg">
+                        <button onclick="toggleAccordion('why-choose')"
+                            class="w-full px-6 py-4 text-left bg-gray-50 dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700 flex justify-between items-center">
+                            <h2 class="text-xl font-semibold text-gray-900 dark:text-white"
+                                th:text="#{about.why.title}">Why Choose Najdi Byt?</h2>
+                            <svg id="why-choose-icon" class="w-5 h-5 text-gray-500 transform transition-transform"
+                                fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M19 9l-7 7-7-7"></path>
+                            </svg>
+                        </button>
+                        <div id="why-choose" class="hidden px-6 py-4 prose prose-lg dark:prose-invert">
+                            <ul>
+                                <li th:utext="#{about.why.coverage}"><strong>Comprehensive Coverage:</strong> We monitor
+                                    multiple
+                                    real estate platforms simultaneously.</li>
+                                <li th:utext="#{about.why.alerts}"><strong>Real-time Alerts:</strong> Get notified as
+                                    soon as new
+                                    properties are listed.</li>
+                                <li th:utext="#{about.why.filters}"><strong>Customizable Filters:</strong> Set specific
+                                    criteria to
+                                    find exactly what you're looking for.</li>
+                                <li th:utext="#{about.why.time}"><strong>Save Time:</strong> No need to manually check
+                                    multiple
+                                    websites daily.</li>
+                                <li th:utext="#{about.why.free}"><strong>Free to Use:</strong> Our basic service is
+                                    completely free
+                                    for all users.</li>
+                            </ul>
+                        </div>
+                    </div>
 
-                <h2>Privacy & Security</h2>
-                <p>
-                    We take your privacy seriously. Your personal information is securely stored and never shared with
-                    third parties.
-                    We only use your email address to send you relevant property notifications based on your
-                    preferences.
-                </p>
+                    <!-- Privacy & Security -->
+                    <div class="border border-gray-200 dark:border-gray-700 rounded-lg">
+                        <button onclick="toggleAccordion('privacy-security')"
+                            class="w-full px-6 py-4 text-left bg-gray-50 dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700 flex justify-between items-center">
+                            <h2 class="text-xl font-semibold text-gray-900 dark:text-white"
+                                th:text="#{about.privacy.title}">Privacy & Security</h2>
+                            <svg id="privacy-security-icon" class="w-5 h-5 text-gray-500 transform transition-transform"
+                                fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M19 9l-7 7-7-7"></path>
+                            </svg>
+                        </button>
+                        <div id="privacy-security" class="hidden px-6 py-4 prose prose-lg dark:prose-invert">
+                            <p th:text="#{about.privacy.content}">
+                                We take your privacy seriously. Your personal information is securely stored and never
+                                shared with
+                                third parties. We only use your email address to send you relevant property
+                                notifications based on your
+                                preferences.
+                            </p>
+                        </div>
+                    </div>
+                </div>
             </div>
+
+            <script>
+                function toggleAccordion(id) {
+                    const content = document.getElementById(id);
+                    const icon = document.getElementById(id + '-icon');
+
+                    if (content.classList.contains('hidden')) {
+                        content.classList.remove('hidden');
+                        icon.classList.add('rotate-180');
+                    } else {
+                        content.classList.add('hidden');
+                        icon.classList.remove('rotate-180');
+                    }
+                }
+            </script>
 
             <div class="mt-12 text-center">
                 <!-- CTA for anonymous users -->
                 <a sec:authorize="!isAuthenticated()" th:href="@{/auth/register}"
-                    class="inline-flex items-center px-6 py-3 border border-transparent text-base font-medium text-white bg-blue-600 hover:bg-blue-700">
+                    class="inline-flex items-center px-6 py-3 border border-transparent text-base font-medium text-white bg-blue-600 hover:bg-blue-700"
+                    th:text="#{about.cta.get.started}">
                     Get Started Today
                 </a>
 
@@ -65,11 +156,13 @@
                 <div sec:authorize="isAuthenticated()"
                     class="flex flex-col sm:flex-row gap-4 justify-center items-center">
                     <a th:href="@{/dashboard}"
-                        class="inline-flex items-center px-6 py-3 border border-transparent text-base font-medium text-white bg-blue-600 hover:bg-blue-700">
+                        class="inline-flex items-center px-6 py-3 border border-transparent text-base font-medium text-white bg-blue-600 hover:bg-blue-700"
+                        th:text="#{about.cta.dashboard}">
                         Go to Dashboard
                     </a>
                     <a th:href="@{/dashboard/preferences}"
-                        class="inline-flex items-center px-6 py-3 border border-gray-300 text-base font-medium text-gray-700 bg-white hover:bg-gray-50">
+                        class="inline-flex items-center px-6 py-3 border border-gray-300 text-base font-medium text-gray-700 bg-white hover:bg-gray-50"
+                        th:text="#{about.cta.preferences}">
                         Set Preferences
                     </a>
                 </div>

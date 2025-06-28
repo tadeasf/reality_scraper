@@ -2,7 +2,7 @@
 <html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{base :: layout(~{::title}, ~{::main})}">
 
 <head>
-    <title>Error - Najdi Byt</title>
+    <title th:text="#{error.title}">Error - Najdi Byt</title>
 </head>
 
 <main>
@@ -17,10 +17,12 @@
                     </svg>
                 </div>
 
-                <h1 class="text-4xl font-bold text-gray-900 mb-4">Oops! Something went wrong</h1>
+                <h1 class="text-4xl font-bold text-gray-900 mb-4" th:text="#{error.title}">Oops! Something went wrong
+                </h1>
 
                 <div class="mb-8">
-                    <p class="text-xl text-gray-600 mb-4">We encountered an unexpected error while processing your
+                    <p class="text-xl text-gray-600 mb-4" th:text="#{error.subtitle}">We encountered an unexpected error
+                        while processing your
                         request.</p>
 
                     <!-- Error Details (if available) -->
@@ -34,8 +36,9 @@
                                     Error</span>
                             </div>
                             <div th:if="${timestamp}">
-                                <span class="font-medium">Time:</span> <span
-                                    th:text="${timestamp != null ? timestamp.toString() : 'Unknown'}">Timestamp</span>
+                                <span class="font-medium"
+                                    th:text="#{error.timestamp(${timestamp != null ? timestamp.toString() : 'Unknown'})}">Time:</span>
+                                <span th:text="${timestamp != null ? timestamp.toString() : 'Unknown'}">Timestamp</span>
                             </div>
                         </div>
                     </div>
@@ -50,7 +53,7 @@
                                 d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6">
                             </path>
                         </svg>
-                        Go Home
+                        <span th:text="#{error.home}">Go Home</span>
                     </a>
 
                     <button onclick="history.back()"
@@ -59,7 +62,7 @@
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                 d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
                         </svg>
-                        Go Back
+                        <span th:text="#{error.back}">Go Back</span>
                     </button>
 
                     <!-- Show Dashboard link if user is authenticated -->
@@ -71,21 +74,22 @@
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                 d="M8 5a2 2 0 012-2h2a2 2 0 012 2v2H8V5z"></path>
                         </svg>
-                        Dashboard
+                        <span th:text="#{nav.dashboard}">Dashboard</span>
                     </a>
                 </div>
 
                 <!-- Help Section -->
                 <div class="mt-12 text-center">
-                    <h2 class="text-lg font-medium text-gray-900 mb-4">Need Help?</h2>
+                    <h2 class="text-lg font-medium text-gray-900 mb-4" th:text="#{help.contact.title}">Need Help?</h2>
                     <div class="space-y-2">
-                        <p class="text-sm text-gray-600">
+                        <p class="text-sm text-gray-600" th:utext="#{error.report}">
                             If this problem persists, please
                             <a th:href="@{/contact}" class="text-blue-600 hover:text-blue-800 underline">contact our
                                 support team</a>.
                         </p>
                         <p class="text-sm text-gray-500">
-                            Error reference: <span th:text="${path ?: 'Unknown'}" class="font-mono">Path</span>
+                            <span th:text="#{error.error.code(${path ?: 'Unknown'})}">Error reference:</span> <span
+                                th:text="${path ?: 'Unknown'}" class="font-mono">Path</span>
                         </p>
                     </div>
                 </div>

@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Support Request - Najdi Byt</title>
+    <title th:text="#{email.support.title(#{app.name})}">Support Request - Najdi Byt</title>
     <style>
         body {
             font-family: Arial, sans-serif;
@@ -79,50 +79,51 @@
 
 <body>
     <div class="header">
-        <h1>🎫 New Support Request</h1>
-        <p>Najdi Byt Support System</p>
+        <h1 th:text="#{email.support.header}">🎫 New Support Request</h1>
+        <p th:text="#{email.support.system}">Najdi Byt Support System</p>
     </div>
 
     <div class="content">
         <div class="field">
-            <div class="field-label">From:</div>
+            <div class="field-label" th:text="#{email.support.from}">From:</div>
             <div class="field-value" th:text="${name} + ' (' + ${email} + ')'">Customer Name (email@example.com)</div>
         </div>
 
         <div class="field">
-            <div class="field-label">Category:</div>
+            <div class="field-label" th:text="#{email.support.category}">Category:</div>
             <div class="field-value">
                 <span class="category-badge" th:text="${category}">Category</span>
             </div>
         </div>
 
         <div class="field">
-            <div class="field-label">Subject:</div>
+            <div class="field-label" th:text="#{email.support.subject.label}">Subject:</div>
             <div class="field-value" th:text="${subject}">Subject line</div>
         </div>
 
         <div class="field">
-            <div class="field-label">Message:</div>
+            <div class="field-label" th:text="#{email.support.message.label}">Message:</div>
             <div class="message-content" th:text="${message}">Customer message content goes here...</div>
         </div>
 
         <div class="field">
-            <div class="field-label">Actions Required:</div>
+            <div class="field-label" th:text="#{email.support.actions}">Actions Required:</div>
             <div class="field-value">
                 <ul>
-                    <li>Reply to customer at: <strong th:text="${email}">customer-email</strong></li>
-                    <li>Review and resolve the issue</li>
-                    <li>Update internal documentation if needed</li>
+                    <li><span th:text="#{email.support.reply}">Reply to customer at:</span> <strong
+                            th:text="${email}">customer-email</strong></li>
+                    <li th:text="#{email.support.review}">Review and resolve the issue</li>
+                    <li th:text="#{email.support.update}">Update internal documentation if needed</li>
                 </ul>
             </div>
         </div>
     </div>
 
     <div class="footer">
-        <p><strong>Najdi Byt Support Team</strong></p>
-        <p>This ticket was submitted through the Najdi Byt Help Center</p>
+        <p><strong th:text="#{email.support.team}">Najdi Byt Support Team</strong></p>
+        <p th:text="#{email.support.submitted}">This ticket was submitted through the Najdi Byt Help Center</p>
         <p th:text="${baseUrl}">https://realityscraper.com</p>
-        <p><small>Timestamp: <span
+        <p><small><span th:text="#{email.support.timestamp}">Timestamp:</span> <span
                     th:text="${#dates.format(#dates.createNow(), 'dd.MM.yyyy HH:mm:ss')}">Now</span></small></p>
     </div>
 </body>

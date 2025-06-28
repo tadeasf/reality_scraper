@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Verify Your Email - Najdi Byt</title>
+    <title th:text="#{email.verification.title(#{app.name})}">Verify Your Email - Najdi Byt</title>
     <style>
         body {
             font-family: Arial, sans-serif;
@@ -47,30 +47,33 @@
 
 <body>
     <div class="header">
-        <h1>Najdi Byt</h1>
+        <h1 th:text="#{app.name}">Najdi Byt</h1>
     </div>
 
     <div class="content">
-        <h2>Hi <span th:text="${firstName}">User</span>,</h2>
+        <h2 th:text="#{email.verification.greeting(${firstName})}">Hi User,</h2>
 
-        <p>Thanks for signing up for Najdi Byt! We're excited to help you find your perfect flat in Prague.</p>
+        <p th:text="#{email.verification.thanks}">Thanks for signing up for Najdi Byt! We're excited to help you find
+            your perfect flat in Prague.</p>
 
-        <p>To get started, please verify your email address by clicking the button below:</p>
+        <p th:text="#{email.verification.instruction}">To get started, please verify your email address by clicking the
+            button below:</p>
 
-        <a th:href="${verificationUrl}" class="button">Verify Email Address</a>
+        <a th:href="${verificationUrl}" class="button" th:text="#{email.verification.button}">Verify Email Address</a>
 
-        <p>Or copy and paste this link into your browser:</p>
+        <p th:text="#{email.verification.link.text}">Or copy and paste this link into your browser:</p>
         <p th:text="${verificationUrl}">verification-link</p>
 
-        <p>This link will expire in 24 hours for security reasons.</p>
+        <p th:text="#{email.verification.expiry}">This link will expire in 24 hours for security reasons.</p>
 
-        <p>If you didn't create an account with Najdi Byt, you can safely ignore this email.</p>
+        <p th:text="#{email.verification.ignore}">If you didn't create an account with Najdi Byt, you can safely ignore
+            this email.</p>
 
-        <p>Best regards,<br>The Najdi Byt Team</p>
+        <p th:utext="#{email.verification.signature}">Best regards,<br>The Najdi Byt Team</p>
     </div>
 
     <div class="footer">
-        <p>Najdi Byt - Find Your Perfect Prague Flat</p>
+        <p th:text="#{email.welcome.footer}">Najdi Byt - Find Your Perfect Prague Flat</p>
         <p th:text="${baseUrl}">https://realityscraper.com</p>
     </div>
 </body>

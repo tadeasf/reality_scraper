@@ -2,22 +2,24 @@
 <html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{base :: layout(~{::title}, ~{::main})}">
 
 <head>
-    <title th:text="${pageTitle}">Contact - Najdi Byt</title>
+    <title th:text="${pageTitle} ?: #{contact.title}">Contact - Najdi Byt</title>
 </head>
 
 <main>
     <div class="bg-white">
         <div class="max-w-4xl mx-auto py-16 px-4 sm:px-6 lg:px-8">
             <div class="text-center">
-                <h1 class="text-4xl font-bold text-gray-900 sm:text-5xl">Contact Us</h1>
-                <p class="mt-4 text-xl text-gray-600">We're here to help you find your perfect home in Prague</p>
+                <h1 class="text-4xl font-bold text-gray-900 sm:text-5xl" th:text="#{contact.title}">Contact Us</h1>
+                <p class="mt-4 text-xl text-gray-600" th:text="#{contact.subtitle}">We're here to help you find your
+                    perfect home in Prague</p>
             </div>
 
             <div class="mt-16 max-w-2xl mx-auto">
                 <div class="grid grid-cols-1 gap-8 sm:grid-cols-2">
                     <!-- Contact Information -->
                     <div>
-                        <h2 class="text-2xl font-bold text-gray-900 mb-6">Get in Touch</h2>
+                        <h2 class="text-2xl font-bold text-gray-900 mb-6" th:text="#{contact.get.touch.title}">Get in
+                            Touch</h2>
 
                         <div class="space-y-4">
                             <div class="flex items-start">
@@ -28,8 +30,10 @@
                                     </svg>
                                 </div>
                                 <div class="ml-3">
-                                    <h3 class="text-sm font-medium text-gray-900">Email</h3>
-                                    <p class="text-sm text-gray-600">support@najdibyt.com</p>
+                                    <h3 class="text-sm font-medium text-gray-900" th:text="#{contact.email.label}">Email
+                                    </h3>
+                                    <p class="text-sm text-gray-600" th:text="#{app.email}">
+                                        business@tadeasfort.com</p>
                                 </div>
                             </div>
 
@@ -43,8 +47,10 @@
                                     </svg>
                                 </div>
                                 <div class="ml-3">
-                                    <h3 class="text-sm font-medium text-gray-900">Location</h3>
-                                    <p class="text-sm text-gray-600">Prague, Czech Republic</p>
+                                    <h3 class="text-sm font-medium text-gray-900" th:text="#{contact.location.label}">
+                                        Location</h3>
+                                    <p class="text-sm text-gray-600" th:text="#{contact.location.value}">Prague, Czech
+                                        Republic</p>
                                 </div>
                             </div>
 
@@ -56,8 +62,10 @@
                                     </svg>
                                 </div>
                                 <div class="ml-3">
-                                    <h3 class="text-sm font-medium text-gray-900">Response Time</h3>
-                                    <p class="text-sm text-gray-600">Usually within 24 hours</p>
+                                    <h3 class="text-sm font-medium text-gray-900" th:text="#{contact.response.label}">
+                                        Response Time</h3>
+                                    <p class="text-sm text-gray-600" th:text="#{contact.response.value}">Usually within
+                                        24 hours</p>
                                 </div>
                             </div>
                         </div>
@@ -65,32 +73,41 @@
 
                     <!-- FAQ Section -->
                     <div>
-                        <h2 class="text-2xl font-bold text-gray-900 mb-6">Common Questions</h2>
+                        <h2 class="text-2xl font-bold text-gray-900 mb-6" th:text="#{contact.faq.title}">Common
+                            Questions</h2>
 
                         <div class="space-y-4">
                             <div>
-                                <h3 class="text-sm font-medium text-gray-900 mb-2">How often do you check for new
+                                <h3 class="text-sm font-medium text-gray-900 mb-2"
+                                    th:text="#{contact.faq.frequency.title}">How often do you check for new
                                     listings?</h3>
-                                <p class="text-sm text-gray-600">We continuously monitor real estate websites, typically
+                                <p class="text-sm text-gray-600" th:text="#{contact.faq.frequency.answer}">We
+                                    continuously monitor real estate websites, typically
                                     updating every few minutes.</p>
                             </div>
 
                             <div>
-                                <h3 class="text-sm font-medium text-gray-900 mb-2">Is the service really free?</h3>
-                                <p class="text-sm text-gray-600">Yes! Our basic notification service is completely free
+                                <h3 class="text-sm font-medium text-gray-900 mb-2" th:text="#{contact.faq.free.title}">
+                                    Is the service really free?</h3>
+                                <p class="text-sm text-gray-600" th:text="#{contact.faq.free.answer}">Yes! Our basic
+                                    notification service is completely free
                                     for all users.</p>
                             </div>
 
                             <div>
-                                <h3 class="text-sm font-medium text-gray-900 mb-2">Can I change my preferences later?
+                                <h3 class="text-sm font-medium text-gray-900 mb-2"
+                                    th:text="#{contact.faq.preferences.title}">Can I change my preferences later?
                                 </h3>
-                                <p class="text-sm text-gray-600">Absolutely! You can update your search criteria anytime
+                                <p class="text-sm text-gray-600" th:text="#{contact.faq.preferences.answer}">Absolutely!
+                                    You can update your search criteria anytime
                                     from your dashboard.</p>
                             </div>
 
                             <div>
-                                <h3 class="text-sm font-medium text-gray-900 mb-2">Which websites do you monitor?</h3>
-                                <p class="text-sm text-gray-600">We track major Czech real estate platforms including
+                                <h3 class="text-sm font-medium text-gray-900 mb-2"
+                                    th:text="#{contact.faq.websites.title}">Which websites do you monitor?</h3>
+                                <p class="text-sm text-gray-600" th:text="#{contact.faq.websites.answer}">We track major
+                                    Czech real estate platforms including
                                     Sreality, Bezrealitky, eReality, and others.</p>
                             </div>
                         </div>
@@ -99,18 +116,20 @@
 
                 <!-- Support Section -->
                 <div class="text-center mt-8">
-                    <p class="text-gray-600 dark:text-gray-300 mb-6">
+                    <p class="text-gray-600 dark:text-gray-300 mb-6" th:text="#{contact.support.description}">
                         Create your free account and set up your first property search in less than 2 minutes.
                     </p>
 
                     <!-- CTAs for anonymous users -->
                     <div sec:authorize="!isAuthenticated()" class="space-x-4">
                         <a th:href="@{/auth/register}"
-                            class="inline-flex items-center px-6 py-3 border border-transparent text-base font-medium text-white bg-blue-600 hover:bg-blue-700">
+                            class="inline-flex items-center px-6 py-3 border border-transparent text-base font-medium text-white bg-blue-600 hover:bg-blue-700"
+                            th:text="#{contact.cta.get.started}">
                             Get Started
                         </a>
                         <a th:href="@{/about}"
-                            class="inline-flex items-center px-6 py-3 border border-gray-300 text-base font-medium text-gray-700 bg-white hover:bg-gray-50">
+                            class="inline-flex items-center px-6 py-3 border border-gray-300 text-base font-medium text-gray-700 bg-white hover:bg-gray-50"
+                            th:text="#{contact.cta.learn.more}">
                             Learn More
                         </a>
                     </div>
@@ -118,11 +137,13 @@
                     <!-- CTAs for logged-in users -->
                     <div sec:authorize="isAuthenticated()" class="space-x-4">
                         <a th:href="@{/dashboard/preferences}"
-                            class="inline-flex items-center px-6 py-3 border border-transparent text-base font-medium text-white bg-blue-600 hover:bg-blue-700">
+                            class="inline-flex items-center px-6 py-3 border border-transparent text-base font-medium text-white bg-blue-600 hover:bg-blue-700"
+                            th:text="#{contact.cta.preferences}">
                             Set Preferences
                         </a>
                         <a th:href="@{/dashboard}"
-                            class="inline-flex items-center px-6 py-3 border border-gray-300 text-base font-medium text-gray-700 bg-white hover:bg-gray-50">
+                            class="inline-flex items-center px-6 py-3 border border-gray-300 text-base font-medium text-gray-700 bg-white hover:bg-gray-50"
+                            th:text="#{contact.cta.dashboard}">
                             Go to Dashboard
                         </a>
                     </div>

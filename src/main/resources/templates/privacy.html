@@ -2,151 +2,255 @@
 <html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{base :: layout(~{::title}, ~{::main})}">
 
 <head>
-    <title th:text="${pageTitle}">Privacy Policy - Najdi Byt</title>
+    <title th:text="${pageTitle} ?: #{privacy.title} + ' - ' + #{app.name}">Privacy Policy - Najdi Byt</title>
 </head>
 
 <main>
     <div class="bg-white dark:bg-gray-900">
         <div class="max-w-4xl mx-auto py-16 px-4 sm:px-6 lg:px-8">
             <div class="text-center">
-                <h1 class="text-4xl font-bold text-gray-900 dark:text-white sm:text-5xl">Privacy Policy</h1>
-                <p class="mt-4 text-xl text-gray-600 dark:text-gray-400">How we collect, use, and protect your
+                <h1 class="text-4xl font-bold text-gray-900 dark:text-white sm:text-5xl" th:text="#{privacy.title}">
+                    Privacy Policy</h1>
+                <p class="mt-4 text-xl text-gray-600 dark:text-gray-400" th:text="#{privacy.subtitle}">How we collect,
+                    use, and protect your
                     information</p>
-                <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">Last updated: January 2025</p>
+                <p class="mt-2 text-sm text-gray-500 dark:text-gray-400" th:text="#{privacy.last.updated}">Last updated:
+                    January 2025</p>
             </div>
 
-            <div class="mt-16 prose prose-lg mx-auto dark:prose-invert">
-                <h2>Information We Collect</h2>
-                <p>
-                    When you use Najdi Byt, we collect the following types of information:
-                </p>
-                <ul>
-                    <li><strong>Account Information:</strong> Your name, email address, and password when you create an
-                        account</li>
-                    <li><strong>Search Preferences:</strong> Your flat preferences including size, location, and price
-                        range</li>
-                    <li><strong>Usage Data:</strong> Information about how you use our service, including login times
-                        and feature usage</li>
-                    <li><strong>Technical Data:</strong> Your IP address, browser type, and device information for
-                        security and analytics</li>
-                </ul>
+            <div class="mt-16 max-w-4xl mx-auto">
+                <!-- Accordion Section -->
+                <div class="space-y-4">
+                    <!-- Information We Collect -->
+                    <div class="border border-gray-200 dark:border-gray-700 rounded-lg">
+                        <button onclick="togglePrivacyAccordion('info-collect')"
+                            class="w-full px-6 py-4 text-left bg-gray-50 dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700 flex justify-between items-center">
+                            <h2 class="text-xl font-semibold text-gray-900 dark:text-white"
+                                th:text="#{privacy.info.collect.title}">Information We Collect</h2>
+                            <svg id="info-collect-icon" class="w-5 h-5 text-gray-500 transform transition-transform"
+                                fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M19 9l-7 7-7-7"></path>
+                            </svg>
+                        </button>
+                        <div id="info-collect" class="hidden px-6 py-4 prose prose-lg dark:prose-invert">
+                            <p th:text="#{privacy.info.collect.content}">When you use Najdi Byt, we collect the
+                                following types of information:</p>
+                            <ul>
+                                <li><strong th:text="#{privacy.account.info}">Account Information:</strong> Your name,
+                                    email address, and password when you create an account</li>
+                                <li><strong th:text="#{privacy.search.preferences}">Search Preferences:</strong> Your
+                                    flat preferences including size, location, and price range</li>
+                                <li><strong th:text="#{privacy.usage.data}">Usage Data:</strong> Information about how
+                                    you use our service, including login times and feature usage</li>
+                                <li><strong th:text="#{privacy.technical.data}">Technical Data:</strong> Your IP
+                                    address, browser type, and device information for security and analytics</li>
+                            </ul>
+                        </div>
+                    </div>
 
-                <h2>How We Use Your Information</h2>
-                <p>We use your information to:</p>
-                <ul>
-                    <li>Provide our flat monitoring and notification services</li>
-                    <li>Send you notifications about properties matching your criteria</li>
-                    <li>Improve and personalize your experience</li>
-                    <li>Communicate with you about service updates and support</li>
-                    <li>Ensure the security and integrity of our platform</li>
-                </ul>
+                    <!-- How We Use Your Information -->
+                    <div class="border border-gray-200 dark:border-gray-700 rounded-lg">
+                        <button onclick="togglePrivacyAccordion('how-use')"
+                            class="w-full px-6 py-4 text-left bg-gray-50 dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700 flex justify-between items-center">
+                            <h2 class="text-xl font-semibold text-gray-900 dark:text-white"
+                                th:text="#{privacy.how.use.title}">How We Use Your Information</h2>
+                            <svg id="how-use-icon" class="w-5 h-5 text-gray-500 transform transition-transform"
+                                fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M19 9l-7 7-7-7"></path>
+                            </svg>
+                        </button>
+                        <div id="how-use" class="hidden px-6 py-4 prose prose-lg dark:prose-invert">
+                            <p th:text="#{privacy.how.use.content}">We use your information to:</p>
+                            <ul>
+                                <li th:text="#{privacy.provide.services}">Provide our flat monitoring and notification
+                                    services</li>
+                                <li th:text="#{privacy.send.notifications}">Send you notifications about properties
+                                    matching your criteria</li>
+                                <li th:text="#{privacy.improve.experience}">Improve and personalize your experience</li>
+                                <li th:text="#{privacy.communicate}">Communicate with you about service updates and
+                                    support</li>
+                                <li th:text="#{privacy.ensure.security}">Ensure the security and integrity of our
+                                    platform</li>
+                            </ul>
+                        </div>
+                    </div>
 
-                <h2>Information Sharing</h2>
-                <p>
-                    We do not sell, trade, or otherwise transfer your personal information to third parties except in
-                    the following circumstances:
-                </p>
-                <ul>
-                    <li><strong>Service Providers:</strong> We may share information with trusted third-party service
-                        providers who assist us in operating our platform</li>
-                    <li><strong>Legal Requirements:</strong> We may disclose information when required by law or to
-                        protect our rights and safety</li>
-                    <li><strong>Business Transfers:</strong> In the event of a merger or acquisition, your information
-                        may be transferred as part of the business assets</li>
-                </ul>
+                    <!-- Information Sharing -->
+                    <div class="border border-gray-200 dark:border-gray-700 rounded-lg">
+                        <button onclick="togglePrivacyAccordion('info-sharing')"
+                            class="w-full px-6 py-4 text-left bg-gray-50 dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700 flex justify-between items-center">
+                            <h2 class="text-xl font-semibold text-gray-900 dark:text-white"
+                                th:text="#{privacy.sharing.title}">Information Sharing</h2>
+                            <svg id="info-sharing-icon" class="w-5 h-5 text-gray-500 transform transition-transform"
+                                fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M19 9l-7 7-7-7"></path>
+                            </svg>
+                        </button>
+                        <div id="info-sharing" class="hidden px-6 py-4 prose prose-lg dark:prose-invert">
+                            <p th:text="#{privacy.sharing.content}">We do not sell, trade, or otherwise transfer your
+                                personal information to third parties except in the following circumstances:</p>
+                            <ul>
+                                <li><strong th:text="#{privacy.service.providers}">Service Providers:</strong> We may
+                                    share information with trusted third-party service providers who assist us in
+                                    operating our platform</li>
+                                <li><strong th:text="#{privacy.legal.requirements}">Legal Requirements:</strong> We may
+                                    disclose information when required by law or to protect our rights and safety</li>
+                                <li><strong th:text="#{privacy.business.transfers}">Business Transfers:</strong> In the
+                                    event of a merger or acquisition, your information may be transferred as part of the
+                                    business assets</li>
+                            </ul>
+                        </div>
+                    </div>
 
-                <h2>Data Security</h2>
-                <p>
-                    We implement appropriate security measures to protect your personal information:
-                </p>
-                <ul>
-                    <li>All passwords are encrypted using industry-standard hashing algorithms</li>
-                    <li>Data is transmitted using secure SSL/TLS encryption</li>
-                    <li>Access to personal information is restricted to authorized personnel only</li>
-                    <li>Regular security audits and updates are performed</li>
-                </ul>
+                    <!-- Data Security -->
+                    <div class="border border-gray-200 dark:border-gray-700 rounded-lg">
+                        <button onclick="togglePrivacyAccordion('data-security')"
+                            class="w-full px-6 py-4 text-left bg-gray-50 dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700 flex justify-between items-center">
+                            <h2 class="text-xl font-semibold text-gray-900 dark:text-white"
+                                th:text="#{privacy.security.title}">Data Security</h2>
+                            <svg id="data-security-icon" class="w-5 h-5 text-gray-500 transform transition-transform"
+                                fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M19 9l-7 7-7-7"></path>
+                            </svg>
+                        </button>
+                        <div id="data-security" class="hidden px-6 py-4 prose prose-lg dark:prose-invert">
+                            <p th:text="#{privacy.security.content}">We implement appropriate security measures to
+                                protect your personal information:</p>
+                            <ul>
+                                <li th:text="#{privacy.encrypted.passwords}">All passwords are encrypted using
+                                    industry-standard hashing algorithms</li>
+                                <li th:text="#{privacy.ssl.transmission}">Data is transmitted using secure SSL/TLS
+                                    encryption</li>
+                                <li th:text="#{privacy.restricted.access}">Access to personal information is restricted
+                                    to authorized personnel only</li>
+                                <li th:text="#{privacy.security.audits}">Regular security audits and updates are
+                                    performed</li>
+                            </ul>
+                        </div>
+                    </div>
 
-                <h2>Email Communications</h2>
-                <p>
-                    We may send you emails for the following purposes:
-                </p>
-                <ul>
-                    <li>Property notifications based on your search criteria</li>
-                    <li>Account verification and security notices</li>
-                    <li>Service updates and feature announcements</li>
-                    <li>Responses to your support requests</li>
-                </ul>
-                <p>
-                    You can opt out of promotional emails at any time, but we may still send you transactional emails
-                    related to your account.
-                </p>
+                    <!-- Your Rights -->
+                    <div class="border border-gray-200 dark:border-gray-700 rounded-lg">
+                        <button onclick="togglePrivacyAccordion('your-rights')"
+                            class="w-full px-6 py-4 text-left bg-gray-50 dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700 flex justify-between items-center">
+                            <h2 class="text-xl font-semibold text-gray-900 dark:text-white"
+                                th:text="#{privacy.rights.title}">Your Rights</h2>
+                            <svg id="your-rights-icon" class="w-5 h-5 text-gray-500 transform transition-transform"
+                                fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M19 9l-7 7-7-7"></path>
+                            </svg>
+                        </button>
+                        <div id="your-rights" class="hidden px-6 py-4 prose prose-lg dark:prose-invert">
+                            <p th:text="#{privacy.rights.content}">You have the right to:</p>
+                            <ul>
+                                <li th:text="#{privacy.access.update}">Access and update your personal information</li>
+                                <li th:text="#{privacy.delete.account}">Delete your account and associated data</li>
+                                <li th:text="#{privacy.opt.out.marketing}">Opt out of marketing communications</li>
+                                <li th:text="#{privacy.request.data}">Request a copy of your data</li>
+                                <li th:text="#{privacy.file.complaint}">File a complaint with relevant data protection
+                                    authorities</li>
+                            </ul>
+                        </div>
+                    </div>
 
-                <h2>Data Retention</h2>
-                <p>
-                    We retain your personal information for as long as your account is active or as needed to provide
-                    our services.
-                    You may request deletion of your account and associated data at any time by contacting us.
-                </p>
+                    <!-- Email Communications & Cookies -->
+                    <div class="border border-gray-200 dark:border-gray-700 rounded-lg">
+                        <button onclick="togglePrivacyAccordion('email-cookies')"
+                            class="w-full px-6 py-4 text-left bg-gray-50 dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700 flex justify-between items-center">
+                            <h2 class="text-xl font-semibold text-gray-900 dark:text-white">Email Communications &
+                                Cookies</h2>
+                            <svg id="email-cookies-icon" class="w-5 h-5 text-gray-500 transform transition-transform"
+                                fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M19 9l-7 7-7-7"></path>
+                            </svg>
+                        </button>
+                        <div id="email-cookies" class="hidden px-6 py-4 prose prose-lg dark:prose-invert">
+                            <h3 th:text="#{privacy.email.title}">Email Communications</h3>
+                            <p th:text="#{privacy.email.content}">We may send you emails for the following purposes:</p>
+                            <ul>
+                                <li th:text="#{privacy.property.notifications}">Property notifications based on your
+                                    search criteria</li>
+                                <li th:text="#{privacy.account.verification}">Account verification and security notices
+                                </li>
+                                <li th:text="#{privacy.service.updates}">Service updates and feature announcements</li>
+                                <li th:text="#{privacy.support.responses}">Responses to your support requests</li>
+                            </ul>
+                            <p th:text="#{privacy.opt.out}">You can opt out of promotional emails at any time, but we
+                                may still send you transactional emails related to your account.</p>
 
-                <h2>Your Rights</h2>
-                <p>You have the right to:</p>
-                <ul>
-                    <li>Access and update your personal information</li>
-                    <li>Delete your account and associated data</li>
-                    <li>Opt out of marketing communications</li>
-                    <li>Request a copy of your data</li>
-                    <li>File a complaint with relevant data protection authorities</li>
-                </ul>
+                            <h3 th:text="#{privacy.cookies.title}">Cookies</h3>
+                            <p th:text="#{privacy.cookies.content}">We use cookies and similar technologies to enhance
+                                your experience:</p>
+                            <ul>
+                                <li><strong th:text="#{privacy.essential.cookies}">Essential Cookies:</strong> Required
+                                    for basic site functionality and security</li>
+                                <li><strong th:text="#{privacy.preference.cookies}">Preference Cookies:</strong>
+                                    Remember your settings and preferences</li>
+                                <li><strong th:text="#{privacy.analytics.cookies}">Analytics Cookies:</strong> Help us
+                                    understand how you use our service to improve it</li>
+                            </ul>
+                        </div>
+                    </div>
 
-                <h2>Cookies</h2>
-                <p>
-                    We use cookies and similar technologies to enhance your experience:
-                </p>
-                <ul>
-                    <li><strong>Essential Cookies:</strong> Required for basic site functionality and security</li>
-                    <li><strong>Preference Cookies:</strong> Remember your settings and preferences</li>
-                    <li><strong>Analytics Cookies:</strong> Help us understand how you use our service to improve it
-                    </li>
-                </ul>
+                    <!-- Contact Information -->
+                    <div class="border border-gray-200 dark:border-gray-700 rounded-lg">
+                        <button onclick="togglePrivacyAccordion('contact-info')"
+                            class="w-full px-6 py-4 text-left bg-gray-50 dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700 flex justify-between items-center">
+                            <h2 class="text-xl font-semibold text-gray-900 dark:text-white"
+                                th:text="#{privacy.contact.title}">Contact Us</h2>
+                            <svg id="contact-info-icon" class="w-5 h-5 text-gray-500 transform transition-transform"
+                                fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M19 9l-7 7-7-7"></path>
+                            </svg>
+                        </button>
+                        <div id="contact-info" class="hidden px-6 py-4 prose prose-lg dark:prose-invert">
+                            <p th:text="#{privacy.contact.content}">If you have any questions about this privacy policy,
+                                please contact us at:</p>
+                            <ul>
+                                <li th:text="#{privacy.contact.email}">Email: privacy@najdibyt.com</li>
+                                <li th:text="#{privacy.contact.address}">Address: Prague, Czech Republic</li>
+                            </ul>
 
-                <h2>Third-Party Services</h2>
-                <p>
-                    Our service may integrate with third-party services for functionality such as:
-                </p>
-                <ul>
-                    <li>Email delivery services</li>
-                    <li>Analytics and monitoring tools</li>
-                    <li>Payment processing (if applicable)</li>
-                </ul>
-                <p>
-                    These services have their own privacy policies and we encourage you to review them.
-                </p>
+                            <h3 th:text="#{privacy.retention.title}">Data Retention</h3>
+                            <p th:text="#{privacy.retention.content}">We retain your personal information for as long as
+                                your account is active or as needed to provide our services. You may request deletion of
+                                your account and associated data at any time by contacting us.</p>
 
-                <h2>Children's Privacy</h2>
-                <p>
-                    Our service is not intended for children under 16 years of age. We do not knowingly collect
-                    personal information from children under 16.
-                </p>
-
-                <h2>Changes to This Policy</h2>
-                <p>
-                    We may update this privacy policy from time to time. We will notify you of any changes by
-                    posting the new policy on this page and updating the "Last updated" date.
-                </p>
-
-                <h2>Contact Us</h2>
-                <p>
-                    If you have any questions about this privacy policy, please contact us at:
-                </p>
-                <ul>
-                    <li>Email: privacy@najdibyt.com</li>
-                    <li>Address: Prague, Czech Republic</li>
-                </ul>
+                            <h3 th:text="#{privacy.changes.title}">Changes to This Policy</h3>
+                            <p th:text="#{privacy.changes.content}">We may update this privacy policy from time to time.
+                                We will notify you of any changes by posting the new policy on this page and updating
+                                the "Last updated" date.</p>
+                        </div>
+                    </div>
+                </div>
             </div>
+
+            <script>
+                function togglePrivacyAccordion(id) {
+                    const content = document.getElementById(id);
+                    const icon = document.getElementById(id + '-icon');
+
+                    if (content.classList.contains('hidden')) {
+                        content.classList.remove('hidden');
+                        icon.classList.add('rotate-180');
+                    } else {
+                        content.classList.add('hidden');
+                        icon.classList.remove('rotate-180');
+                    }
+                }
+            </script>
 
             <div class="mt-12 text-center">
                 <a th:href="@{/}"
-                    class="inline-flex items-center px-6 py-3 border border-gray-300 dark:border-gray-600 text-base font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700">
+                    class="inline-flex items-center px-6 py-3 border border-gray-300 dark:border-gray-600 text-base font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700"
+                    th:text="#{privacy.back.home}">
                     Back to Home
                 </a>
             </div>
