@@ -19,6 +19,11 @@
             "name": "security.require-ssl",
             "type": "java.lang.String",
             "description": "A description for 'security.require-ssl'"
+        },
+        {
+            "name": "app.scraping.max-concurrent-jobs",
+            "type": "java.lang.String",
+            "description": "A description for 'app.scraping.max-concurrent-jobs'"
         }
     ]
 }
