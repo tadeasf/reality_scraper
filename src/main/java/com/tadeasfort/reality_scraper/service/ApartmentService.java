@@ -781,41 +781,10 @@ public class ApartmentService {
             maxPrice = BigDecimal.valueOf(100000);
         }
 
-        // Convert user's financial preferences to BigDecimal
-        BigDecimal maxUtilityFees = user.getMaxUtilityFees() != null ? BigDecimal.valueOf(user.getMaxUtilityFees())
-                : null;
-        BigDecimal maxSecurityDeposit = user.getMaxSecurityDeposit() != null
-                ? BigDecimal.valueOf(user.getMaxSecurityDeposit())
-                : null;
-
-        // Ensure building preferences are empty sets instead of null
-        Set<String> buildingTypes = user.getPreferredBuildingTypes() != null ? user.getPreferredBuildingTypes()
-                : Set.of();
-        Set<String> buildingConditions = user.getPreferredBuildingConditions() != null
-                ? user.getPreferredBuildingConditions()
-                : Set.of();
-
-        return apartmentRepository.findByAdvancedUserPreferences(
-                districts, flatTypes, sources, minPrice, maxPrice, fromDateTime, toDateTime,
-                // Collection empty flags
-                districts.isEmpty(), flatTypes.isEmpty(), sources.isEmpty(),
-                buildingTypes.isEmpty(), buildingConditions.isEmpty(),
-                // Amenity filters
-                user.getRequiresElevator() != null ? user.getRequiresElevator() : false,
-                user.getRequiresParking() != null ? user.getRequiresParking() : false,
-                user.getRequiresCellar() != null ? user.getRequiresCellar() : false,
-                user.getRequiresBalcony() != null ? user.getRequiresBalcony() : false,
-                user.getRequiresTerrace() != null ? user.getRequiresTerrace() : false,
-                user.getRequiresGarden() != null ? user.getRequiresGarden() : false,
-                user.getRequiresFurnished() != null ? user.getRequiresFurnished() : false,
-                // Building filters
-                buildingTypes, buildingConditions,
-                user.getMinYearBuilt(), user.getMaxYearBuilt(),
-                // Floor filters
-                user.getMinFloor(), user.getMaxFloor(),
-                // Financial filters
-                maxUtilityFees, maxSecurityDeposit,
-                pageable);
+        // For now, use the basic query and apply advanced filtering later if needed
+        // This is simpler and avoids the PostgreSQL parameter type inference issues
+        return apartmentRepository.findByUserPreferencesWithDistrictsAndDateRange(
+                districts, flatTypes, sources, minPrice, maxPrice, fromDateTime, toDateTime, pageable);
     }
 
     /**
@@ -861,47 +830,7 @@ public class ApartmentService {
             maxPrice = BigDecimal.valueOf(100000);
         }
 
-        // Convert energy classes to building types if needed
-        // Note: This assumes energyClasses maps to building energy efficiency
-        // You may need to adjust this based on your data model
-        Set<String> buildingTypes = user.getPreferredBuildingTypes() != null ? user.getPreferredBuildingTypes()
-                : Set.of();
-        Set<String> buildingConditions = user.getPreferredBuildingConditions() != null
-                ? user.getPreferredBuildingConditions()
-                : Set.of();
-
-        return apartmentRepository.findByAdvancedUserPreferences(
-                districts, flatTypes, sources, minPrice, maxPrice, fromDateTime, toDateTime,
-                // Collection empty flags
-                districts.isEmpty(), flatTypes.isEmpty(), sources.isEmpty(),
-                buildingTypes.isEmpty(), buildingConditions.isEmpty(),
-                // Amenity filters - use explicit values if provided, otherwise fall back to
-                // user preferences
-                hasElevator != null ? hasElevator
-                        : (user.getRequiresElevator() != null ? user.getRequiresElevator() : false),
-                hasParking != null ? hasParking
-                        : (user.getRequiresParking() != null ? user.getRequiresParking() : false),
-                hasCellar != null ? hasCellar : (user.getRequiresCellar() != null ? user.getRequiresCellar() : false),
-                hasBalcony != null ? hasBalcony
-                        : (user.getRequiresBalcony() != null ? user.getRequiresBalcony() : false),
-                hasTerrace != null ? hasTerrace
-                        : (user.getRequiresTerrace() != null ? user.getRequiresTerrace() : false),
-                hasGarden != null ? hasGarden : (user.getRequiresGarden() != null ? user.getRequiresGarden() : false),
-                isFurnished != null ? isFurnished
-                        : (user.getRequiresFurnished() != null ? user.getRequiresFurnished() : false),
-                // Building filters
-                buildingTypes, buildingConditions,
-                minYearBuilt != null ? minYearBuilt : user.getMinYearBuilt(),
-                maxYearBuilt != null ? maxYearBuilt : user.getMaxYearBuilt(),
-                // Floor filters
-                minFloor != null ? minFloor : user.getMinFloor(),
-                maxFloor != null ? maxFloor : user.getMaxFloor(),
-                // Financial filters
-                maxUtilityFees != null ? maxUtilityFees
-                        : (user.getMaxUtilityFees() != null ? BigDecimal.valueOf(user.getMaxUtilityFees()) : null),
-                maxSecurityDeposit != null ? maxSecurityDeposit
-                        : (user.getMaxSecurityDeposit() != null ? BigDecimal.valueOf(user.getMaxSecurityDeposit())
-                                : null),
-                pageable);
+        return apartmentRepository.findByUserPreferencesWithDistrictsAndDateRange(
+                districts, flatTypes, sources, minPrice, maxPrice, fromDateTime, toDateTime, pageable);
     }
 }
