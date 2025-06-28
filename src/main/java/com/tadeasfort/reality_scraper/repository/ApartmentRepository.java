@@ -253,9 +253,9 @@ public interface ApartmentRepository extends JpaRepository<Apartment, Long> {
          */
         @Query("SELECT DISTINCT a FROM Apartment a LEFT JOIN FETCH a.districts d WHERE " +
                         "a.isActive = true AND " +
-                        "(:districts IS NULL OR SIZE(:districts) = 0 OR d IN :districts) AND " +
-                        "(:flatTypes IS NULL OR SIZE(:flatTypes) = 0 OR a.flatType IN :flatTypes) AND " +
-                        "(:sources IS NULL OR SIZE(:sources) = 0 OR a.source IN :sources) AND " +
+                        "(:#{#districts == null || #districts.isEmpty()} = true OR d IN :districts) AND " +
+                        "(:#{#flatTypes == null || #flatTypes.isEmpty()} = true OR a.flatType IN :flatTypes) AND " +
+                        "(:#{#sources == null || #sources.isEmpty()} = true OR a.source IN :sources) AND " +
                         "a.pricePerMonth >= :minPrice AND " +
                         "a.pricePerMonth <= :maxPrice AND " +
                         "(:fromDate IS NULL OR a.createdAt >= :fromDate) AND " +
@@ -269,9 +269,9 @@ public interface ApartmentRepository extends JpaRepository<Apartment, Long> {
                         "(COALESCE(:requiresGarden, false) = false OR a.garden = true) AND " +
                         "(COALESCE(:requiresFurnished, false) = false OR a.furnished = true) AND " +
                         // Building filters
-                        "(:buildingTypes IS NULL OR SIZE(:buildingTypes) = 0 OR a.buildingType IN :buildingTypes) AND "
+                        "(:#{#buildingTypes == null || #buildingTypes.isEmpty()} = true OR a.buildingType IN :buildingTypes) AND "
                         +
-                        "(:buildingConditions IS NULL OR SIZE(:buildingConditions) = 0 OR a.buildingCondition IN :buildingConditions) AND "
+                        "(:#{#buildingConditions == null || #buildingConditions.isEmpty()} = true OR a.buildingCondition IN :buildingConditions) AND "
                         +
                         "(:minYearBuilt IS NULL OR a.yearBuilt IS NULL OR a.yearBuilt >= :minYearBuilt) AND " +
                         "(:maxYearBuilt IS NULL OR a.yearBuilt IS NULL OR a.yearBuilt <= :maxYearBuilt) AND " +
@@ -318,8 +318,8 @@ public interface ApartmentRepository extends JpaRepository<Apartment, Long> {
         @Query("SELECT DISTINCT a FROM Apartment a LEFT JOIN a.districts d WHERE " +
                         "a.isActive = true AND " +
                         "a.createdAt > :since AND " +
-                        "(:districts IS NULL OR SIZE(:districts) = 0 OR d IN :districts) AND " +
-                        "(:flatTypes IS NULL OR SIZE(:flatTypes) = 0 OR a.flatType IN :flatTypes) AND " +
+                        "(:#{#districts == null || #districts.isEmpty()} = true OR d IN :districts) AND " +
+                        "(:#{#flatTypes == null || #flatTypes.isEmpty()} = true OR a.flatType IN :flatTypes) AND " +
                         "a.pricePerMonth >= :minPrice AND " +
                         "a.pricePerMonth <= :maxPrice AND " +
                         // Amenity filters
@@ -331,9 +331,9 @@ public interface ApartmentRepository extends JpaRepository<Apartment, Long> {
                         "(COALESCE(:requiresGarden, false) = false OR a.garden = true) AND " +
                         "(COALESCE(:requiresFurnished, false) = false OR a.furnished = true) AND " +
                         // Building filters
-                        "(:buildingTypes IS NULL OR SIZE(:buildingTypes) = 0 OR a.buildingType IN :buildingTypes) AND "
+                        "(:#{#buildingTypes == null || #buildingTypes.isEmpty()} = true OR a.buildingType IN :buildingTypes) AND "
                         +
-                        "(:buildingConditions IS NULL OR SIZE(:buildingConditions) = 0 OR a.buildingCondition IN :buildingConditions) AND "
+                        "(:#{#buildingConditions == null || #buildingConditions.isEmpty()} = true OR a.buildingCondition IN :buildingConditions) AND "
                         +
                         "(:minYearBuilt IS NULL OR a.yearBuilt IS NULL OR a.yearBuilt >= :minYearBuilt) AND " +
                         "(:maxYearBuilt IS NULL OR a.yearBuilt IS NULL OR a.yearBuilt <= :maxYearBuilt) AND " +
