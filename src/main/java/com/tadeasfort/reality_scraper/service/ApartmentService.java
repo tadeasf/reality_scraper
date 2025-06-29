@@ -868,4 +868,35 @@ public class ApartmentService {
         return apartmentRepository.findByUserPreferencesWithDistrictsAndDateRange(
                 districts, flatTypes, sources, minPrice, maxPrice, fromDateTime, toDateTime, pageable);
     }
+
+    /**
+     * Find apartments by subdistrict with filters
+     */
+    public Page<Apartment> findBySubdistrictWithFilters(
+            String subdistrict,
+            Set<User.FlatType> flatTypes,
+            Set<Apartment.ApartmentSource> sources,
+            BigDecimal minPrice,
+            BigDecimal maxPrice,
+            Pageable pageable) {
+
+        if (subdistrict == null || subdistrict.isEmpty()) {
+            // Fall back to regular search if no subdistrict specified
+            return apartmentRepository.findByUserPreferences(
+                    null,
+                    flatTypes,
+                    sources,
+                    minPrice != null ? minPrice : BigDecimal.ZERO,
+                    maxPrice != null ? maxPrice : new BigDecimal(1000000),
+                    pageable);
+        }
+
+        return apartmentRepository.findBySubdistrictInAddressAndFilters(
+                subdistrict,
+                flatTypes,
+                sources,
+                minPrice != null ? minPrice : BigDecimal.ZERO,
+                maxPrice != null ? maxPrice : new BigDecimal(1000000),
+                pageable);
+    }
 }

@@ -248,4 +248,35 @@ public interface ApartmentRepository extends JpaRepository<Apartment, Long> {
         @Query("SELECT a FROM Apartment a LEFT JOIN FETCH a.districts WHERE a.id = :id")
         Optional<Apartment> findByIdWithDistricts(@Param("id") Long id);
 
+        /**
+         * Find apartments that have an address containing the specified subdistrict
+         */
+        @Query("SELECT a FROM Apartment a WHERE " +
+                        "a.isActive = true AND " +
+                        "LOWER(a.address) LIKE LOWER(CONCAT('%', :subdistrict, '%')) " +
+                        "ORDER BY a.createdAt DESC")
+        Page<Apartment> findBySubdistrictInAddress(
+                        @Param("subdistrict") String subdistrict,
+                        Pageable pageable);
+
+        /**
+         * Find apartments that have an address containing the specified subdistrict
+         * with more filters
+         */
+        @Query("SELECT a FROM Apartment a WHERE " +
+                        "a.isActive = true AND " +
+                        "LOWER(a.address) LIKE LOWER(CONCAT('%', :subdistrict, '%')) AND " +
+                        "(:flatTypes IS NULL OR a.flatType IN :flatTypes) AND " +
+                        "(:sources IS NULL OR a.source IN :sources) AND " +
+                        "a.pricePerMonth >= :minPrice AND " +
+                        "a.pricePerMonth <= :maxPrice " +
+                        "ORDER BY a.createdAt DESC")
+        Page<Apartment> findBySubdistrictInAddressAndFilters(
+                        @Param("subdistrict") String subdistrict,
+                        @Param("flatTypes") Set<User.FlatType> flatTypes,
+                        @Param("sources") Set<Apartment.ApartmentSource> sources,
+                        @Param("minPrice") BigDecimal minPrice,
+                        @Param("maxPrice") BigDecimal maxPrice,
+                        Pageable pageable);
+
 }
