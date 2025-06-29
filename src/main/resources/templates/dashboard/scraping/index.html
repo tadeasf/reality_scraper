@@ -628,11 +628,17 @@
     <script>
         // Time filter functions
         function setLastRun() {
+            const fromDateInput = document.querySelector('input[name="fromDate"]');
+            const toDateInput = document.querySelector('input[name="toDate"]');
+
+            // Check if inputs exist before trying to access them
+            if (!fromDateInput || !toDateInput) return;
+
             const lastRunDate = /*[[${jobInfo?.lastExecution}]]*/ null;
             if (lastRunDate) {
                 const date = new Date(lastRunDate);
-                document.querySelector('input[name="fromDate"]').value = formatDateForInput(date);
-                document.querySelector('input[name="toDate"]').value = formatDateForInput(new Date());
+                fromDateInput.value = formatDateForInput(date);
+                toDateInput.value = formatDateForInput(new Date());
             } else {
                 // If no last run, show last 24 hours
                 setLastWeek();
@@ -640,17 +646,29 @@
         }
 
         function setLastWeek() {
+            const fromDateInput = document.querySelector('input[name="fromDate"]');
+            const toDateInput = document.querySelector('input[name="toDate"]');
+
+            // Check if inputs exist before trying to access them
+            if (!fromDateInput || !toDateInput) return;
+
             const now = new Date();
             const lastWeek = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
-            document.querySelector('input[name="fromDate"]').value = formatDateForInput(lastWeek);
-            document.querySelector('input[name="toDate"]').value = formatDateForInput(now);
+            fromDateInput.value = formatDateForInput(lastWeek);
+            toDateInput.value = formatDateForInput(now);
         }
 
         function setLastMonth() {
+            const fromDateInput = document.querySelector('input[name="fromDate"]');
+            const toDateInput = document.querySelector('input[name="toDate"]');
+
+            // Check if inputs exist before trying to access them
+            if (!fromDateInput || !toDateInput) return;
+
             const now = new Date();
             const lastMonth = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
-            document.querySelector('input[name="fromDate"]').value = formatDateForInput(lastMonth);
-            document.querySelector('input[name="toDate"]').value = formatDateForInput(now);
+            fromDateInput.value = formatDateForInput(lastMonth);
+            toDateInput.value = formatDateForInput(now);
         }
 
         function formatDateForInput(date) {
@@ -661,7 +679,8 @@
 
         // Set default to last run on page load
         document.addEventListener('DOMContentLoaded', function () {
-            if (!document.querySelector('input[name="fromDate"]').value) {
+            const fromDateInput = document.querySelector('input[name="fromDate"]');
+            if (fromDateInput && !fromDateInput.value) {
                 setLastRun();
             }
         });
