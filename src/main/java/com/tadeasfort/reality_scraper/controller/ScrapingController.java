@@ -2,7 +2,6 @@ package com.tadeasfort.reality_scraper.controller;
 
 import com.tadeasfort.reality_scraper.model.Apartment;
 import com.tadeasfort.reality_scraper.model.User;
-import com.tadeasfort.reality_scraper.repository.ApartmentRepository;
 import com.tadeasfort.reality_scraper.service.ApartmentService;
 import com.tadeasfort.reality_scraper.service.ScrapingJobService;
 import com.tadeasfort.reality_scraper.util.SubdistrictMapping;
@@ -36,7 +35,6 @@ public class ScrapingController {
     private final ApartmentService apartmentService;
     private final ScrapingJobService scrapingJobService;
     private final MessageSource messageSource;
-    private final ApartmentRepository apartmentRepository;
 
     /**
      * Show scraping dashboard
