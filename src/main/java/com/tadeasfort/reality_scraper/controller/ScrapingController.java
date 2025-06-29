@@ -269,6 +269,13 @@ public class ScrapingController {
                 return "redirect:/dashboard/scraping";
             }
 
+            // Check if user has active subscription or trial
+            if (!user.canAccessPremiumFeatures()) {
+                redirectAttributes.addFlashAttribute("errorMessage",
+                        "Premium subscription required for automatic apartment monitoring. Please subscribe to continue.");
+                return "redirect:/dashboard";
+            }
+
             // Allow starting scraping even without specific preferences - will scrape all
             // apartments
 

@@ -117,6 +117,17 @@ public class UserService implements UserDetailsService {
         eventPublisher.publishEvent(new UserEmailVerifiedEvent(this, user.getId()));
 
         log.info("Email verified for user: {}", user.getEmail());
+
+        // Start trial if user has verified email, set preferences, and hasn't started
+        // trial yet
+        if (user.getSubscriptionStatus() == User.SubscriptionStatus.NONE &&
+                hasValidPreferences(user)) {
+
+            user.startTrial();
+            userRepository.save(user);
+            log.info("Started 24-hour trial for user: {}", user.getEmail());
+        }
+
         return true;
     }
 
@@ -279,6 +290,10 @@ public class UserService implements UserDetailsService {
                 user.hasFloorRequirements(),
                 user.hasFinancialRequirements(),
                 user.hasEnergyRequirements());
+
+        // Start trial if user is eligible (email verified, preferences set, no existing
+        // subscription)
+        startTrialIfEligible(user);
     }
 
     @Transactional
@@ -389,5 +404,24 @@ public class UserService implements UserDetailsService {
                 .filter(user -> (user.getPreferredFlatTypes() != null && !user.getPreferredFlatTypes().isEmpty()) ||
                         (user.getPreferredDistricts() != null && !user.getPreferredDistricts().isEmpty()))
                 .toList();
+    }
+
+    @Transactional
+    public void startTrialIfEligible(User user) {
+        // Start trial if user has verified email, set preferences, and hasn't started
+        // trial yet
+        if (user.isEmailVerified() &&
+                user.getSubscriptionStatus() == User.SubscriptionStatus.NONE &&
+                hasValidPreferences(user)) {
+
+            user.startTrial();
+            userRepository.save(user);
+            log.info("Started 24-hour trial for user: {}", user.getEmail());
+        }
+    }
+
+    private boolean hasValidPreferences(User user) {
+        return (user.getPreferredFlatTypes() != null && !user.getPreferredFlatTypes().isEmpty()) ||
+                (user.getPreferredDistricts() != null && !user.getPreferredDistricts().isEmpty());
     }
 }

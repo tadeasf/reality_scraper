@@ -177,6 +177,13 @@
 			<version>2.0.1</version>
 			<scope>test</scope>
 		</dependency>
+
+		<!-- Stripe Java SDK -->
+		<dependency>
+			<groupId>com.stripe</groupId>
+			<artifactId>stripe-java</artifactId>
+			<version>25.12.0</version>
+		</dependency>
 	</dependencies>
 
 	<build>
