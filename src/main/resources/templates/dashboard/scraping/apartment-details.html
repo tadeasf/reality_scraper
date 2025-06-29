@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{base :: layout(~{::title}, ~{::main})}">
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+    th:replace="~{base :: layout(~{::title}, ~{::main})}">
 
 <head>
     <title th:text="#{apartment.details.title} + ' - ' + #{app.name}">Apartment Details - Najdi Byt</title>
