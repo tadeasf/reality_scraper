@@ -4,6 +4,7 @@ import com.tadeasfort.reality_scraper.model.Apartment;
 import com.tadeasfort.reality_scraper.model.User;
 import com.tadeasfort.reality_scraper.service.ApartmentService;
 import com.tadeasfort.reality_scraper.service.ScrapingJobService;
+import com.tadeasfort.reality_scraper.service.UserService;
 import com.tadeasfort.reality_scraper.util.SubdistrictMapping;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -36,6 +37,7 @@ public class ScrapingController {
     private final ApartmentService apartmentService;
     private final ScrapingJobService scrapingJobService;
     private final MessageSource messageSource;
+    private final UserService userService;
 
     // Available sources (only those with implemented scrapers)
     private static final Set<Apartment.ApartmentSource> AVAILABLE_SOURCES = Set.of(
@@ -106,6 +108,13 @@ public class ScrapingController {
 
             return "dashboard/scraping/index";
         }
+
+        // Fetch user with preferences to avoid lazy loading issues
+        User userWithPreferences = userService.findByIdWithPreferences(user.getId())
+                .orElse(user);
+
+        // Use the user with preferences for all preference-related operations
+        user = userWithPreferences;
 
         // Check if user has preferences
         boolean hasPreferences = user.getPreferredFlatTypes() != null && !user.getPreferredFlatTypes().isEmpty() ||
