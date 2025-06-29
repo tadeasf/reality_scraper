@@ -279,4 +279,22 @@ public interface ApartmentRepository extends JpaRepository<Apartment, Long> {
                         @Param("maxPrice") BigDecimal maxPrice,
                         Pageable pageable);
 
+        /**
+         * Find apartments that have a specific subdistrict
+         */
+        Page<Apartment> findBySubdistrictAndIsActiveTrueOrderByCreatedAtDesc(
+                        String subdistrict,
+                        Pageable pageable);
+
+        /**
+         * Check if any apartments exist with the given subdistrict
+         */
+        boolean existsBySubdistrict(String subdistrict);
+
+        /**
+         * Count apartments by subdistrict
+         */
+        @Query("SELECT a.subdistrict, COUNT(a) FROM Apartment a WHERE a.isActive = true AND a.subdistrict IS NOT NULL GROUP BY a.subdistrict")
+        List<Object[]> countActiveApartmentsBySubdistrict();
+
 }

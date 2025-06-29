@@ -534,6 +534,18 @@
                             <span class="ml-1" th:text="${apartment.districtsDisplay}">Districts</span>
                         </div>
 
+                        <div th:if="${apartment.address}" class="mb-3">
+                            <span class="text-sm text-gray-600 dark:text-gray-400"
+                                th:text="#{apartment.card.address} + ':'">Address:</span>
+                            <span class="ml-1" th:text="${apartment.address}">Address</span>
+                        </div>
+
+                        <div th:if="${apartment.subdistrict}" class="mb-3">
+                            <span class="text-sm text-gray-600 dark:text-gray-400"
+                                th:text="#{apartment.card.subdistrict} + ':'">Subdistrict:</span>
+                            <span class="ml-1" th:text="${apartment.subdistrict}">Subdistrict</span>
+                        </div>
+
                         <div class="flex justify-between items-center">
                             <div class="flex space-x-2">
                                 <span th:if="${apartment.elevator == true}"

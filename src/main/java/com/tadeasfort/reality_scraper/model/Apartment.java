@@ -59,6 +59,9 @@ public class Apartment {
     @Column(nullable = false)
     private String address;
 
+    @Column(name = "subdistrict")
+    private String subdistrict;
+
     @ElementCollection(targetClass = User.PragueDistrict.class)
     @JoinTable(name = "apartment_districts", joinColumns = @JoinColumn(name = "apartment_id"))
     @Column(name = "district")

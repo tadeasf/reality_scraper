@@ -55,6 +55,12 @@
                         <span class="ml-2" th:text="${apartment.address}">Address</span>
                     </div>
 
+                    <div th:if="${apartment.subdistrict}">
+                        <span class="text-sm text-gray-600 dark:text-gray-400"
+                            th:text="#{apartment.details.subdistrict}">Subdistrict:</span>
+                        <span class="ml-2" th:text="${apartment.subdistrict}">Subdistrict</span>
+                    </div>
+
                     <div th:if="${apartment.floorNumber != null}">
                         <span class="text-sm text-gray-600 dark:text-gray-400"
                             th:text="#{apartment.details.floor}">Floor:</span>
