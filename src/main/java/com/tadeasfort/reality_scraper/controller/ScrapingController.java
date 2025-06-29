@@ -71,6 +71,29 @@ public class ScrapingController {
             @RequestParam(required = false) BigDecimal maxUtilityFees,
             @RequestParam(required = false) BigDecimal maxSecurityDeposit) {
 
+        // Check if user is null (might happen if session expired or authentication
+        // issue)
+        if (user == null) {
+            // Add user to model as null to prevent template errors
+            model.addAttribute("user", null);
+            model.addAttribute("hasPreferences", false);
+            model.addAttribute("hasActiveJob", false);
+            model.addAttribute("jobInfo", null);
+            model.addAttribute("stats", apartmentService.getApartmentStatistics());
+
+            // Add enum values for dropdowns
+            model.addAttribute("allDistricts", User.PragueDistrict.values());
+            model.addAttribute("allFlatTypes", User.FlatType.values());
+            model.addAttribute("allSources", Apartment.ApartmentSource.values());
+
+            // Add all known subdistricts for filtering
+            model.addAttribute("allSubdistricts", SubdistrictMapping.getSubdistrictMapping().keySet().stream()
+                    .sorted()
+                    .collect(Collectors.toList()));
+
+            return "dashboard/scraping/index";
+        }
+
         // Check if user has preferences
         boolean hasPreferences = user.getPreferredFlatTypes() != null && !user.getPreferredFlatTypes().isEmpty() ||
                 user.getPreferredDistricts() != null && !user.getPreferredDistricts().isEmpty();
@@ -212,6 +235,14 @@ public class ScrapingController {
             @RequestParam(defaultValue = "1") int intervalHours,
             RedirectAttributes redirectAttributes) {
 
+        // Check if user is null (might happen if session expired)
+        if (user == null) {
+            redirectAttributes.addFlashAttribute("errorMessage",
+                    messageSource.getMessage("error.session.expired", null,
+                            "Your session has expired. Please log in again.", LocaleContextHolder.getLocale()));
+            return "redirect:/auth/login";
+        }
+
         try {
             // Check if user email is verified
             if (!user.isEmailVerified()) {
@@ -252,6 +283,14 @@ public class ScrapingController {
     @PostMapping("/stop")
     public String stopScrapingJob(@AuthenticationPrincipal User user, RedirectAttributes redirectAttributes) {
 
+        // Check if user is null (might happen if session expired)
+        if (user == null) {
+            redirectAttributes.addFlashAttribute("errorMessage",
+                    messageSource.getMessage("error.session.expired", null,
+                            "Your session has expired. Please log in again.", LocaleContextHolder.getLocale()));
+            return "redirect:/auth/login";
+        }
+
         try {
             scrapingJobService.removeUserScrapingJob(user.getId());
             redirectAttributes.addFlashAttribute("successMessage",
@@ -272,6 +311,14 @@ public class ScrapingController {
      */
     @GetMapping("/apartment/{id}")
     public String viewApartment(@PathVariable Long id, Model model, @AuthenticationPrincipal User user) {
+
+        // Check if user is null (might happen if session expired)
+        if (user == null) {
+            model.addAttribute("errorMessage",
+                    messageSource.getMessage("error.session.expired", null,
+                            "Your session has expired. Please log in again.", LocaleContextHolder.getLocale()));
+            return "redirect:/auth/login";
+        }
 
         Apartment apartment = apartmentService.findByIdWithDistricts(id)
                 .orElseThrow(() -> new RuntimeException("Apartment not found"));
@@ -298,6 +345,14 @@ public class ScrapingController {
     public String updateScrapingInterval(@AuthenticationPrincipal User user,
             @RequestParam int intervalHours,
             RedirectAttributes redirectAttributes) {
+
+        // Check if user is null (might happen if session expired)
+        if (user == null) {
+            redirectAttributes.addFlashAttribute("errorMessage",
+                    messageSource.getMessage("error.session.expired", null,
+                            "Your session has expired. Please log in again.", LocaleContextHolder.getLocale()));
+            return "redirect:/auth/login";
+        }
 
         try {
             scrapingJobService.updateUserScrapingJobInterval(user.getId(), intervalHours);
