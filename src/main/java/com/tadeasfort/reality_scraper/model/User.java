@@ -187,6 +187,26 @@ public class User implements UserDetails {
     @Column(name = "cookie_consent_user_agent")
     private String cookieConsentUserAgent;
 
+    // Subscription fields
+    @Column(name = "stripe_customer_id")
+    private String stripeCustomerId;
+
+    @Column(name = "subscription_status")
+    @Enumerated(EnumType.STRING)
+    private SubscriptionStatus subscriptionStatus = SubscriptionStatus.NONE;
+
+    @Column(name = "subscription_id")
+    private String subscriptionId;
+
+    @Column(name = "trial_end_date")
+    private LocalDateTime trialEndDate;
+
+    @Column(name = "subscription_current_period_end")
+    private LocalDateTime subscriptionCurrentPeriodEnd;
+
+    @Column(name = "subscription_price_id")
+    private String subscriptionPriceId;
+
     // UserDetails implementation
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
@@ -253,8 +273,51 @@ public class User implements UserDetails {
         return preferredEnergyClasses != null && !preferredEnergyClasses.isEmpty();
     }
 
+    // Subscription helper methods
+    public boolean hasActiveSubscription() {
+        return subscriptionStatus == SubscriptionStatus.ACTIVE ||
+                subscriptionStatus == SubscriptionStatus.TRIAL;
+    }
+
+    public boolean isInTrialPeriod() {
+        return subscriptionStatus == SubscriptionStatus.TRIAL &&
+                trialEndDate != null &&
+                LocalDateTime.now().isBefore(trialEndDate);
+    }
+
+    public boolean hasTrialExpired() {
+        return trialEndDate != null && LocalDateTime.now().isAfter(trialEndDate);
+    }
+
+    public void startTrial() {
+        this.subscriptionStatus = SubscriptionStatus.TRIAL;
+        this.trialEndDate = LocalDateTime.now().plusHours(24); // 24-hour trial
+    }
+
+    public boolean canAccessPremiumFeatures() {
+        return hasActiveSubscription() || isInTrialPeriod();
+    }
+
+    public long getTrialHoursRemaining() {
+        if (trialEndDate == null || hasTrialExpired()) {
+            return 0;
+        }
+        return java.time.Duration.between(LocalDateTime.now(), trialEndDate).toHours();
+    }
+
     public enum Role {
         USER, ADMIN
+    }
+
+    public enum SubscriptionStatus {
+        NONE, // No subscription
+        TRIAL, // In free trial period
+        ACTIVE, // Active paid subscription
+        PAST_DUE, // Payment failed, subscription past due
+        CANCELED, // Subscription canceled
+        UNPAID, // Subscription unpaid
+        INCOMPLETE, // Subscription incomplete (payment action required)
+        INCOMPLETE_EXPIRED // Subscription expired during setup
     }
 
     public enum FlatType {

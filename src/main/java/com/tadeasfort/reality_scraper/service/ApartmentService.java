@@ -414,6 +414,11 @@ public class ApartmentService {
         }
 
         try {
+            // Extract subdistrict from address if not already set
+            if (apartment.getSubdistrict() == null && apartment.getAddress() != null) {
+                apartment.setSubdistrict(extractSubdistrictFromAddress(apartment.getAddress()));
+            }
+
             Optional<Apartment> existingApartment = apartmentRepository.findBySourceAndExternalId(
                     apartment.getSource(),
                     apartment.getExternalId());
@@ -436,6 +441,26 @@ public class ApartmentService {
             // Re-throw to let caller handle the error count
             throw e;
         }
+    }
+
+    /**
+     * Extract subdistrict from address by finding known subdistricts
+     */
+    private String extractSubdistrictFromAddress(String address) {
+        if (address == null || address.trim().isEmpty()) {
+            return null;
+        }
+
+        String normalizedAddress = address.toLowerCase().trim();
+
+        // Check for each known subdistrict in the address
+        for (String subdistrict : SubdistrictMapping.getSubdistrictMapping().keySet()) {
+            if (normalizedAddress.contains(subdistrict)) {
+                return subdistrict;
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -512,6 +537,12 @@ public class ApartmentService {
         }
         if (scraped.getMainImageUrl() != null) {
             existing.setMainImageUrl(scraped.getMainImageUrl());
+        }
+        if (scraped.getSubdistrict() != null) {
+            existing.setSubdistrict(scraped.getSubdistrict());
+        } else if (existing.getSubdistrict() == null && existing.getAddress() != null) {
+            // Try to extract subdistrict if not already set
+            existing.setSubdistrict(extractSubdistrictFromAddress(existing.getAddress()));
         }
 
         // Update districts if provided
@@ -719,6 +750,25 @@ public class ApartmentService {
                 .toList();
     }
 
+    /**
+     * Find apartments by subdistrict
+     */
+    public Page<Apartment> findBySubdistrict(String subdistrict, Pageable pageable) {
+        return apartmentRepository.findBySubdistrictAndIsActiveTrueOrderByCreatedAtDesc(subdistrict, pageable);
+    }
+
+    /**
+     * Get count of active apartments by subdistrict
+     */
+    public List<SubdistrictStats> getActiveApartmentsBySubdistrict() {
+        return apartmentRepository.countActiveApartmentsBySubdistrict()
+                .stream()
+                .map(result -> new SubdistrictStats(
+                        (String) result[0],
+                        ((Number) result[1]).longValue()))
+                .toList();
+    }
+
     // DTOs for statistics
     public record ApartmentStatistics(
             long totalApartments,
@@ -730,6 +780,11 @@ public class ApartmentService {
 
     public record SourceStats(
             Apartment.ApartmentSource source,
+            long count) {
+    }
+
+    public record SubdistrictStats(
+            String subdistrict,
             long count) {
     }
 
@@ -867,5 +922,36 @@ public class ApartmentService {
 
         return apartmentRepository.findByUserPreferencesWithDistrictsAndDateRange(
                 districts, flatTypes, sources, minPrice, maxPrice, fromDateTime, toDateTime, pageable);
+    }
+
+    /**
+     * Find apartments by subdistrict with filters
+     */
+    public Page<Apartment> findBySubdistrictWithFilters(
+            String subdistrict,
+            Set<User.FlatType> flatTypes,
+            Set<Apartment.ApartmentSource> sources,
+            BigDecimal minPrice,
+            BigDecimal maxPrice,
+            Pageable pageable) {
+
+        if (subdistrict == null || subdistrict.isEmpty()) {
+            // Fall back to regular search if no subdistrict specified
+            return apartmentRepository.findByUserPreferences(
+                    null,
+                    flatTypes,
+                    sources,
+                    minPrice != null ? minPrice : BigDecimal.ZERO,
+                    maxPrice != null ? maxPrice : new BigDecimal(1000000),
+                    pageable);
+        }
+
+        return apartmentRepository.findBySubdistrictInAddressAndFilters(
+                subdistrict,
+                flatTypes,
+                sources,
+                minPrice != null ? minPrice : BigDecimal.ZERO,
+                maxPrice != null ? maxPrice : new BigDecimal(1000000),
+                pageable);
     }
 }

@@ -1,4 +1,4 @@
-- stripe integration
+- fix broken subdistrict mapping
 - build new modules:
 https://www.ceskereality.cz/pronajem/byty/hlavni-mesto-praha/nejlevnejsi/
 https://www.hledambyt.cz/pronajem/byty/praha/

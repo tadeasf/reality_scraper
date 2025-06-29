@@ -228,9 +228,12 @@ public class SecurityConfig {
                                                 // API endpoints
                                                 .requestMatchers("/api/public/**").permitAll()
 
+                                                // Webhook endpoints (need to be public for external services)
+                                                .requestMatchers("/webhook/**").permitAll()
+
                                                 // Protected endpoints
                                                 .requestMatchers("/dashboard/**", "/profile/**", "/api/user/**",
-                                                                "/api/v1/**")
+                                                                "/api/v1/**", "/subscription/**")
                                                 .authenticated()
 
                                                 // Admin endpoints
