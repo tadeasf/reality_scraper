@@ -8,6 +8,8 @@ import com.tadeasfort.reality_scraper.service.UserService;
 import com.tadeasfort.reality_scraper.util.SubdistrictMapping;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.MessageSource;
+import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -35,6 +37,7 @@ public class ScrapingController {
     private final ApartmentService apartmentService;
     private final ScrapingJobService scrapingJobService;
     private final UserService userService;
+    private final MessageSource messageSource;
 
     /**
      * Show scraping dashboard
@@ -265,14 +268,16 @@ public class ScrapingController {
             // Check if user email is verified
             if (!user.isEmailVerified()) {
                 redirectAttributes.addFlashAttribute("errorMessage",
-                        "Please verify your email address before starting automatic scraping. Check your inbox for the verification link.");
+                        messageSource.getMessage("subscription.error.email.not.verified", null,
+                                LocaleContextHolder.getLocale()));
                 return "redirect:/dashboard/scraping";
             }
 
             // Check if user has active subscription or trial
             if (!user.canAccessPremiumFeatures()) {
                 redirectAttributes.addFlashAttribute("errorMessage",
-                        "Premium subscription required for automatic apartment monitoring. Please subscribe to continue.");
+                        messageSource.getMessage("subscription.error.premium.required", null,
+                                LocaleContextHolder.getLocale()));
                 return "redirect:/dashboard";
             }
 
@@ -281,7 +286,8 @@ public class ScrapingController {
 
             scrapingJobService.scheduleUserScrapingJob(user.getId(), intervalHours);
             redirectAttributes.addFlashAttribute("successMessage",
-                    "Scraping job started successfully! It will run every " + intervalHours + " hours.");
+                    messageSource.getMessage("subscription.success.job.started", new Object[] { intervalHours },
+                            LocaleContextHolder.getLocale()));
 
         } catch (Exception e) {
             log.error("Failed to start scraping job for user {}: {}", user.getId(), e.getMessage());
@@ -300,7 +306,9 @@ public class ScrapingController {
 
         try {
             scrapingJobService.removeUserScrapingJob(user.getId());
-            redirectAttributes.addFlashAttribute("successMessage", "Scraping job stopped successfully.");
+            redirectAttributes.addFlashAttribute("successMessage",
+                    messageSource.getMessage("subscription.success.job.stopped", null,
+                            LocaleContextHolder.getLocale()));
 
         } catch (Exception e) {
             log.error("Failed to stop scraping job for user {}: {}", user.getId(), e.getMessage());
@@ -346,7 +354,8 @@ public class ScrapingController {
         try {
             scrapingJobService.updateUserScrapingJobInterval(user.getId(), intervalHours);
             redirectAttributes.addFlashAttribute("successMessage",
-                    "Scraping interval updated to " + intervalHours + " hours.");
+                    messageSource.getMessage("subscription.success.interval.updated", new Object[] { intervalHours },
+                            LocaleContextHolder.getLocale()));
 
         } catch (Exception e) {
             log.error("Failed to update scraping interval for user {}: {}", user.getId(), e.getMessage());
