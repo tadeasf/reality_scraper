@@ -10,11 +10,22 @@ Usage:
 
 Features:
 - Concurrent user simulation with configurable ramp-up
-- Randomized user preferences and timing
+- Randomized user preferences and timing (districts, apartment types, amenities, prices 20k-50k CZK)
 - Real-time progress monitoring
 - Detailed performance metrics
 - Browser resource management
 - Error handling and reporting
+
+Manual Test User Cleanup:
+By default, test users are NOT cleaned up after the test to allow scraping jobs to complete.
+To manually clean up test users after monitoring the scraping jobs, use:
+
+    curl -X POST https://najdibyt.jevrej.cz/api/v1/test-users/cleanup
+
+Or for local development:
+    curl -X POST http://localhost:8080/api/v1/test-users/cleanup
+
+Wait ~5 minutes after the stress test completes before running cleanup to allow scraping jobs to finish.
 """
 
 import asyncio
@@ -64,6 +75,7 @@ class UserMetrics:
     registration_time: Optional[float] = None
     login_time: Optional[float] = None
     preferences_time: Optional[float] = None
+    browsing_time: Optional[float] = None
     scraping_start_time: Optional[float] = None
     total_time: Optional[float] = None
     success: bool = False
@@ -82,7 +94,8 @@ class TestConfiguration:
     randomize_timing: bool = True
     min_delay: float = 0.5
     max_delay: float = 3.0
-    cleanup_users: bool = True
+    cleanup_users_at_start: bool = True
+    cleanup_users_at_end: bool = False
 
 class StressTestRunner:
     """Main stress testing orchestrator"""
@@ -163,7 +176,12 @@ class StressTestRunner:
             if self.config.randomize_timing:
                 await self._random_delay()
             
-            # Step 4: Navigate to scraping and verify auto-start
+            # Step 4: Simulate realistic browsing behavior
+            await self._simulate_browsing(page, metrics)
+            if self.config.randomize_timing:
+                await self._random_delay()
+            
+            # Step 5: Verify scraping auto-start
             await self._verify_scraping_started(page, metrics)
             
             metrics.success = True
@@ -265,72 +283,288 @@ class StressTestRunner:
         async with page.expect_navigation(timeout=self.config.timeout):
             await page.click('.bg-white:nth-child(1) > div > [href="/dashboard/preferences"]')
         
-        # Randomly select apartment types (including TWO_PLUS_ONE from the recorded workflow)
-        apartment_types = ['#flatType_TWO_PLUS_ONE', '#flatType_THREE_PLUS_KK', 
-                          '#flatType_THREE_PLUS_ONE', '#flatType_FOUR_PLUS_KK']
-        selected_types = random.sample(apartment_types, random.randint(2, 4))
+        # Wait for preferences page to load completely
+        await page.wait_for_load_state('networkidle')
+        await page.wait_for_timeout(2000)  # Extra wait to ensure form is ready
         
+        logger.debug(f"User {metrics.user_id} starting to set preferences")
+        
+        # Randomly select apartment types (all available types from the recording)
+        apartment_types = [
+            '#flatType_ONE_ROOM', '#flatType_ONE_PLUS_KK', '#flatType_ONE_PLUS_ONE',
+            '#flatType_TWO_PLUS_KK', '#flatType_TWO_PLUS_ONE', '#flatType_THREE_PLUS_KK',
+            '#flatType_THREE_PLUS_ONE', '#flatType_FOUR_PLUS_KK', '#flatType_FOUR_PLUS_ONE',
+            '#flatType_FIVE_PLUS_KK', '#flatType_FIVE_PLUS_ONE', '#flatType_SIX_PLUS'
+        ]
+        selected_types = random.sample(apartment_types, random.randint(3, 6))
+        
+        logger.debug(f"User {metrics.user_id} selecting apartment types: {selected_types}")
         for apt_type in selected_types:
-            await page.click(apt_type)
+            try:
+                await page.click(apt_type)
+                await page.wait_for_timeout(200)  # Small delay between clicks
+                logger.debug(f"User {metrics.user_id} clicked {apt_type}")
+            except Exception as e:
+                logger.debug(f"User {metrics.user_id} failed to click {apt_type}: {e}")
         
-        # Randomly select districts (using districts from the recorded workflow)
-        districts = ['#district_PRAGUE_1', '#district_PRAGUE_5', '#district_PRAGUE_8']
-        selected_districts = random.sample(districts, random.randint(1, len(districts)))
+        # Randomly select districts (all Prague districts from the recording)
+        districts = [
+            '#district_PRAGUE_1', '#district_PRAGUE_2', '#district_PRAGUE_3', '#district_PRAGUE_4',
+            '#district_PRAGUE_5', '#district_PRAGUE_6', '#district_PRAGUE_7', '#district_PRAGUE_8',
+            '#district_PRAGUE_9', '#district_PRAGUE_10', '#district_PRAGUE_11', '#district_PRAGUE_12',
+            '#district_PRAGUE_13', '#district_PRAGUE_14', '#district_PRAGUE_15', '#district_PRAGUE_16',
+            '#district_PRAGUE_17', '#district_PRAGUE_18', '#district_PRAGUE_19', '#district_PRAGUE_20',
+            '#district_PRAGUE_21', '#district_PRAGUE_22'
+        ]
+        selected_districts = random.sample(districts, random.randint(4, 8))
         
+        logger.debug(f"User {metrics.user_id} selecting districts: {selected_districts}")
         for district in selected_districts:
-            await page.click(district)
+            try:
+                await page.click(district)
+                await page.wait_for_timeout(200)  # Small delay between clicks
+                logger.debug(f"User {metrics.user_id} clicked {district}")
+            except Exception as e:
+                logger.debug(f"User {metrics.user_id} failed to click {district}: {e}")
         
-        # Set price range
-        max_price = random.randint(50000, 100000)
-        await page.fill('#maxPrice', str(max_price))
+        # Set price range (20k to 50k CZK, no minimum price limit)
+        max_price = random.randint(20000, 50000)
+        logger.debug(f"User {metrics.user_id} setting max price to {max_price}")
+        try:
+            await page.click('#maxPrice')
+            await page.fill('#maxPrice', str(max_price))
+            logger.debug(f"User {metrics.user_id} set max price successfully")
+        except Exception as e:
+            logger.debug(f"User {metrics.user_id} failed to set max price: {e}")
         
-        # Randomly select amenities using correct IDs
+        # Randomly select amenities using correct IDs - some users want parking, some want elevator
         amenities = ['#requiresElevator', '#requiresParking']
+        selected_amenities = random.sample(amenities, random.randint(0, len(amenities)))
         
-        for amenity in random.sample(amenities, random.randint(0, len(amenities))):
+        logger.debug(f"User {metrics.user_id} selecting amenities: {selected_amenities}")
+        for amenity in selected_amenities:
             try:
                 await page.click(amenity)
-            except:
-                pass  # Some amenities might not be visible
+                await page.wait_for_timeout(200)
+                logger.debug(f"User {metrics.user_id} clicked {amenity}")
+            except Exception as e:
+                logger.debug(f"User {metrics.user_id} failed to click {amenity}: {e}")
         
-        # Save preferences
-        await page.click('.border-transparent')  # Save button
-        await page.wait_for_timeout(2000)  # Wait for save to complete
+        # Now scroll down to find and click the save button
+        logger.debug(f"User {metrics.user_id} scrolling down to find save button")
+        await page.mouse.wheel(0, 4440)  # Exact scroll from the recording
+        await page.wait_for_timeout(1000)  # Wait for scroll to complete
+        
+        # Try to find and click the save button with multiple strategies
+        save_clicked = False
+        
+        # Strategy 1: The most reliable - look for the submit button specifically
+        try:
+            await page.wait_for_selector('button[type="submit"]', timeout=5000)
+            await page.click('button[type="submit"]')
+            logger.info(f"User {metrics.user_id} clicked save button using submit button selector")
+            save_clicked = True
+        except Exception as e:
+            logger.debug(f"User {metrics.user_id} failed submit button approach: {e}")
+        
+        # Strategy 2: Look for button with blue background (the save button has bg-blue-600)
+        if not save_clicked:
+            try:
+                await page.click('button.bg-blue-600')
+                logger.info(f"User {metrics.user_id} clicked save button using blue background selector")
+                save_clicked = True
+            except Exception as e:
+                logger.debug(f"User {metrics.user_id} failed blue background approach: {e}")
+        
+        # Strategy 3: Look for button with specific text content
+        if not save_clicked:
+            try:
+                # Try different text variations
+                save_button_texts = [
+                    'button:has-text("Save Preferences")',
+                    'button:has-text("Uložit předvolby")', 
+                    'button:has-text("Save")',
+                    'button:has-text("Uložit")'
+                ]
+                
+                for button_text in save_button_texts:
+                    try:
+                        await page.click(button_text)
+                        logger.info(f"User {metrics.user_id} clicked save button with text: {button_text}")
+                        save_clicked = True
+                        break
+                    except:
+                        continue
+            except Exception as e:
+                logger.debug(f"User {metrics.user_id} failed text-based approach: {e}")
+        
+        # Strategy 4: More specific CSS selector targeting the actual save button 
+        if not save_clicked:
+            try:
+                # This targets the save button specifically (submit button with border-transparent and bg-blue-600)
+                await page.click('button[type="submit"].border-transparent.bg-blue-600')
+                logger.info(f"User {metrics.user_id} clicked save button using specific CSS selector")
+                save_clicked = True
+            except Exception as e:
+                logger.debug(f"User {metrics.user_id} failed specific CSS selector approach: {e}")
+        
+        if save_clicked:
+            logger.info(f"User {metrics.user_id} SUCCESSFULLY clicked save button, waiting for save to complete")
+            await page.wait_for_timeout(5000)  # Wait longer for save to complete and process
+            logger.info(f"User {metrics.user_id} preferences save completed")
+        else:
+            logger.error(f"User {metrics.user_id} FAILED to click Save Preferences button!")
+            # Take a screenshot for debugging
+            try:
+                await page.screenshot(path=f'debug_user_{metrics.user_id}_preferences_fail.png')
+                logger.error(f"User {metrics.user_id} screenshot saved: debug_user_{metrics.user_id}_preferences_fail.png")
+            except:
+                pass
+        
+        # Scroll back up (like in recording: -6000px)
+        await page.mouse.wheel(0, -6000)
         
         metrics.preferences_time = time.time() - step_start
         metrics.steps_completed.append('preferences')
         
-        logger.debug(f"User {metrics.user_id} set preferences in {metrics.preferences_time:.2f}s")
+        logger.debug(f"User {metrics.user_id} completed preferences setup in {metrics.preferences_time:.2f}s")
     
+    async def _simulate_browsing(self, page: Page, metrics: UserMetrics):
+        """Simulate realistic user browsing behavior after setting preferences"""
+        step_start = time.time()
+        
+        # Randomize browsing behavior - some users explore more than others
+        browsing_actions = [
+            # Navigate to dashboard
+            lambda: self._browse_dashboard(page),
+            # Check scraping status
+            lambda: self._browse_scraping(page),
+            # Look at about page
+            lambda: self._browse_about(page),
+            # Check help/contact
+            lambda: self._browse_help_contact(page),
+        ]
+        
+        # Randomly select 2-4 browsing actions
+        selected_actions = random.sample(browsing_actions, random.randint(2, 4))
+        
+        for action in selected_actions:
+            try:
+                await action()
+                if self.config.randomize_timing:
+                    await self._random_delay()
+            except Exception as e:
+                logger.debug(f"User {metrics.user_id} browsing action failed: {e}")
+                continue
+        
+        metrics.browsing_time = time.time() - step_start
+        metrics.steps_completed.append('browsing')
+        
+        logger.debug(f"User {metrics.user_id} completed browsing in {metrics.browsing_time:.2f}s")
+
+    async def _browse_dashboard(self, page: Page):
+        """Navigate to dashboard"""
+        async with page.expect_navigation(timeout=self.config.timeout):
+            await page.click('.items-center > [href="/dashboard"]')
+        await page.wait_for_timeout(1000)
+
+    async def _browse_scraping(self, page: Page):
+        """Navigate to scraping dashboard"""
+        async with page.expect_navigation(timeout=self.config.timeout):
+            await page.click('.grid > [href="/dashboard/scraping"]')
+        await page.wait_for_timeout(2000)
+        # Check if scraping job is active
+        try:
+            await page.wait_for_selector('.text-green-600', timeout=3000)
+        except:
+            pass
+
+    async def _browse_about(self, page: Page):
+        """Navigate to about page"""
+        try:
+            async with page.expect_navigation(timeout=self.config.timeout):
+                await page.click('[href="/about"]')
+            await page.wait_for_timeout(1000)
+            # Scroll around a bit
+            await page.mouse.wheel(0, random.randint(500, 2000))
+            await page.wait_for_timeout(500)
+        except:
+            pass
+
+    async def _browse_help_contact(self, page: Page):
+        """Navigate to help or contact page"""
+        try:
+            pages_to_visit = ['[href="/help"]', '[href="/contact"]']
+            selected_page = random.choice(pages_to_visit)
+            async with page.expect_navigation(timeout=self.config.timeout):
+                await page.click(selected_page)
+            await page.wait_for_timeout(1000)
+            # Scroll around a bit
+            await page.mouse.wheel(0, random.randint(500, 1500))
+            await page.wait_for_timeout(500)
+        except:
+            pass
+
     async def _verify_scraping_started(self, page: Page, metrics: UserMetrics):
         """Verify that scraping has been automatically started"""
         step_start = time.time()
         
-        # Navigate to scraping dashboard using the correct selector
-        async with page.expect_navigation(timeout=self.config.timeout):
-            await page.click('.grid > [href="/dashboard/scraping"]')
+        # Navigate to scraping dashboard to verify job status
+        try:
+            async with page.expect_navigation(timeout=self.config.timeout):
+                await page.click('.grid > [href="/dashboard/scraping"]')
+        except:
+            # If we're not on dashboard, navigate there first
+            try:
+                async with page.expect_navigation(timeout=self.config.timeout):
+                    await page.click('.items-center > [href="/dashboard"]')
+                await page.wait_for_timeout(1000)
+                async with page.expect_navigation(timeout=self.config.timeout):
+                    await page.click('.grid > [href="/dashboard/scraping"]')
+            except:
+                logger.warning(f"User {metrics.user_id} could not navigate to scraping dashboard")
+                metrics.scraping_start_time = time.time() - step_start
+                metrics.steps_completed.append('scraping_verification_failed')
+                return
         
         # Wait a moment for the page to load
-        await page.wait_for_timeout(2000)
+        await page.wait_for_timeout(3000)
         
         # For test users, scraping should auto-start after setting preferences
-        # We can check if the job status shows as active
+        # Check if job is active by looking for the status indicator
+        job_auto_started = False
         try:
-            # Look for active job indicator
-            await page.wait_for_selector('.text-green-600', timeout=5000)
-            logger.debug(f"User {metrics.user_id} scraping job auto-started")
+            # Look for "Active" status text (in green)
+            active_status = await page.wait_for_selector('text="Active"', timeout=5000)
+            if active_status:
+                # Verify it's green colored (indicating active status)
+                status_classes = await active_status.get_attribute('class')
+                if 'text-green-600' in status_classes or 'text-green-400' in status_classes:
+                    job_auto_started = True
+                    logger.debug(f"User {metrics.user_id} scraping job auto-started")
         except:
-            # If no active job found, try to start manually
+            logger.debug(f"User {metrics.user_id} no active job status found")
+        
+        # If no active job found, check if we can start one manually
+        if not job_auto_started:
             try:
-                await page.click('button[type="submit"]')  # Start scraping button
-                await page.wait_for_timeout(1000)
-                logger.debug(f"User {metrics.user_id} manually started scraping job")
+                # Look for start button (should be visible if no job is active)
+                start_button = await page.wait_for_selector('button:has-text("Start Monitoring")', timeout=3000)
+                if start_button:
+                    await start_button.click()
+                    await page.wait_for_timeout(2000)
+                    logger.debug(f"User {metrics.user_id} manually started scraping job")
+                    job_auto_started = True
             except:
-                logger.warning(f"User {metrics.user_id} could not start scraping job")
+                logger.warning(f"User {metrics.user_id} could not start scraping job manually")
+        
+        if job_auto_started:
+            metrics.steps_completed.append('scraping_verification')
+        else:
+            metrics.steps_completed.append('scraping_verification_failed')
+            logger.warning(f"User {metrics.user_id} scraping job not started")
         
         metrics.scraping_start_time = time.time() - step_start
-        metrics.steps_completed.append('scraping_verification')
-        
         logger.debug(f"User {metrics.user_id} verified scraping in {metrics.scraping_start_time:.2f}s")
     
     async def _random_delay(self):
@@ -363,11 +597,14 @@ class StressTestRunner:
         logger.info(f"Ramp-up duration: {self.config.ramp_up_duration}s")
         logger.info(f"Target URL: {self.config.base_url}")
         
-        # Clean up any existing test users before starting
-        logger.info("Cleaning up existing test users...")
-        cleanup_success = await self.cleanup_test_users()
-        if not cleanup_success:
-            logger.warning("Pre-test cleanup failed, but continuing with test...")
+        # Clean up any existing test users before starting (if enabled)
+        if self.config.cleanup_users_at_start:
+            logger.info("Cleaning up existing test users...")
+            cleanup_success = await self.cleanup_test_users()
+            if not cleanup_success:
+                logger.warning("Pre-test cleanup failed, but continuing with test...")
+        else:
+            logger.info("Skipping pre-test cleanup (disabled)")
         
         async with async_playwright() as playwright:
             await self.setup_browser_pool(playwright)
@@ -412,14 +649,16 @@ class StressTestRunner:
             finally:
                 await self.cleanup_browsers()
         
-        # Clean up test users after the test
-        if self.config.cleanup_users:
+        # Clean up test users after the test (if enabled)
+        if self.config.cleanup_users_at_end:
             logger.info("Cleaning up test users after test completion...")
             cleanup_success = await self.cleanup_test_users()
             if cleanup_success:
                 logger.info("Post-test cleanup completed successfully")
             else:
                 logger.warning("Post-test cleanup failed")
+        else:
+            logger.info("Skipping post-test cleanup (disabled) - test users remain for scraping jobs to complete")
         
         return self._generate_report()
     
@@ -437,8 +676,9 @@ class StressTestRunner:
             avg_registration_time = sum(m.registration_time for m in successful_users if m.registration_time) / len(successful_users)
             avg_login_time = sum(m.login_time for m in successful_users if m.login_time) / len(successful_users)
             avg_preferences_time = sum(m.preferences_time for m in successful_users if m.preferences_time) / len(successful_users)
+            avg_browsing_time = sum(m.browsing_time for m in successful_users if m.browsing_time) / len(successful_users)
         else:
-            avg_total_time = avg_registration_time = avg_login_time = avg_preferences_time = 0
+            avg_total_time = avg_registration_time = avg_login_time = avg_preferences_time = avg_browsing_time = 0
         
         # Create report
         report = {
@@ -454,6 +694,7 @@ class StressTestRunner:
                 'avg_registration_time': f"{avg_registration_time:.2f}s",
                 'avg_login_time': f"{avg_login_time:.2f}s",
                 'avg_preferences_time': f"{avg_preferences_time:.2f}s",
+                'avg_browsing_time': f"{avg_browsing_time:.2f}s",
                 'concurrent_users_peak': self.config.total_users
             },
             'errors': [{'user_id': m.user_id, 'error': m.error} for m in failed_users],
@@ -486,6 +727,7 @@ def print_report(report: Dict):
         ['Registration', report['performance_metrics']['avg_registration_time']],
         ['Login', report['performance_metrics']['avg_login_time']],
         ['Preferences', report['performance_metrics']['avg_preferences_time']],
+        ['Browsing', report['performance_metrics']['avg_browsing_time']],
         ['Peak Concurrent Users', report['performance_metrics']['concurrent_users_peak']]
     ]
     
@@ -504,14 +746,15 @@ def print_report(report: Dict):
 @click.command()
 @click.option('--users', '-u', default=10, help='Number of concurrent users to simulate')
 @click.option('--ramp-up', '-r', default=5, help='Ramp-up duration in seconds')
-@click.option('--base-url', '-b', default='http://localhost:8080', help='Base URL of the application')
+@click.option('--base-url', '-b', default='http://localhost:10583', help='Base URL of the application')
 @click.option('--headless/--no-headless', default=True, help='Run browsers in headless mode')
 @click.option('--max-browsers', '-m', default=10, help='Maximum concurrent browsers')
 @click.option('--timeout', '-t', default=30000, help='Page timeout in milliseconds')
 @click.option('--output', '-o', help='Output file for detailed report (JSON)')
 @click.option('--verbose', '-v', is_flag=True, help='Enable verbose logging')
-@click.option('--cleanup/--no-cleanup', default=True, help='Clean up test users after completion')
-def main(users, ramp_up, base_url, headless, max_browsers, timeout, output, verbose, cleanup):
+@click.option('--cleanup-start/--no-cleanup-start', default=True, help='Clean up test users before starting')
+@click.option('--cleanup-end/--no-cleanup-end', default=False, help='Clean up test users after completion')
+def main(users, ramp_up, base_url, headless, max_browsers, timeout, output, verbose, cleanup_start, cleanup_end):
     """
     Reality Scraper Stress Testing Tool
     
@@ -540,7 +783,8 @@ def main(users, ramp_up, base_url, headless, max_browsers, timeout, output, verb
         headless=headless,
         max_concurrent_browsers=min(max_browsers, users),
         timeout=timeout,
-        cleanup_users=cleanup
+        cleanup_users_at_start=cleanup_start,
+        cleanup_users_at_end=cleanup_end
     )
     
     # Run stress test
@@ -557,6 +801,12 @@ def main(users, ramp_up, base_url, headless, max_browsers, timeout, output, verb
             with open(output, 'w') as f:
                 json.dump(report, f, indent=2, default=str)
             print(f"\n{Fore.GREEN}Detailed report saved to: {output}")
+        
+        # Print cleanup instructions
+        if not config.cleanup_users_at_end:
+            print(f"\n{Fore.YELLOW}⚠️  Test users were NOT cleaned up to allow scraping jobs to complete.")
+            print(f"{Fore.YELLOW}   Wait ~5 minutes, then manually clean up with:")
+            print(f"{Fore.CYAN}   curl -X POST {base_url}/api/v1/test-users/cleanup")
         
         # Exit with appropriate code
         success_rate = float(report['test_summary']['success_rate'].rstrip('%'))
