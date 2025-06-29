@@ -1,4 +1,37 @@
 services:
+  app:
+    build: .
+    restart: always
+    ports:
+      - '${SERVER_PORT:-10583}:10583'
+    environment:
+      - 'POSTGRES_HOST=postgres'
+      - 'POSTGRES_PORT=5432'
+      - 'POSTGRES_DB=${POSTGRES_DB:-reality_scraper_db}'
+      - 'POSTGRES_USER=${POSTGRES_USER:-reality_scraper_user}'
+      - 'POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-secret}'
+      - 'REDIS_HOST=redis'
+      - 'REDIS_PORT=6379'
+      - 'SPRING_PROFILES_ACTIVE=${SPRING_PROFILES_ACTIVE:-dev}'
+      - 'SERVER_PORT=10583'
+      - 'APP_BASE_URL=${APP_BASE_URL:-http://localhost:10583}'
+      - 'EMAIL_HOST=${EMAIL_HOST:-mail.tadeasfort.com}'
+      - 'EMAIL_PORT=${EMAIL_PORT:-465}'
+      - 'EMAIL_USERNAME=${EMAIL_USERNAME:-noreply@tadeasfort.com}'
+      - 'EMAIL_PASSWORD=${EMAIL_PASSWORD:-your-password}'
+      - 'STRIPE_SECRET_KEY=${STRIPE_SECRET_KEY:-sk_test_your_test_key_here}'
+      - 'STRIPE_WEBHOOK_SECRET=${STRIPE_WEBHOOK_SECRET:-whsec_your_webhook_secret_here}'
+      - 'STRIPE_MONTHLY_PRICE_ID=${STRIPE_MONTHLY_PRICE_ID:-price_monthly_test_id}'
+      - 'STRIPE_YEARLY_PRICE_ID=${STRIPE_YEARLY_PRICE_ID:-price_yearly_test_id}'
+      - 'LOG_FILE_PATH=/app/logs/reality_scraper.log'
+    volumes:
+      - app_logs:/app/logs
+    depends_on:
+      - postgres
+      - redis
+    networks:
+      - reality_scraper_network
+
   postgres:
     image: 'postgres:latest'
     environment:
@@ -25,6 +58,7 @@ services:
 volumes:
   postgres_data:
   redis_data:
+  app_logs:
 
 networks:
   reality_scraper_network:

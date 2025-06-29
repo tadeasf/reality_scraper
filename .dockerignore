@@ -1,0 +1,53 @@
+# Git
+.git
+.gitignore
+.github
+
+# Logs
+logs/
+*.log
+
+# Maven
+target/
+!target/*.jar
+*.war
+*.ear
+*.class
+
+# IDE files
+.idea/
+*.iml
+*.iws
+*.ipr
+.settings/
+.project
+.classpath
+.vscode/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Docker
+.dockerignore
+Dockerfile
+compose.yaml
+
+# Documentation
+README.md
+DEVELOPMENT.md
+LOCALIZATION_IMPLEMENTATION.md
+SCRAPER_ENHANCEMENTS.md
+STRIPE_SETUP.md
+docs/
+
+# Node.js (if any)
+node_modules/
+npm-debug.log
+
+# Misc
+*.swp
+*.swo
+*.bak
+*.tmp
+*~ 
