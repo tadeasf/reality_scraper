@@ -25,6 +25,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.HashSet;
 
 @Controller
 @RequestMapping("/dashboard/scraping")
@@ -35,6 +36,14 @@ public class ScrapingController {
     private final ApartmentService apartmentService;
     private final ScrapingJobService scrapingJobService;
     private final MessageSource messageSource;
+
+    // Available sources (only those with implemented scrapers)
+    private static final Set<Apartment.ApartmentSource> AVAILABLE_SOURCES = Set.of(
+            Apartment.ApartmentSource.SREALITY,
+            Apartment.ApartmentSource.BEZREALITKY,
+            Apartment.ApartmentSource.EREALITY,
+            Apartment.ApartmentSource.REALITYIDNES,
+            Apartment.ApartmentSource.BYTY_CZ);
 
     /**
      * Show scraping dashboard
@@ -85,10 +94,10 @@ public class ScrapingController {
             model.addAttribute("jobInfo", null);
             model.addAttribute("stats", apartmentService.getApartmentStatistics());
 
-            // Add enum values for dropdowns
+            // Add enum values for dropdowns (only available sources)
             model.addAttribute("allDistricts", User.PragueDistrict.values());
             model.addAttribute("allFlatTypes", User.FlatType.values());
-            model.addAttribute("allSources", Apartment.ApartmentSource.values());
+            model.addAttribute("allSources", AVAILABLE_SOURCES);
 
             // Add all known subdistricts for filtering
             model.addAttribute("allSubdistricts", SubdistrictMapping.getSubdistrictMapping().keySet().stream()
@@ -110,6 +119,101 @@ public class ScrapingController {
 
         // Get statistics
         ApartmentService.ApartmentStatistics stats = apartmentService.getApartmentStatistics();
+
+        // Apply default filters based on user preferences if no filters are explicitly
+        // set
+        boolean hasExplicitFilters = sources != null || districts != null || subdistricts != null ||
+                flatTypes != null || minPrice != null || maxPrice != null ||
+                fromDate != null || toDate != null || hasElevator != null ||
+                hasParking != null || hasCellar != null || hasBalcony != null ||
+                hasTerrace != null || hasGarden != null || isFurnished != null ||
+                energyClasses != null || minFloor != null || maxFloor != null ||
+                minYearBuilt != null || maxYearBuilt != null || maxUtilityFees != null ||
+                maxSecurityDeposit != null;
+
+        if (!hasExplicitFilters && hasPreferences) {
+            // Set default filters based on user preferences
+            if (user.getPreferredDistricts() != null && !user.getPreferredDistricts().isEmpty()) {
+                districts = user.getPreferredDistricts();
+            }
+            if (user.getPreferredFlatTypes() != null && !user.getPreferredFlatTypes().isEmpty()) {
+                flatTypes = user.getPreferredFlatTypes();
+            }
+            if (user.getMinPrice() != null) {
+                minPrice = BigDecimal.valueOf(user.getMinPrice());
+            }
+            if (user.getMaxPrice() != null) {
+                maxPrice = BigDecimal.valueOf(user.getMaxPrice());
+            }
+
+            // Set default time range to last run if available
+            if (jobInfo != null && jobInfo.getLastExecution() != null) {
+                fromDate = jobInfo.getLastExecution().toLocalDate();
+                toDate = LocalDate.now();
+            } else {
+                // If no last run, show last week
+                fromDate = LocalDate.now().minusWeeks(1);
+                toDate = LocalDate.now();
+            }
+
+            // Apply user's amenity preferences
+            if (user.getRequiresElevator() != null && user.getRequiresElevator()) {
+                hasElevator = true;
+            }
+            if (user.getRequiresParking() != null && user.getRequiresParking()) {
+                hasParking = true;
+            }
+            if (user.getRequiresCellar() != null && user.getRequiresCellar()) {
+                hasCellar = true;
+            }
+            if (user.getRequiresBalcony() != null && user.getRequiresBalcony()) {
+                hasBalcony = true;
+            }
+            if (user.getRequiresTerrace() != null && user.getRequiresTerrace()) {
+                hasTerrace = true;
+            }
+            if (user.getRequiresGarden() != null && user.getRequiresGarden()) {
+                hasGarden = true;
+            }
+            if (user.getRequiresFurnished() != null && user.getRequiresFurnished()) {
+                isFurnished = true;
+            }
+
+            // Apply user's building preferences
+            if (user.getMinFloor() != null) {
+                minFloor = user.getMinFloor();
+            }
+            if (user.getMaxFloor() != null) {
+                maxFloor = user.getMaxFloor();
+            }
+            if (user.getMinYearBuilt() != null) {
+                minYearBuilt = user.getMinYearBuilt();
+            }
+            if (user.getMaxYearBuilt() != null) {
+                maxYearBuilt = user.getMaxYearBuilt();
+            }
+            if (user.getMaxUtilityFees() != null) {
+                maxUtilityFees = BigDecimal.valueOf(user.getMaxUtilityFees());
+            }
+            if (user.getMaxSecurityDeposit() != null) {
+                maxSecurityDeposit = BigDecimal.valueOf(user.getMaxSecurityDeposit());
+            }
+
+            // Apply user's energy class preferences
+            if (user.getPreferredEnergyClasses() != null && !user.getPreferredEnergyClasses().isEmpty()) {
+                energyClasses = new HashSet<>(user.getPreferredEnergyClasses());
+            }
+
+            // Set default sources to available ones
+            sources = AVAILABLE_SOURCES;
+        }
+
+        // Filter out non-existent sources if any were provided
+        if (sources != null) {
+            sources = sources.stream()
+                    .filter(AVAILABLE_SOURCES::contains)
+                    .collect(Collectors.toSet());
+        }
 
         // Set up pagination
         Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
@@ -145,30 +249,58 @@ public class ScrapingController {
         }
 
         // Apply post-filtering for amenities and other filters
-        if (apartments != null && (hasElevator != null || hasParking != null || hasCellar != null ||
-                hasBalcony != null || hasTerrace != null || hasGarden != null || isFurnished != null ||
-                energyClasses != null || minFloor != null || maxFloor != null ||
-                minYearBuilt != null || maxYearBuilt != null ||
-                maxUtilityFees != null || maxSecurityDeposit != null)) {
+        // Create final variables for lambda expressions
+        final Boolean finalHasElevator = hasElevator;
+        final Boolean finalHasParking = hasParking;
+        final Boolean finalHasCellar = hasCellar;
+        final Boolean finalHasBalcony = hasBalcony;
+        final Boolean finalHasTerrace = hasTerrace;
+        final Boolean finalHasGarden = hasGarden;
+        final Boolean finalIsFurnished = isFurnished;
+        final Set<String> finalEnergyClasses = energyClasses;
+        final Integer finalMinFloor = minFloor;
+        final Integer finalMaxFloor = maxFloor;
+        final Integer finalMinYearBuilt = minYearBuilt;
+        final Integer finalMaxYearBuilt = maxYearBuilt;
+        final BigDecimal finalMaxUtilityFees = maxUtilityFees;
+        final BigDecimal finalMaxSecurityDeposit = maxSecurityDeposit;
+
+        if (apartments != null && (finalHasElevator != null || finalHasParking != null || finalHasCellar != null ||
+                finalHasBalcony != null || finalHasTerrace != null || finalHasGarden != null || finalIsFurnished != null
+                ||
+                finalEnergyClasses != null || finalMinFloor != null || finalMaxFloor != null ||
+                finalMinYearBuilt != null || finalMaxYearBuilt != null ||
+                finalMaxUtilityFees != null || finalMaxSecurityDeposit != null)) {
 
             List<Apartment> filteredContent = apartments.getContent().stream()
-                    .filter(a -> hasElevator == null || a.getElevator() != null && a.getElevator() == hasElevator)
-                    .filter(a -> hasParking == null || a.getParking() != null && a.getParking() == hasParking)
-                    .filter(a -> hasCellar == null || a.getCellar() != null && a.getCellar() == hasCellar)
-                    .filter(a -> hasBalcony == null || a.getBalcony() != null && a.getBalcony() == hasBalcony)
-                    .filter(a -> hasTerrace == null || a.getTerrace() != null && a.getTerrace() == hasTerrace)
-                    .filter(a -> hasGarden == null || a.getGarden() != null && a.getGarden() == hasGarden)
-                    .filter(a -> isFurnished == null || a.getFurnished() != null && a.getFurnished() == isFurnished)
-                    .filter(a -> energyClasses == null || a.getEnergyClass() != null &&
-                            energyClasses.contains(a.getEnergyClass()))
-                    .filter(a -> minFloor == null || a.getFloorNumber() != null && a.getFloorNumber() >= minFloor)
-                    .filter(a -> maxFloor == null || a.getFloorNumber() != null && a.getFloorNumber() <= maxFloor)
-                    .filter(a -> minYearBuilt == null || a.getYearBuilt() != null && a.getYearBuilt() >= minYearBuilt)
-                    .filter(a -> maxYearBuilt == null || a.getYearBuilt() != null && a.getYearBuilt() <= maxYearBuilt)
-                    .filter(a -> maxUtilityFees == null || a.getUtilityFees() == null ||
-                            a.getUtilityFees().compareTo(maxUtilityFees) <= 0)
-                    .filter(a -> maxSecurityDeposit == null || a.getSecurityDeposit() == null ||
-                            a.getSecurityDeposit().compareTo(maxSecurityDeposit) <= 0)
+                    .filter(a -> finalHasElevator == null
+                            || a.getElevator() != null && a.getElevator().equals(finalHasElevator))
+                    .filter(a -> finalHasParking == null
+                            || a.getParking() != null && a.getParking().equals(finalHasParking))
+                    .filter(a -> finalHasCellar == null
+                            || a.getCellar() != null && a.getCellar().equals(finalHasCellar))
+                    .filter(a -> finalHasBalcony == null
+                            || a.getBalcony() != null && a.getBalcony().equals(finalHasBalcony))
+                    .filter(a -> finalHasTerrace == null
+                            || a.getTerrace() != null && a.getTerrace().equals(finalHasTerrace))
+                    .filter(a -> finalHasGarden == null
+                            || a.getGarden() != null && a.getGarden().equals(finalHasGarden))
+                    .filter(a -> finalIsFurnished == null
+                            || a.getFurnished() != null && a.getFurnished().equals(finalIsFurnished))
+                    .filter(a -> finalEnergyClasses == null || a.getEnergyClass() != null &&
+                            finalEnergyClasses.contains(a.getEnergyClass()))
+                    .filter(a -> finalMinFloor == null
+                            || a.getFloorNumber() != null && a.getFloorNumber() >= finalMinFloor)
+                    .filter(a -> finalMaxFloor == null
+                            || a.getFloorNumber() != null && a.getFloorNumber() <= finalMaxFloor)
+                    .filter(a -> finalMinYearBuilt == null
+                            || a.getYearBuilt() != null && a.getYearBuilt() >= finalMinYearBuilt)
+                    .filter(a -> finalMaxYearBuilt == null
+                            || a.getYearBuilt() != null && a.getYearBuilt() <= finalMaxYearBuilt)
+                    .filter(a -> finalMaxUtilityFees == null || a.getUtilityFees() == null ||
+                            a.getUtilityFees().compareTo(finalMaxUtilityFees) <= 0)
+                    .filter(a -> finalMaxSecurityDeposit == null || a.getSecurityDeposit() == null ||
+                            a.getSecurityDeposit().compareTo(finalMaxSecurityDeposit) <= 0)
                     .collect(Collectors.toList());
 
             // Create a new page with filtered content
@@ -204,10 +336,10 @@ public class ScrapingController {
         model.addAttribute("hasGarden", hasGarden);
         model.addAttribute("isFurnished", isFurnished);
 
-        // Add enum values for dropdowns
+        // Add enum values for dropdowns (only available sources)
         model.addAttribute("allDistricts", User.PragueDistrict.values());
         model.addAttribute("allFlatTypes", User.FlatType.values());
-        model.addAttribute("allSources", Apartment.ApartmentSource.values());
+        model.addAttribute("allSources", AVAILABLE_SOURCES);
 
         // Add all known subdistricts for filtering
         model.addAttribute("allSubdistricts", SubdistrictMapping.getSubdistrictMapping().keySet().stream()

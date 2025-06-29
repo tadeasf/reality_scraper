@@ -663,7 +663,9 @@
 
         // Set default to last run on page load
         document.addEventListener('DOMContentLoaded', function () {
-            if (!document.querySelector('input[name="fromDate"]').value) {
+            // Only set default if no explicit filters are present
+            const hasExplicitFilters = /*[[${param.fromDate != null or param.toDate != null or param.districts != null or param.flatTypes != null or param.sources != null or param.minPrice != null or param.maxPrice != null}]]*/ false;
+            if (!hasExplicitFilters && !document.querySelector('input[name="fromDate"]').value) {
                 setLastRun();
             }
         });

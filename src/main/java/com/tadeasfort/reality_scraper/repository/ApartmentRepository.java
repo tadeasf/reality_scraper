@@ -137,34 +137,41 @@ public interface ApartmentRepository extends JpaRepository<Apartment, Long> {
         void markAsInactive(@Param("ids") List<Long> ids);
 
         /**
-         * Find apartments by district (supports multiple districts per apartment)
+         * Find apartments by district (supports multiple districts per apartment) with
+         * eager loading
          */
-        @Query("SELECT DISTINCT a FROM Apartment a JOIN a.districts d WHERE " +
+        @Query("SELECT DISTINCT a FROM Apartment a LEFT JOIN FETCH a.districts d WHERE " +
                         "d = :district AND a.isActive = true ORDER BY a.createdAt DESC")
         Page<Apartment> findByDistrictAndIsActiveTrueOrderByCreatedAtDesc(
                         @Param("district") User.PragueDistrict district,
                         Pageable pageable);
 
         /**
-         * Find apartments by flat type
+         * Find apartments by flat type with eager loading of districts
          */
+        @Query("SELECT DISTINCT a FROM Apartment a LEFT JOIN FETCH a.districts WHERE " +
+                        "a.flatType = :flatType AND a.isActive = true ORDER BY a.createdAt DESC")
         Page<Apartment> findByFlatTypeAndIsActiveTrueOrderByCreatedAtDesc(
-                        User.FlatType flatType,
+                        @Param("flatType") User.FlatType flatType,
                         Pageable pageable);
 
         /**
-         * Find apartments by price range
+         * Find apartments by price range with eager loading of districts
          */
+        @Query("SELECT DISTINCT a FROM Apartment a LEFT JOIN FETCH a.districts WHERE " +
+                        "a.pricePerMonth BETWEEN :minPrice AND :maxPrice AND a.isActive = true ORDER BY a.pricePerMonth ASC")
         Page<Apartment> findByPricePerMonthBetweenAndIsActiveTrueOrderByPricePerMonthAsc(
-                        BigDecimal minPrice,
-                        BigDecimal maxPrice,
+                        @Param("minPrice") BigDecimal minPrice,
+                        @Param("maxPrice") BigDecimal maxPrice,
                         Pageable pageable);
 
         /**
-         * Find apartments by source
+         * Find apartments by source with eager loading of districts
          */
+        @Query("SELECT DISTINCT a FROM Apartment a LEFT JOIN FETCH a.districts WHERE " +
+                        "a.source = :source AND a.isActive = true ORDER BY a.createdAt DESC")
         Page<Apartment> findBySourceAndIsActiveTrueOrderByCreatedAtDesc(
-                        Apartment.ApartmentSource source,
+                        @Param("source") Apartment.ApartmentSource source,
                         Pageable pageable);
 
         /**
@@ -250,8 +257,9 @@ public interface ApartmentRepository extends JpaRepository<Apartment, Long> {
 
         /**
          * Find apartments that have an address containing the specified subdistrict
+         * with eager loading of districts
          */
-        @Query("SELECT a FROM Apartment a WHERE " +
+        @Query("SELECT DISTINCT a FROM Apartment a LEFT JOIN FETCH a.districts WHERE " +
                         "a.isActive = true AND " +
                         "LOWER(a.address) LIKE LOWER(CONCAT('%', :subdistrict, '%')) " +
                         "ORDER BY a.createdAt DESC")
@@ -261,9 +269,9 @@ public interface ApartmentRepository extends JpaRepository<Apartment, Long> {
 
         /**
          * Find apartments that have an address containing the specified subdistrict
-         * with more filters
+         * with more filters and eager loading of districts
          */
-        @Query("SELECT a FROM Apartment a WHERE " +
+        @Query("SELECT DISTINCT a FROM Apartment a LEFT JOIN FETCH a.districts WHERE " +
                         "a.isActive = true AND " +
                         "LOWER(a.address) LIKE LOWER(CONCAT('%', :subdistrict, '%')) AND " +
                         "(:flatTypes IS NULL OR a.flatType IN :flatTypes) AND " +
@@ -280,10 +288,14 @@ public interface ApartmentRepository extends JpaRepository<Apartment, Long> {
                         Pageable pageable);
 
         /**
-         * Find apartments that have a specific subdistrict
+         * Find apartments that have a specific subdistrict with eager loading of
+         * districts
          */
+        @Query("SELECT DISTINCT a FROM Apartment a LEFT JOIN FETCH a.districts WHERE " +
+                        "a.isActive = true AND a.subdistrict = :subdistrict " +
+                        "ORDER BY a.createdAt DESC")
         Page<Apartment> findBySubdistrictAndIsActiveTrueOrderByCreatedAtDesc(
-                        String subdistrict,
+                        @Param("subdistrict") String subdistrict,
                         Pageable pageable);
 
         /**
