@@ -529,7 +529,8 @@
                             </div>
                         </div>
 
-                        <div th:if="${apartment.districts != null and !apartment.districts.isEmpty()}" class="mb-3">
+                        <div th:if="${apartment.districtsDisplay != null and !#strings.isEmpty(apartment.districtsDisplay)}"
+                            class="mb-3">
                             <span class="text-sm text-gray-600 dark:text-gray-400"
                                 th:text="#{apartment.card.districts} + ':'">Districts:</span>
                             <span class="ml-1" th:text="${apartment.districtsDisplay}">Districts</span>

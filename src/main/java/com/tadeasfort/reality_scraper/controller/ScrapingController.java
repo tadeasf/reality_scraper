@@ -132,32 +132,17 @@ public class ScrapingController {
                     maxPrice,
                     pageable);
         }
-        // Then check if we have date filters
-        else if (fromDate != null || toDate != null) {
-            // Create a user with the specified filters for the method call
-            User filterUser = new User();
-            filterUser.setPreferredDistricts(districts);
-            filterUser.setPreferredFlatTypes(flatTypes);
-
-            apartments = apartmentService.findApartmentsByUserPreferencesWithDistrictsAndSourcesAndDateRange(
-                    filterUser,
+        // Otherwise use advanced filters that preserve all user selections
+        else {
+            apartments = apartmentService.findApartmentsByAdvancedUserPreferences(
+                    user,
                     sources,
                     districts,
                     flatTypes,
-                    minPrice != null ? minPrice : BigDecimal.ZERO,
-                    maxPrice != null ? maxPrice : new BigDecimal(1000000),
+                    minPrice,
+                    maxPrice,
                     fromDate,
                     toDate,
-                    pageable);
-        }
-        // Otherwise use standard filters
-        else {
-            apartments = apartmentRepository.findByUserPreferences(
-                    districts,
-                    flatTypes,
-                    sources,
-                    minPrice != null ? minPrice : BigDecimal.ZERO,
-                    maxPrice != null ? maxPrice : new BigDecimal(1000000),
                     pageable);
         }
 
