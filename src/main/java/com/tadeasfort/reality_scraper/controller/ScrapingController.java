@@ -71,11 +71,17 @@ public class ScrapingController {
             @RequestParam(required = false) BigDecimal maxUtilityFees,
             @RequestParam(required = false) BigDecimal maxSecurityDeposit) {
 
+        // Add authentication status variables to prevent template errors
+        boolean isAuthenticated = user != null;
+        boolean isEmailVerified = user != null && user.isEmailVerified();
+
         // Check if user is null (might happen if session expired or authentication
         // issue)
         if (user == null) {
             // Add user to model as null to prevent template errors
             model.addAttribute("user", null);
+            model.addAttribute("isAuthenticated", false);
+            model.addAttribute("isEmailVerified", false);
             model.addAttribute("hasPreferences", false);
             model.addAttribute("hasActiveJob", false);
             model.addAttribute("jobInfo", null);
@@ -188,6 +194,8 @@ public class ScrapingController {
         }
 
         // Prepare model attributes
+        model.addAttribute("isAuthenticated", isAuthenticated);
+        model.addAttribute("isEmailVerified", isEmailVerified);
         model.addAttribute("hasPreferences", hasPreferences);
         model.addAttribute("hasActiveJob", hasActiveJob);
         model.addAttribute("jobInfo", jobInfo);

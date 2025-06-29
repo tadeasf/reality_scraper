@@ -18,7 +18,7 @@
         <div th:replace="~{fragments/messages :: messages}"></div>
 
         <!-- Prerequisites Check -->
-        <div th:if="${!hasPreferences or (sec:authorize='isAuthenticated()' and !sec:authentication='principal.emailVerified')}"
+        <div th:if="${!hasPreferences or (isAuthenticated and !isEmailVerified)}"
             class="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg p-6 mb-8">
             <div class="flex">
                 <div class="flex-shrink-0">
@@ -35,12 +35,12 @@
                         <p th:text="#{monitoring.setup.complete}">Before you can start monitoring, please complete the
                             following:</p>
                         <ul class="mt-2 list-disc list-inside space-y-1">
-                            <li sec:authorize="isAuthenticated() and !principal.emailVerified">
+                            <li th:if="${isAuthenticated and !isEmailVerified}">
                                 <span class="text-red-600 dark:text-red-400">✗</span> <span
                                     th:text="#{monitoring.setup.email.verify}">Verify your email address to
                                     receive notifications</span>
                             </li>
-                            <li sec:authorize="isAuthenticated() and principal.emailVerified">
+                            <li th:if="${isAuthenticated and isEmailVerified}">
                                 <span class="text-green-600 dark:text-green-400">✓</span> <span
                                     th:text="#{monitoring.setup.email.verified}">Email verified</span>
                             </li>
@@ -62,8 +62,7 @@
                                 th:text="#{dashboard.actions.preferences}">
                                 Set Preferences
                             </a>
-                            <a sec:authorize="isAuthenticated() and !principal.emailVerified"
-                                th:href="@{/dashboard/profile}"
+                            <a th:if="${isAuthenticated and !isEmailVerified}" th:href="@{/dashboard/profile}"
                                 class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md text-sm font-medium">
                                 Verify Email
                             </a>
@@ -74,7 +73,7 @@
         </div>
 
         <!-- Job Status Card -->
-        <div th:if="${hasPreferences and sec:authorize='isAuthenticated()' and sec:authentication='principal.emailVerified'}"
+        <div th:if="${hasPreferences and isAuthenticated and isEmailVerified}"
             class="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 mb-8">
             <div class="p-6">
                 <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-4" th:text="#{monitoring.job.title}">
@@ -161,7 +160,7 @@
         </div>
 
         <!-- Statistics -->
-        <div th:if="${stats != null and hasPreferences and sec:authorize='isAuthenticated()' and sec:authentication='principal.emailVerified'}"
+        <div th:if="${stats != null and hasPreferences and isAuthenticated and isEmailVerified}"
             class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
             <div class="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6">
                 <div class="text-sm text-gray-600 dark:text-gray-400" th:text="#{monitoring.stats.total}">Total
@@ -194,7 +193,7 @@
         </div>
 
         <!-- Enhanced Filters -->
-        <div th:if="${hasPreferences and sec:authorize='isAuthenticated()' and sec:authentication='principal.emailVerified'}"
+        <div th:if="${hasPreferences and isAuthenticated and isEmailVerified}"
             class="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 mb-6">
             <div class="p-6">
                 <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4"
@@ -482,7 +481,7 @@
         </div>
 
         <!-- Apartments List -->
-        <div th:if="${hasPreferences and sec:authorize='isAuthenticated()' and sec:authentication='principal.emailVerified'}"
+        <div th:if="${hasPreferences and isAuthenticated and isEmailVerified}"
             class="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700">
             <div class="p-6">
                 <div class="flex justify-between items-center mb-4">
