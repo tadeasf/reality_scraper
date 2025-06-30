@@ -129,6 +129,14 @@ public class ScrapingController {
         // Get statistics - use user-specific statistics if user has preferences
         ApartmentService.ApartmentStatistics stats;
         if (hasPreferences) {
+            // Convert Integer values to BigDecimal if needed
+            if (maxUtilityFees == null && user.getMaxUtilityFees() != null) {
+                maxUtilityFees = new BigDecimal(user.getMaxUtilityFees());
+            }
+            if (maxSecurityDeposit == null && user.getMaxSecurityDeposit() != null) {
+                maxSecurityDeposit = new BigDecimal(user.getMaxSecurityDeposit());
+            }
+
             // Use advanced filtering for statistics to match the displayed apartments
             stats = apartmentService.getApartmentStatisticsForUser(
                     user,
@@ -505,6 +513,14 @@ public class ScrapingController {
             @RequestParam(required = false) BigDecimal maxSecurityDeposit) {
 
         if (user != null && user.getPreferredFlatTypes() != null && !user.getPreferredFlatTypes().isEmpty()) {
+            // Convert Integer values to BigDecimal if needed
+            if (maxUtilityFees == null && user.getMaxUtilityFees() != null) {
+                maxUtilityFees = new BigDecimal(user.getMaxUtilityFees());
+            }
+            if (maxSecurityDeposit == null && user.getMaxSecurityDeposit() != null) {
+                maxSecurityDeposit = new BigDecimal(user.getMaxSecurityDeposit());
+            }
+
             // User is authenticated and has preferences, return user-specific stats
             return apartmentService.getApartmentStatisticsForUser(
                     user,

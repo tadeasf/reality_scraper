@@ -972,6 +972,16 @@ public class ApartmentService {
             BigDecimal maxPrice = user.getMaxPrice() != null ? new BigDecimal(user.getMaxPrice())
                     : new BigDecimal(100000);
 
+            // Convert Integer to BigDecimal for maxUtilityFees and maxSecurityDeposit if
+            // they are null
+            // but the user has preferences
+            if (maxUtilityFees == null && user.getMaxUtilityFees() != null) {
+                maxUtilityFees = new BigDecimal(user.getMaxUtilityFees());
+            }
+            if (maxSecurityDeposit == null && user.getMaxSecurityDeposit() != null) {
+                maxSecurityDeposit = new BigDecimal(user.getMaxSecurityDeposit());
+            }
+
             // Get filtered statistics with advanced filters
             Long totalApartments = apartmentRepository.countByUserPreferencesWithAdvancedFilters(
                     districts, flatTypes, minPrice, maxPrice,
