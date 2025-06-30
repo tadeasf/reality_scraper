@@ -4,6 +4,7 @@ import com.tadeasfort.reality_scraper.model.Apartment;
 import com.tadeasfort.reality_scraper.model.User;
 import com.tadeasfort.reality_scraper.service.ApartmentService;
 import com.tadeasfort.reality_scraper.service.ScrapingJobService;
+import com.tadeasfort.reality_scraper.service.UserService;
 import com.tadeasfort.reality_scraper.util.SubdistrictMapping;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -36,6 +37,7 @@ public class ScrapingController {
     private final ApartmentService apartmentService;
     private final ScrapingJobService scrapingJobService;
     private final MessageSource messageSource;
+    private final UserService userService;
     // Available sources (only those with implemented scrapers)
     private static final Set<Apartment.ApartmentSource> AVAILABLE_SOURCES = Set.of(
             Apartment.ApartmentSource.SREALITY,
@@ -49,7 +51,7 @@ public class ScrapingController {
      */
     @GetMapping
     @Transactional(readOnly = true)
-    public String scrapingDashboard(Model model, @AuthenticationPrincipal User user,
+    public String scrapingDashboard(Model model, @AuthenticationPrincipal User authenticatedUser,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size,
             @RequestParam(required = false) Set<Apartment.ApartmentSource> sources,
@@ -78,7 +80,7 @@ public class ScrapingController {
             @RequestParam(required = false) BigDecimal maxSecurityDeposit) {
 
         // Check if user is null (might happen if session expired)
-        if (user == null) {
+        if (authenticatedUser == null) {
             model.addAttribute("errorMessage",
                     messageSource.getMessage("error.session.expired", null,
                             "Your session has expired. Please log in again.", LocaleContextHolder.getLocale()));
@@ -86,6 +88,11 @@ public class ScrapingController {
         }
 
         try {
+            // Fetch user with eagerly loaded preferences to avoid
+            // LazyInitializationException
+            User user = userService.findByIdWithPreferences(authenticatedUser.getId())
+                    .orElse(authenticatedUser);
+
             // Check if the user has any preferences
             boolean hasPreferences = (user.getPreferredFlatTypes() != null && !user.getPreferredFlatTypes().isEmpty())
                     || (user.getPreferredDistricts() != null && !user.getPreferredDistricts().isEmpty());
@@ -353,7 +360,25 @@ public class ScrapingController {
 
             return "dashboard/scraping/index";
         } catch (Exception e) {
-            log.error("Failed to load scraping dashboard: {}", e.getMessage());
+            log.error("Failed to load scraping dashboard: {}", e.getMessage(), e);
+
+            // Set essential model attributes to prevent template errors
+            model.addAttribute("isAuthenticated", true);
+            model.addAttribute("isEmailVerified", authenticatedUser != null && authenticatedUser.isEmailVerified());
+            model.addAttribute("hasPreferences", false); // Default to false on error
+            model.addAttribute("hasActiveJob", false);
+            model.addAttribute("jobInfo", null);
+            model.addAttribute("stats", new ApartmentService.ApartmentStatistics(0, 0, 0.0, 0.0, 0.0));
+            model.addAttribute("apartments", org.springframework.data.domain.Page.empty());
+
+            // Add enum values for dropdowns
+            model.addAttribute("allDistricts", User.PragueDistrict.values());
+            model.addAttribute("allFlatTypes", User.FlatType.values());
+            model.addAttribute("allSources", AVAILABLE_SOURCES);
+            model.addAttribute("allSubdistricts", SubdistrictMapping.getSubdistrictMapping().keySet().stream()
+                    .sorted()
+                    .collect(Collectors.toList()));
+
             model.addAttribute("errorMessage", "Failed to load scraping dashboard: " + e.getMessage());
             return "dashboard/scraping/index";
         }
@@ -468,7 +493,7 @@ public class ScrapingController {
     @GetMapping("/stats")
     @ResponseBody
     public ApartmentService.ApartmentStatistics getScrapingStats(
-            @AuthenticationPrincipal User user,
+            @AuthenticationPrincipal User authenticatedUser,
             @RequestParam(required = false) Boolean hasElevator,
             @RequestParam(required = false) Boolean hasParking,
             @RequestParam(required = false) Boolean hasCellar,
@@ -484,42 +509,49 @@ public class ScrapingController {
             @RequestParam(required = false) BigDecimal maxUtilityFees,
             @RequestParam(required = false) BigDecimal maxSecurityDeposit) {
 
-        if (user != null && user.getPreferredFlatTypes() != null && !user.getPreferredFlatTypes().isEmpty()) {
-            // Convert Integer values to BigDecimal if needed
-            if (maxUtilityFees == null && user.getMaxUtilityFees() != null) {
-                maxUtilityFees = new BigDecimal(user.getMaxUtilityFees());
-            }
-            if (maxSecurityDeposit == null && user.getMaxSecurityDeposit() != null) {
-                maxSecurityDeposit = new BigDecimal(user.getMaxSecurityDeposit());
-            }
+        if (authenticatedUser != null) {
+            // Fetch user with eagerly loaded preferences to avoid
+            // LazyInitializationException
+            User user = userService.findByIdWithPreferences(authenticatedUser.getId())
+                    .orElse(authenticatedUser);
 
-            try {
-                // User is authenticated and has preferences, return user-specific stats
-                return apartmentService.getApartmentStatisticsForUser(
-                        user,
-                        hasElevator,
-                        hasParking,
-                        hasCellar,
-                        hasBalcony,
-                        hasTerrace,
-                        hasGarden,
-                        isFurnished,
-                        energyClasses,
-                        minFloor,
-                        maxFloor,
-                        minYearBuilt,
-                        maxYearBuilt,
-                        maxUtilityFees,
-                        maxSecurityDeposit);
-            } catch (Exception e) {
-                log.error("Error getting apartment statistics: {}", e.getMessage(), e);
-                // Return empty stats on error
-                return new ApartmentService.ApartmentStatistics(0, 0, 0.0, 0.0, 0.0);
+            if (user.getPreferredFlatTypes() != null && !user.getPreferredFlatTypes().isEmpty()) {
+                // Convert Integer values to BigDecimal if needed
+                if (maxUtilityFees == null && user.getMaxUtilityFees() != null) {
+                    maxUtilityFees = new BigDecimal(user.getMaxUtilityFees());
+                }
+                if (maxSecurityDeposit == null && user.getMaxSecurityDeposit() != null) {
+                    maxSecurityDeposit = new BigDecimal(user.getMaxSecurityDeposit());
+                }
+
+                try {
+                    // User is authenticated and has preferences, return user-specific stats
+                    return apartmentService.getApartmentStatisticsForUser(
+                            user,
+                            hasElevator,
+                            hasParking,
+                            hasCellar,
+                            hasBalcony,
+                            hasTerrace,
+                            hasGarden,
+                            isFurnished,
+                            energyClasses,
+                            minFloor,
+                            maxFloor,
+                            minYearBuilt,
+                            maxYearBuilt,
+                            maxUtilityFees,
+                            maxSecurityDeposit);
+                } catch (Exception e) {
+                    log.error("Error getting apartment statistics: {}", e.getMessage(), e);
+                    // Return empty stats on error
+                    return new ApartmentService.ApartmentStatistics(0, 0, 0.0, 0.0, 0.0);
+                }
             }
-        } else {
-            // No user or no preferences, return general stats
-            return apartmentService.getApartmentStatistics();
         }
+
+        // No user or no preferences, return general stats
+        return apartmentService.getApartmentStatistics();
     }
 
     /**
