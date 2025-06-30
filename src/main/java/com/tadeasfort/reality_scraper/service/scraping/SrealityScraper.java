@@ -290,6 +290,13 @@ public class SrealityScraper {
         // Extract contact information
         extractContactInfo(detailDoc, apartment);
 
+        // Extract phone number directly
+        String phoneNumber = extractPhoneNumber(detailDoc);
+        if (phoneNumber != null && (apartment.getContactPhone() == null || apartment.getContactPhone().isEmpty())) {
+            apartment.setContactPhone(phoneNumber);
+            log.debug("Extracted phone number: {}", phoneNumber);
+        }
+
         // Extract building and utility information
         extractBuildingAndUtilities(detailDoc, apartment);
 
