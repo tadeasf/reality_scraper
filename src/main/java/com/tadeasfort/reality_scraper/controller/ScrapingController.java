@@ -138,7 +138,14 @@ public class ScrapingController {
                     hasBalcony,
                     hasTerrace,
                     hasGarden,
-                    isFurnished);
+                    isFurnished,
+                    energyClasses,
+                    minFloor,
+                    maxFloor,
+                    minYearBuilt,
+                    maxYearBuilt,
+                    maxUtilityFees,
+                    maxSecurityDeposit);
         } else {
             stats = apartmentService.getApartmentStatistics();
         }
@@ -488,11 +495,17 @@ public class ScrapingController {
             @RequestParam(required = false) Boolean hasBalcony,
             @RequestParam(required = false) Boolean hasTerrace,
             @RequestParam(required = false) Boolean hasGarden,
-            @RequestParam(required = false) Boolean isFurnished) {
+            @RequestParam(required = false) Boolean isFurnished,
+            @RequestParam(required = false) Set<String> energyClasses,
+            @RequestParam(required = false) Integer minFloor,
+            @RequestParam(required = false) Integer maxFloor,
+            @RequestParam(required = false) Integer minYearBuilt,
+            @RequestParam(required = false) Integer maxYearBuilt,
+            @RequestParam(required = false) BigDecimal maxUtilityFees,
+            @RequestParam(required = false) BigDecimal maxSecurityDeposit) {
 
         if (user != null && user.getPreferredFlatTypes() != null && !user.getPreferredFlatTypes().isEmpty()) {
-            // User is authenticated and has preferences, return user-specific stats with
-            // advanced filtering
+            // User is authenticated and has preferences, return user-specific stats
             return apartmentService.getApartmentStatisticsForUser(
                     user,
                     hasElevator,
@@ -501,7 +514,14 @@ public class ScrapingController {
                     hasBalcony,
                     hasTerrace,
                     hasGarden,
-                    isFurnished);
+                    isFurnished,
+                    energyClasses,
+                    minFloor,
+                    maxFloor,
+                    minYearBuilt,
+                    maxYearBuilt,
+                    maxUtilityFees,
+                    maxSecurityDeposit);
         } else {
             // No user or no preferences, return general stats
             return apartmentService.getApartmentStatistics();

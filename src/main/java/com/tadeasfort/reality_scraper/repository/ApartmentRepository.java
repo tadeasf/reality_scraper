@@ -339,7 +339,14 @@ public interface ApartmentRepository extends JpaRepository<Apartment, Long> {
                         "(:hasBalcony IS NULL OR a.balcony = :hasBalcony) AND " +
                         "(:hasTerrace IS NULL OR a.terrace = :hasTerrace) AND " +
                         "(:hasGarden IS NULL OR a.garden = :hasGarden) AND " +
-                        "(:isFurnished IS NULL OR a.furnished = :isFurnished)")
+                        "(:isFurnished IS NULL OR a.furnished = :isFurnished) AND " +
+                        "(:energyClasses IS NULL OR :energyClasses IS EMPTY OR a.energyClass IN :energyClasses) AND " +
+                        "(:minFloor IS NULL OR a.floorNumber IS NULL OR a.floorNumber >= :minFloor) AND " +
+                        "(:maxFloor IS NULL OR a.floorNumber IS NULL OR a.floorNumber <= :maxFloor) AND " +
+                        "(:minYearBuilt IS NULL OR a.yearBuilt IS NULL OR a.yearBuilt >= :minYearBuilt) AND " +
+                        "(:maxYearBuilt IS NULL OR a.yearBuilt IS NULL OR a.yearBuilt <= :maxYearBuilt) AND " +
+                        "(:maxUtilityFees IS NULL OR a.utilityFees IS NULL OR a.utilityFees <= :maxUtilityFees) AND " +
+                        "(:maxSecurityDeposit IS NULL OR a.securityDeposit IS NULL OR a.securityDeposit <= :maxSecurityDeposit)")
         Long countByUserPreferencesWithAdvancedFilters(
                         @Param("districts") Set<User.PragueDistrict> districts,
                         @Param("flatTypes") Set<User.FlatType> flatTypes,
@@ -351,7 +358,14 @@ public interface ApartmentRepository extends JpaRepository<Apartment, Long> {
                         @Param("hasBalcony") Boolean hasBalcony,
                         @Param("hasTerrace") Boolean hasTerrace,
                         @Param("hasGarden") Boolean hasGarden,
-                        @Param("isFurnished") Boolean isFurnished);
+                        @Param("isFurnished") Boolean isFurnished,
+                        @Param("energyClasses") Set<String> energyClasses,
+                        @Param("minFloor") Integer minFloor,
+                        @Param("maxFloor") Integer maxFloor,
+                        @Param("minYearBuilt") Integer minYearBuilt,
+                        @Param("maxYearBuilt") Integer maxYearBuilt,
+                        @Param("maxUtilityFees") BigDecimal maxUtilityFees,
+                        @Param("maxSecurityDeposit") BigDecimal maxSecurityDeposit);
 
         /**
          * Count new apartments matching user preferences since date
@@ -386,7 +400,14 @@ public interface ApartmentRepository extends JpaRepository<Apartment, Long> {
                         "(:hasBalcony IS NULL OR a.balcony = :hasBalcony) AND " +
                         "(:hasTerrace IS NULL OR a.terrace = :hasTerrace) AND " +
                         "(:hasGarden IS NULL OR a.garden = :hasGarden) AND " +
-                        "(:isFurnished IS NULL OR a.furnished = :isFurnished)")
+                        "(:isFurnished IS NULL OR a.furnished = :isFurnished) AND " +
+                        "(:energyClasses IS NULL OR :energyClasses IS EMPTY OR a.energyClass IN :energyClasses) AND " +
+                        "(:minFloor IS NULL OR a.floorNumber IS NULL OR a.floorNumber >= :minFloor) AND " +
+                        "(:maxFloor IS NULL OR a.floorNumber IS NULL OR a.floorNumber <= :maxFloor) AND " +
+                        "(:minYearBuilt IS NULL OR a.yearBuilt IS NULL OR a.yearBuilt >= :minYearBuilt) AND " +
+                        "(:maxYearBuilt IS NULL OR a.yearBuilt IS NULL OR a.yearBuilt <= :maxYearBuilt) AND " +
+                        "(:maxUtilityFees IS NULL OR a.utilityFees IS NULL OR a.utilityFees <= :maxUtilityFees) AND " +
+                        "(:maxSecurityDeposit IS NULL OR a.securityDeposit IS NULL OR a.securityDeposit <= :maxSecurityDeposit)")
         Long countNewApartmentsByUserPreferencesWithAdvancedFilters(
                         @Param("districts") Set<User.PragueDistrict> districts,
                         @Param("flatTypes") Set<User.FlatType> flatTypes,
@@ -399,7 +420,14 @@ public interface ApartmentRepository extends JpaRepository<Apartment, Long> {
                         @Param("hasBalcony") Boolean hasBalcony,
                         @Param("hasTerrace") Boolean hasTerrace,
                         @Param("hasGarden") Boolean hasGarden,
-                        @Param("isFurnished") Boolean isFurnished);
+                        @Param("isFurnished") Boolean isFurnished,
+                        @Param("energyClasses") Set<String> energyClasses,
+                        @Param("minFloor") Integer minFloor,
+                        @Param("maxFloor") Integer maxFloor,
+                        @Param("minYearBuilt") Integer minYearBuilt,
+                        @Param("maxYearBuilt") Integer maxYearBuilt,
+                        @Param("maxUtilityFees") BigDecimal maxUtilityFees,
+                        @Param("maxSecurityDeposit") BigDecimal maxSecurityDeposit);
 
         /**
          * Get average price for apartments matching user preferences
@@ -432,7 +460,14 @@ public interface ApartmentRepository extends JpaRepository<Apartment, Long> {
                         "(:hasBalcony IS NULL OR a.balcony = :hasBalcony) AND " +
                         "(:hasTerrace IS NULL OR a.terrace = :hasTerrace) AND " +
                         "(:hasGarden IS NULL OR a.garden = :hasGarden) AND " +
-                        "(:isFurnished IS NULL OR a.furnished = :isFurnished)")
+                        "(:isFurnished IS NULL OR a.furnished = :isFurnished) AND " +
+                        "(:energyClasses IS NULL OR :energyClasses IS EMPTY OR a.energyClass IN :energyClasses) AND " +
+                        "(:minFloor IS NULL OR a.floorNumber IS NULL OR a.floorNumber >= :minFloor) AND " +
+                        "(:maxFloor IS NULL OR a.floorNumber IS NULL OR a.floorNumber <= :maxFloor) AND " +
+                        "(:minYearBuilt IS NULL OR a.yearBuilt IS NULL OR a.yearBuilt >= :minYearBuilt) AND " +
+                        "(:maxYearBuilt IS NULL OR a.yearBuilt IS NULL OR a.yearBuilt <= :maxYearBuilt) AND " +
+                        "(:maxUtilityFees IS NULL OR a.utilityFees IS NULL OR a.utilityFees <= :maxUtilityFees) AND " +
+                        "(:maxSecurityDeposit IS NULL OR a.securityDeposit IS NULL OR a.securityDeposit <= :maxSecurityDeposit)")
         Double getAveragePriceByUserPreferencesWithAdvancedFilters(
                         @Param("districts") Set<User.PragueDistrict> districts,
                         @Param("flatTypes") Set<User.FlatType> flatTypes,
@@ -444,7 +479,14 @@ public interface ApartmentRepository extends JpaRepository<Apartment, Long> {
                         @Param("hasBalcony") Boolean hasBalcony,
                         @Param("hasTerrace") Boolean hasTerrace,
                         @Param("hasGarden") Boolean hasGarden,
-                        @Param("isFurnished") Boolean isFurnished);
+                        @Param("isFurnished") Boolean isFurnished,
+                        @Param("energyClasses") Set<String> energyClasses,
+                        @Param("minFloor") Integer minFloor,
+                        @Param("maxFloor") Integer maxFloor,
+                        @Param("minYearBuilt") Integer minYearBuilt,
+                        @Param("maxYearBuilt") Integer maxYearBuilt,
+                        @Param("maxUtilityFees") BigDecimal maxUtilityFees,
+                        @Param("maxSecurityDeposit") BigDecimal maxSecurityDeposit);
 
         /**
          * Get minimum price for apartments matching user preferences
@@ -477,7 +519,14 @@ public interface ApartmentRepository extends JpaRepository<Apartment, Long> {
                         "(:hasBalcony IS NULL OR a.balcony = :hasBalcony) AND " +
                         "(:hasTerrace IS NULL OR a.terrace = :hasTerrace) AND " +
                         "(:hasGarden IS NULL OR a.garden = :hasGarden) AND " +
-                        "(:isFurnished IS NULL OR a.furnished = :isFurnished)")
+                        "(:isFurnished IS NULL OR a.furnished = :isFurnished) AND " +
+                        "(:energyClasses IS NULL OR :energyClasses IS EMPTY OR a.energyClass IN :energyClasses) AND " +
+                        "(:minFloor IS NULL OR a.floorNumber IS NULL OR a.floorNumber >= :minFloor) AND " +
+                        "(:maxFloor IS NULL OR a.floorNumber IS NULL OR a.floorNumber <= :maxFloor) AND " +
+                        "(:minYearBuilt IS NULL OR a.yearBuilt IS NULL OR a.yearBuilt >= :minYearBuilt) AND " +
+                        "(:maxYearBuilt IS NULL OR a.yearBuilt IS NULL OR a.yearBuilt <= :maxYearBuilt) AND " +
+                        "(:maxUtilityFees IS NULL OR a.utilityFees IS NULL OR a.utilityFees <= :maxUtilityFees) AND " +
+                        "(:maxSecurityDeposit IS NULL OR a.securityDeposit IS NULL OR a.securityDeposit <= :maxSecurityDeposit)")
         Double getMinPriceByUserPreferencesWithAdvancedFilters(
                         @Param("districts") Set<User.PragueDistrict> districts,
                         @Param("flatTypes") Set<User.FlatType> flatTypes,
@@ -489,7 +538,14 @@ public interface ApartmentRepository extends JpaRepository<Apartment, Long> {
                         @Param("hasBalcony") Boolean hasBalcony,
                         @Param("hasTerrace") Boolean hasTerrace,
                         @Param("hasGarden") Boolean hasGarden,
-                        @Param("isFurnished") Boolean isFurnished);
+                        @Param("isFurnished") Boolean isFurnished,
+                        @Param("energyClasses") Set<String> energyClasses,
+                        @Param("minFloor") Integer minFloor,
+                        @Param("maxFloor") Integer maxFloor,
+                        @Param("minYearBuilt") Integer minYearBuilt,
+                        @Param("maxYearBuilt") Integer maxYearBuilt,
+                        @Param("maxUtilityFees") BigDecimal maxUtilityFees,
+                        @Param("maxSecurityDeposit") BigDecimal maxSecurityDeposit);
 
         /**
          * Get maximum price for apartments matching user preferences
@@ -522,7 +578,14 @@ public interface ApartmentRepository extends JpaRepository<Apartment, Long> {
                         "(:hasBalcony IS NULL OR a.balcony = :hasBalcony) AND " +
                         "(:hasTerrace IS NULL OR a.terrace = :hasTerrace) AND " +
                         "(:hasGarden IS NULL OR a.garden = :hasGarden) AND " +
-                        "(:isFurnished IS NULL OR a.furnished = :isFurnished)")
+                        "(:isFurnished IS NULL OR a.furnished = :isFurnished) AND " +
+                        "(:energyClasses IS NULL OR :energyClasses IS EMPTY OR a.energyClass IN :energyClasses) AND " +
+                        "(:minFloor IS NULL OR a.floorNumber IS NULL OR a.floorNumber >= :minFloor) AND " +
+                        "(:maxFloor IS NULL OR a.floorNumber IS NULL OR a.floorNumber <= :maxFloor) AND " +
+                        "(:minYearBuilt IS NULL OR a.yearBuilt IS NULL OR a.yearBuilt >= :minYearBuilt) AND " +
+                        "(:maxYearBuilt IS NULL OR a.yearBuilt IS NULL OR a.yearBuilt <= :maxYearBuilt) AND " +
+                        "(:maxUtilityFees IS NULL OR a.utilityFees IS NULL OR a.utilityFees <= :maxUtilityFees) AND " +
+                        "(:maxSecurityDeposit IS NULL OR a.securityDeposit IS NULL OR a.securityDeposit <= :maxSecurityDeposit)")
         Double getMaxPriceByUserPreferencesWithAdvancedFilters(
                         @Param("districts") Set<User.PragueDistrict> districts,
                         @Param("flatTypes") Set<User.FlatType> flatTypes,
@@ -534,6 +597,13 @@ public interface ApartmentRepository extends JpaRepository<Apartment, Long> {
                         @Param("hasBalcony") Boolean hasBalcony,
                         @Param("hasTerrace") Boolean hasTerrace,
                         @Param("hasGarden") Boolean hasGarden,
-                        @Param("isFurnished") Boolean isFurnished);
+                        @Param("isFurnished") Boolean isFurnished,
+                        @Param("energyClasses") Set<String> energyClasses,
+                        @Param("minFloor") Integer minFloor,
+                        @Param("maxFloor") Integer maxFloor,
+                        @Param("minYearBuilt") Integer minYearBuilt,
+                        @Param("maxYearBuilt") Integer maxYearBuilt,
+                        @Param("maxUtilityFees") BigDecimal maxUtilityFees,
+                        @Param("maxSecurityDeposit") BigDecimal maxSecurityDeposit);
 
 }

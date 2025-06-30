@@ -960,7 +960,10 @@ public class ApartmentService {
      */
     public ApartmentStatistics getApartmentStatisticsForUser(User user,
             Boolean hasElevator, Boolean hasParking, Boolean hasCellar,
-            Boolean hasBalcony, Boolean hasTerrace, Boolean hasGarden, Boolean isFurnished) {
+            Boolean hasBalcony, Boolean hasTerrace, Boolean hasGarden, Boolean isFurnished,
+            Set<String> energyClasses, Integer minFloor, Integer maxFloor,
+            Integer minYearBuilt, Integer maxYearBuilt, BigDecimal maxUtilityFees,
+            BigDecimal maxSecurityDeposit) {
         try {
             LocalDateTime since = LocalDateTime.now().minusDays(1);
             Set<User.PragueDistrict> districts = user.getPreferredDistricts();
@@ -972,23 +975,33 @@ public class ApartmentService {
             // Get filtered statistics with advanced filters
             Long totalApartments = apartmentRepository.countByUserPreferencesWithAdvancedFilters(
                     districts, flatTypes, minPrice, maxPrice,
-                    hasElevator, hasParking, hasCellar, hasBalcony, hasTerrace, hasGarden, isFurnished);
+                    hasElevator, hasParking, hasCellar, hasBalcony, hasTerrace, hasGarden, isFurnished,
+                    energyClasses, minFloor, maxFloor, minYearBuilt, maxYearBuilt,
+                    maxUtilityFees, maxSecurityDeposit);
 
             Long newToday = apartmentRepository.countNewApartmentsByUserPreferencesWithAdvancedFilters(
                     districts, flatTypes, minPrice, maxPrice, since,
-                    hasElevator, hasParking, hasCellar, hasBalcony, hasTerrace, hasGarden, isFurnished);
+                    hasElevator, hasParking, hasCellar, hasBalcony, hasTerrace, hasGarden, isFurnished,
+                    energyClasses, minFloor, maxFloor, minYearBuilt, maxYearBuilt,
+                    maxUtilityFees, maxSecurityDeposit);
 
             Double averagePrice = apartmentRepository.getAveragePriceByUserPreferencesWithAdvancedFilters(
                     districts, flatTypes, minPrice, maxPrice,
-                    hasElevator, hasParking, hasCellar, hasBalcony, hasTerrace, hasGarden, isFurnished);
+                    hasElevator, hasParking, hasCellar, hasBalcony, hasTerrace, hasGarden, isFurnished,
+                    energyClasses, minFloor, maxFloor, minYearBuilt, maxYearBuilt,
+                    maxUtilityFees, maxSecurityDeposit);
 
             Double minPriceValue = apartmentRepository.getMinPriceByUserPreferencesWithAdvancedFilters(
                     districts, flatTypes, minPrice, maxPrice,
-                    hasElevator, hasParking, hasCellar, hasBalcony, hasTerrace, hasGarden, isFurnished);
+                    hasElevator, hasParking, hasCellar, hasBalcony, hasTerrace, hasGarden, isFurnished,
+                    energyClasses, minFloor, maxFloor, minYearBuilt, maxYearBuilt,
+                    maxUtilityFees, maxSecurityDeposit);
 
             Double maxPriceValue = apartmentRepository.getMaxPriceByUserPreferencesWithAdvancedFilters(
                     districts, flatTypes, minPrice, maxPrice,
-                    hasElevator, hasParking, hasCellar, hasBalcony, hasTerrace, hasGarden, isFurnished);
+                    hasElevator, hasParking, hasCellar, hasBalcony, hasTerrace, hasGarden, isFurnished,
+                    energyClasses, minFloor, maxFloor, minYearBuilt, maxYearBuilt,
+                    maxUtilityFees, maxSecurityDeposit);
 
             // Handle null values safely
             long total = totalApartments != null ? totalApartments : 0L;
@@ -1010,38 +1023,23 @@ public class ApartmentService {
      * Get apartment statistics filtered by user preferences (simplified version)
      */
     public ApartmentStatistics getApartmentStatisticsForUser(User user) {
-        try {
-            LocalDateTime since = LocalDateTime.now().minusDays(1);
-            Set<User.PragueDistrict> districts = user.getPreferredDistricts();
-            Set<User.FlatType> flatTypes = user.getPreferredFlatTypes();
-            BigDecimal minPrice = user.getMinPrice() != null ? new BigDecimal(user.getMinPrice()) : BigDecimal.ZERO;
-            BigDecimal maxPrice = user.getMaxPrice() != null ? new BigDecimal(user.getMaxPrice())
-                    : new BigDecimal(100000);
-
-            // Get filtered statistics
-            Long totalApartments = apartmentRepository.countByUserPreferences(districts, flatTypes, minPrice, maxPrice);
-            Long newToday = apartmentRepository.countNewApartmentsByUserPreferences(districts, flatTypes, minPrice,
-                    maxPrice, since);
-            Double averagePrice = apartmentRepository.getAveragePriceByUserPreferences(districts, flatTypes, minPrice,
-                    maxPrice);
-            Double minPriceValue = apartmentRepository.getMinPriceByUserPreferences(districts, flatTypes, minPrice,
-                    maxPrice);
-            Double maxPriceValue = apartmentRepository.getMaxPriceByUserPreferences(districts, flatTypes, minPrice,
-                    maxPrice);
-
-            // Handle null values safely
-            long total = totalApartments != null ? totalApartments : 0L;
-            long newTodayCount = newToday != null ? newToday : 0L;
-            double avgPrice = averagePrice != null ? averagePrice : 0.0;
-            double minPriceFiltered = minPriceValue != null ? minPriceValue : 0.0;
-            double maxPriceFiltered = maxPriceValue != null ? maxPriceValue : 0.0;
-
-            return new ApartmentStatistics(total, newTodayCount, avgPrice, minPriceFiltered, maxPriceFiltered);
-
-        } catch (Exception e) {
-            log.error("Failed to get apartment statistics for user: {}", e.getMessage(), e);
-            // Return default statistics in case of error
-            return new ApartmentStatistics(0, 0, 0.0, 0.0, 0.0);
-        }
+        // Call the enhanced version with null for all advanced filters
+        return getApartmentStatisticsForUser(
+                user,
+                null, // hasElevator
+                null, // hasParking
+                null, // hasCellar
+                null, // hasBalcony
+                null, // hasTerrace
+                null, // hasGarden
+                null, // isFurnished
+                null, // energyClasses
+                null, // minFloor
+                null, // maxFloor
+                null, // minYearBuilt
+                null, // maxYearBuilt
+                null, // maxUtilityFees
+                null // maxSecurityDeposit
+        );
     }
 }

@@ -143,8 +143,25 @@ public class EmailService {
             log.info("Attempting to send new apartments email to: {} with {} apartments",
                     user.getEmail(), apartments.size());
 
-            // Get user-specific statistics
-            ApartmentService.ApartmentStatistics stats = apartmentService.getApartmentStatisticsForUser(user);
+            // Get user-specific statistics with null for all advanced filters to match
+            // user's base preferences
+            ApartmentService.ApartmentStatistics stats = apartmentService.getApartmentStatisticsForUser(
+                    user,
+                    null, // hasElevator
+                    null, // hasParking
+                    null, // hasCellar
+                    null, // hasBalcony
+                    null, // hasTerrace
+                    null, // hasGarden
+                    null, // isFurnished
+                    null, // energyClasses
+                    null, // minFloor
+                    null, // maxFloor
+                    null, // minYearBuilt
+                    null, // maxYearBuilt
+                    null, // maxUtilityFees
+                    null // maxSecurityDeposit
+            );
 
             // Calculate email-specific statistics
             int apartmentCount = apartments.size();
