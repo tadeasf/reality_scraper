@@ -340,7 +340,7 @@ public interface ApartmentRepository extends JpaRepository<Apartment, Long> {
                         "(:hasTerrace IS NULL OR a.terrace = :hasTerrace) AND " +
                         "(:hasGarden IS NULL OR a.garden = :hasGarden) AND " +
                         "(:isFurnished IS NULL OR a.furnished = :isFurnished) AND " +
-                        "(:energyClasses IS NULL OR :energyClasses IS EMPTY OR a.energyClass IN :energyClasses) AND " +
+                        "(:energyClasses IS NULL OR SIZE(:energyClasses) = 0 OR a.energyClass IN :energyClasses) AND " +
                         "(:minFloor IS NULL OR a.floorNumber IS NULL OR a.floorNumber >= :minFloor) AND " +
                         "(:maxFloor IS NULL OR a.floorNumber IS NULL OR a.floorNumber <= :maxFloor) AND " +
                         "(:minYearBuilt IS NULL OR a.yearBuilt IS NULL OR a.yearBuilt >= :minYearBuilt) AND " +
@@ -401,7 +401,7 @@ public interface ApartmentRepository extends JpaRepository<Apartment, Long> {
                         "(:hasTerrace IS NULL OR a.terrace = :hasTerrace) AND " +
                         "(:hasGarden IS NULL OR a.garden = :hasGarden) AND " +
                         "(:isFurnished IS NULL OR a.furnished = :isFurnished) AND " +
-                        "(:energyClasses IS NULL OR :energyClasses IS EMPTY OR a.energyClass IN :energyClasses) AND " +
+                        "(:energyClasses IS NULL OR SIZE(:energyClasses) = 0 OR a.energyClass IN :energyClasses) AND " +
                         "(:minFloor IS NULL OR a.floorNumber IS NULL OR a.floorNumber >= :minFloor) AND " +
                         "(:maxFloor IS NULL OR a.floorNumber IS NULL OR a.floorNumber <= :maxFloor) AND " +
                         "(:minYearBuilt IS NULL OR a.yearBuilt IS NULL OR a.yearBuilt >= :minYearBuilt) AND " +
@@ -461,7 +461,7 @@ public interface ApartmentRepository extends JpaRepository<Apartment, Long> {
                         "(:hasTerrace IS NULL OR a.terrace = :hasTerrace) AND " +
                         "(:hasGarden IS NULL OR a.garden = :hasGarden) AND " +
                         "(:isFurnished IS NULL OR a.furnished = :isFurnished) AND " +
-                        "(:energyClasses IS NULL OR :energyClasses IS EMPTY OR a.energyClass IN :energyClasses) AND " +
+                        "(:energyClasses IS NULL OR SIZE(:energyClasses) = 0 OR a.energyClass IN :energyClasses) AND " +
                         "(:minFloor IS NULL OR a.floorNumber IS NULL OR a.floorNumber >= :minFloor) AND " +
                         "(:maxFloor IS NULL OR a.floorNumber IS NULL OR a.floorNumber <= :maxFloor) AND " +
                         "(:minYearBuilt IS NULL OR a.yearBuilt IS NULL OR a.yearBuilt >= :minYearBuilt) AND " +
@@ -520,7 +520,7 @@ public interface ApartmentRepository extends JpaRepository<Apartment, Long> {
                         "(:hasTerrace IS NULL OR a.terrace = :hasTerrace) AND " +
                         "(:hasGarden IS NULL OR a.garden = :hasGarden) AND " +
                         "(:isFurnished IS NULL OR a.furnished = :isFurnished) AND " +
-                        "(:energyClasses IS NULL OR :energyClasses IS EMPTY OR a.energyClass IN :energyClasses) AND " +
+                        "(:energyClasses IS NULL OR SIZE(:energyClasses) = 0 OR a.energyClass IN :energyClasses) AND " +
                         "(:minFloor IS NULL OR a.floorNumber IS NULL OR a.floorNumber >= :minFloor) AND " +
                         "(:maxFloor IS NULL OR a.floorNumber IS NULL OR a.floorNumber <= :maxFloor) AND " +
                         "(:minYearBuilt IS NULL OR a.yearBuilt IS NULL OR a.yearBuilt >= :minYearBuilt) AND " +
@@ -579,7 +579,7 @@ public interface ApartmentRepository extends JpaRepository<Apartment, Long> {
                         "(:hasTerrace IS NULL OR a.terrace = :hasTerrace) AND " +
                         "(:hasGarden IS NULL OR a.garden = :hasGarden) AND " +
                         "(:isFurnished IS NULL OR a.furnished = :isFurnished) AND " +
-                        "(:energyClasses IS NULL OR :energyClasses IS EMPTY OR a.energyClass IN :energyClasses) AND " +
+                        "(:energyClasses IS NULL OR SIZE(:energyClasses) = 0 OR a.energyClass IN :energyClasses) AND " +
                         "(:minFloor IS NULL OR a.floorNumber IS NULL OR a.floorNumber >= :minFloor) AND " +
                         "(:maxFloor IS NULL OR a.floorNumber IS NULL OR a.floorNumber <= :maxFloor) AND " +
                         "(:minYearBuilt IS NULL OR a.yearBuilt IS NULL OR a.yearBuilt >= :minYearBuilt) AND " +
