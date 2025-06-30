@@ -327,12 +327,13 @@ public interface ApartmentRepository extends JpaRepository<Apartment, Long> {
         /**
          * Count apartments matching user preferences with advanced filtering
          */
-        @Query("SELECT COUNT(DISTINCT a) FROM Apartment a LEFT JOIN a.districts d WHERE " +
-                        "a.isActive = true AND " +
-                        "(:districts IS NULL OR d IN :districts) AND " +
-                        "(:flatTypes IS NULL OR a.flatType IN :flatTypes) AND " +
-                        "a.pricePerMonth >= :minPrice AND " +
-                        "a.pricePerMonth <= :maxPrice AND " +
+        @Query(value = "SELECT COUNT(DISTINCT a.id) FROM apartments a LEFT JOIN apartment_districts ad ON a.id = ad.apartment_id WHERE "
+                        +
+                        "a.is_active = true AND " +
+                        "(:districts IS NULL OR ad.district IN (:districts)) AND " +
+                        "(:flatTypes IS NULL OR a.flat_type IN (:flatTypes)) AND " +
+                        "a.price_per_month >= :minPrice AND " +
+                        "a.price_per_month <= :maxPrice AND " +
                         "(:hasElevator IS NULL OR a.elevator = :hasElevator) AND " +
                         "(:hasParking IS NULL OR a.parking = :hasParking) AND " +
                         "(:hasCellar IS NULL OR a.cellar = :hasCellar) AND " +
@@ -340,17 +341,17 @@ public interface ApartmentRepository extends JpaRepository<Apartment, Long> {
                         "(:hasTerrace IS NULL OR a.terrace = :hasTerrace) AND " +
                         "(:hasGarden IS NULL OR a.garden = :hasGarden) AND " +
                         "(:isFurnished IS NULL OR a.furnished = :isFurnished) AND " +
-                        "(:energyClasses IS NULL OR SIZE(:energyClasses) = 0 OR a.energyClass IN :energyClasses) AND " +
-                        "(:minFloor IS NULL OR a.floorNumber IS NULL OR a.floorNumber >= :minFloor) AND " +
-                        "(:maxFloor IS NULL OR a.floorNumber IS NULL OR a.floorNumber <= :maxFloor) AND " +
-                        "(:minYearBuilt IS NULL OR a.yearBuilt IS NULL OR a.yearBuilt >= :minYearBuilt) AND " +
-                        "(:maxYearBuilt IS NULL OR a.yearBuilt IS NULL OR a.yearBuilt <= :maxYearBuilt) AND " +
-                        "(:maxUtilityFees IS NULL OR a.utilityFees IS NULL OR CAST(a.utilityFees AS double) <= CAST(:maxUtilityFees AS double)) AND "
+                        "(:energyClasses IS NULL OR a.energy_class IN (:energyClasses)) AND " +
+                        "(:minFloor IS NULL OR a.floor_number IS NULL OR a.floor_number >= :minFloor) AND " +
+                        "(:maxFloor IS NULL OR a.floor_number IS NULL OR a.floor_number <= :maxFloor) AND " +
+                        "(:minYearBuilt IS NULL OR a.year_built IS NULL OR a.year_built >= :minYearBuilt) AND " +
+                        "(:maxYearBuilt IS NULL OR a.year_built IS NULL OR a.year_built <= :maxYearBuilt) AND " +
+                        "(:maxUtilityFees IS NULL OR a.utility_fees IS NULL OR CAST(a.utility_fees AS numeric) <= CAST(:maxUtilityFees AS numeric)) AND "
                         +
-                        "(:maxSecurityDeposit IS NULL OR a.securityDeposit IS NULL OR CAST(a.securityDeposit AS double) <= CAST(:maxSecurityDeposit AS double))")
+                        "(:maxSecurityDeposit IS NULL OR a.security_deposit IS NULL OR CAST(a.security_deposit AS numeric) <= CAST(:maxSecurityDeposit AS numeric))", nativeQuery = true)
         Long countByUserPreferencesWithAdvancedFilters(
-                        @Param("districts") Set<User.PragueDistrict> districts,
-                        @Param("flatTypes") Set<User.FlatType> flatTypes,
+                        @Param("districts") Set<String> districts,
+                        @Param("flatTypes") Set<String> flatTypes,
                         @Param("minPrice") BigDecimal minPrice,
                         @Param("maxPrice") BigDecimal maxPrice,
                         @Param("hasElevator") Boolean hasElevator,
@@ -407,9 +408,8 @@ public interface ApartmentRepository extends JpaRepository<Apartment, Long> {
                         "(:maxFloor IS NULL OR a.floorNumber IS NULL OR a.floorNumber <= :maxFloor) AND " +
                         "(:minYearBuilt IS NULL OR a.yearBuilt IS NULL OR a.yearBuilt >= :minYearBuilt) AND " +
                         "(:maxYearBuilt IS NULL OR a.yearBuilt IS NULL OR a.yearBuilt <= :maxYearBuilt) AND " +
-                        "(:maxUtilityFees IS NULL OR a.utilityFees IS NULL OR CAST(a.utilityFees AS double) <= CAST(:maxUtilityFees AS double)) AND "
-                        +
-                        "(:maxSecurityDeposit IS NULL OR a.securityDeposit IS NULL OR CAST(a.securityDeposit AS double) <= CAST(:maxSecurityDeposit AS double))")
+                        "(:maxUtilityFees IS NULL OR a.utilityFees IS NULL OR a.utilityFees <= :maxUtilityFees) AND " +
+                        "(:maxSecurityDeposit IS NULL OR a.securityDeposit IS NULL OR a.securityDeposit <= :maxSecurityDeposit)")
         Long countNewApartmentsByUserPreferencesWithAdvancedFilters(
                         @Param("districts") Set<User.PragueDistrict> districts,
                         @Param("flatTypes") Set<User.FlatType> flatTypes,
@@ -468,9 +468,8 @@ public interface ApartmentRepository extends JpaRepository<Apartment, Long> {
                         "(:maxFloor IS NULL OR a.floorNumber IS NULL OR a.floorNumber <= :maxFloor) AND " +
                         "(:minYearBuilt IS NULL OR a.yearBuilt IS NULL OR a.yearBuilt >= :minYearBuilt) AND " +
                         "(:maxYearBuilt IS NULL OR a.yearBuilt IS NULL OR a.yearBuilt <= :maxYearBuilt) AND " +
-                        "(:maxUtilityFees IS NULL OR a.utilityFees IS NULL OR CAST(a.utilityFees AS double) <= CAST(:maxUtilityFees AS double)) AND "
-                        +
-                        "(:maxSecurityDeposit IS NULL OR a.securityDeposit IS NULL OR CAST(a.securityDeposit AS double) <= CAST(:maxSecurityDeposit AS double))")
+                        "(:maxUtilityFees IS NULL OR a.utilityFees IS NULL OR a.utilityFees <= :maxUtilityFees) AND " +
+                        "(:maxSecurityDeposit IS NULL OR a.securityDeposit IS NULL OR a.securityDeposit <= :maxSecurityDeposit)")
         Double getAveragePriceByUserPreferencesWithAdvancedFilters(
                         @Param("districts") Set<User.PragueDistrict> districts,
                         @Param("flatTypes") Set<User.FlatType> flatTypes,
@@ -528,9 +527,8 @@ public interface ApartmentRepository extends JpaRepository<Apartment, Long> {
                         "(:maxFloor IS NULL OR a.floorNumber IS NULL OR a.floorNumber <= :maxFloor) AND " +
                         "(:minYearBuilt IS NULL OR a.yearBuilt IS NULL OR a.yearBuilt >= :minYearBuilt) AND " +
                         "(:maxYearBuilt IS NULL OR a.yearBuilt IS NULL OR a.yearBuilt <= :maxYearBuilt) AND " +
-                        "(:maxUtilityFees IS NULL OR a.utilityFees IS NULL OR CAST(a.utilityFees AS double) <= CAST(:maxUtilityFees AS double)) AND "
-                        +
-                        "(:maxSecurityDeposit IS NULL OR a.securityDeposit IS NULL OR CAST(a.securityDeposit AS double) <= CAST(:maxSecurityDeposit AS double))")
+                        "(:maxUtilityFees IS NULL OR a.utilityFees IS NULL OR a.utilityFees <= :maxUtilityFees) AND " +
+                        "(:maxSecurityDeposit IS NULL OR a.securityDeposit IS NULL OR a.securityDeposit <= :maxSecurityDeposit)")
         Double getMinPriceByUserPreferencesWithAdvancedFilters(
                         @Param("districts") Set<User.PragueDistrict> districts,
                         @Param("flatTypes") Set<User.FlatType> flatTypes,
@@ -588,9 +586,8 @@ public interface ApartmentRepository extends JpaRepository<Apartment, Long> {
                         "(:maxFloor IS NULL OR a.floorNumber IS NULL OR a.floorNumber <= :maxFloor) AND " +
                         "(:minYearBuilt IS NULL OR a.yearBuilt IS NULL OR a.yearBuilt >= :minYearBuilt) AND " +
                         "(:maxYearBuilt IS NULL OR a.yearBuilt IS NULL OR a.yearBuilt <= :maxYearBuilt) AND " +
-                        "(:maxUtilityFees IS NULL OR a.utilityFees IS NULL OR CAST(a.utilityFees AS double) <= CAST(:maxUtilityFees AS double)) AND "
-                        +
-                        "(:maxSecurityDeposit IS NULL OR a.securityDeposit IS NULL OR CAST(a.securityDeposit AS double) <= CAST(:maxSecurityDeposit AS double))")
+                        "(:maxUtilityFees IS NULL OR a.utilityFees IS NULL OR a.utilityFees <= :maxUtilityFees) AND " +
+                        "(:maxSecurityDeposit IS NULL OR a.securityDeposit IS NULL OR a.securityDeposit <= :maxSecurityDeposit)")
         Double getMaxPriceByUserPreferencesWithAdvancedFilters(
                         @Param("districts") Set<User.PragueDistrict> districts,
                         @Param("flatTypes") Set<User.FlatType> flatTypes,
