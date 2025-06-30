@@ -129,7 +129,16 @@ public class ScrapingController {
         // Get statistics - use user-specific statistics if user has preferences
         ApartmentService.ApartmentStatistics stats;
         if (hasPreferences) {
-            stats = apartmentService.getApartmentStatisticsForUser(user);
+            // Use advanced filtering for statistics to match the displayed apartments
+            stats = apartmentService.getApartmentStatisticsForUser(
+                    user,
+                    hasElevator,
+                    hasParking,
+                    hasCellar,
+                    hasBalcony,
+                    hasTerrace,
+                    hasGarden,
+                    isFurnished);
         } else {
             stats = apartmentService.getApartmentStatistics();
         }
@@ -471,10 +480,28 @@ public class ScrapingController {
      */
     @GetMapping("/stats")
     @ResponseBody
-    public ApartmentService.ApartmentStatistics getScrapingStats(@AuthenticationPrincipal User user) {
+    public ApartmentService.ApartmentStatistics getScrapingStats(
+            @AuthenticationPrincipal User user,
+            @RequestParam(required = false) Boolean hasElevator,
+            @RequestParam(required = false) Boolean hasParking,
+            @RequestParam(required = false) Boolean hasCellar,
+            @RequestParam(required = false) Boolean hasBalcony,
+            @RequestParam(required = false) Boolean hasTerrace,
+            @RequestParam(required = false) Boolean hasGarden,
+            @RequestParam(required = false) Boolean isFurnished) {
+
         if (user != null && user.getPreferredFlatTypes() != null && !user.getPreferredFlatTypes().isEmpty()) {
-            // User is authenticated and has preferences, return user-specific stats
-            return apartmentService.getApartmentStatisticsForUser(user);
+            // User is authenticated and has preferences, return user-specific stats with
+            // advanced filtering
+            return apartmentService.getApartmentStatisticsForUser(
+                    user,
+                    hasElevator,
+                    hasParking,
+                    hasCellar,
+                    hasBalcony,
+                    hasTerrace,
+                    hasGarden,
+                    isFurnished);
         } else {
             // No user or no preferences, return general stats
             return apartmentService.getApartmentStatistics();

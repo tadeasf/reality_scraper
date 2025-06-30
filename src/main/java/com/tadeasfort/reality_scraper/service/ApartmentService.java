@@ -956,7 +956,58 @@ public class ApartmentService {
     }
 
     /**
-     * Get apartment statistics filtered by user preferences
+     * Get apartment statistics filtered by user preferences with advanced filtering
+     */
+    public ApartmentStatistics getApartmentStatisticsForUser(User user,
+            Boolean hasElevator, Boolean hasParking, Boolean hasCellar,
+            Boolean hasBalcony, Boolean hasTerrace, Boolean hasGarden, Boolean isFurnished) {
+        try {
+            LocalDateTime since = LocalDateTime.now().minusDays(1);
+            Set<User.PragueDistrict> districts = user.getPreferredDistricts();
+            Set<User.FlatType> flatTypes = user.getPreferredFlatTypes();
+            BigDecimal minPrice = user.getMinPrice() != null ? new BigDecimal(user.getMinPrice()) : BigDecimal.ZERO;
+            BigDecimal maxPrice = user.getMaxPrice() != null ? new BigDecimal(user.getMaxPrice())
+                    : new BigDecimal(100000);
+
+            // Get filtered statistics with advanced filters
+            Long totalApartments = apartmentRepository.countByUserPreferencesWithAdvancedFilters(
+                    districts, flatTypes, minPrice, maxPrice,
+                    hasElevator, hasParking, hasCellar, hasBalcony, hasTerrace, hasGarden, isFurnished);
+
+            Long newToday = apartmentRepository.countNewApartmentsByUserPreferencesWithAdvancedFilters(
+                    districts, flatTypes, minPrice, maxPrice, since,
+                    hasElevator, hasParking, hasCellar, hasBalcony, hasTerrace, hasGarden, isFurnished);
+
+            Double averagePrice = apartmentRepository.getAveragePriceByUserPreferencesWithAdvancedFilters(
+                    districts, flatTypes, minPrice, maxPrice,
+                    hasElevator, hasParking, hasCellar, hasBalcony, hasTerrace, hasGarden, isFurnished);
+
+            Double minPriceValue = apartmentRepository.getMinPriceByUserPreferencesWithAdvancedFilters(
+                    districts, flatTypes, minPrice, maxPrice,
+                    hasElevator, hasParking, hasCellar, hasBalcony, hasTerrace, hasGarden, isFurnished);
+
+            Double maxPriceValue = apartmentRepository.getMaxPriceByUserPreferencesWithAdvancedFilters(
+                    districts, flatTypes, minPrice, maxPrice,
+                    hasElevator, hasParking, hasCellar, hasBalcony, hasTerrace, hasGarden, isFurnished);
+
+            // Handle null values safely
+            long total = totalApartments != null ? totalApartments : 0L;
+            long newTodayCount = newToday != null ? newToday : 0L;
+            double avgPrice = averagePrice != null ? averagePrice : 0.0;
+            double minPriceFiltered = minPriceValue != null ? minPriceValue : 0.0;
+            double maxPriceFiltered = maxPriceValue != null ? maxPriceValue : 0.0;
+
+            return new ApartmentStatistics(total, newTodayCount, avgPrice, minPriceFiltered, maxPriceFiltered);
+
+        } catch (Exception e) {
+            log.error("Failed to get apartment statistics for user: {}", e.getMessage(), e);
+            // Return default statistics in case of error
+            return new ApartmentStatistics(0, 0, 0.0, 0.0, 0.0);
+        }
+    }
+
+    /**
+     * Get apartment statistics filtered by user preferences (simplified version)
      */
     public ApartmentStatistics getApartmentStatisticsForUser(User user) {
         try {

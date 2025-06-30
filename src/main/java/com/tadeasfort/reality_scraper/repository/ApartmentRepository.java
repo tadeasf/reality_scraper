@@ -325,6 +325,35 @@ public interface ApartmentRepository extends JpaRepository<Apartment, Long> {
                         @Param("maxPrice") BigDecimal maxPrice);
 
         /**
+         * Count apartments matching user preferences with advanced filtering
+         */
+        @Query("SELECT COUNT(DISTINCT a) FROM Apartment a LEFT JOIN a.districts d WHERE " +
+                        "a.isActive = true AND " +
+                        "(:districts IS NULL OR d IN :districts) AND " +
+                        "(:flatTypes IS NULL OR a.flatType IN :flatTypes) AND " +
+                        "a.pricePerMonth >= :minPrice AND " +
+                        "a.pricePerMonth <= :maxPrice AND " +
+                        "(:hasElevator IS NULL OR a.elevator = :hasElevator) AND " +
+                        "(:hasParking IS NULL OR a.parking = :hasParking) AND " +
+                        "(:hasCellar IS NULL OR a.cellar = :hasCellar) AND " +
+                        "(:hasBalcony IS NULL OR a.balcony = :hasBalcony) AND " +
+                        "(:hasTerrace IS NULL OR a.terrace = :hasTerrace) AND " +
+                        "(:hasGarden IS NULL OR a.garden = :hasGarden) AND " +
+                        "(:isFurnished IS NULL OR a.furnished = :isFurnished)")
+        Long countByUserPreferencesWithAdvancedFilters(
+                        @Param("districts") Set<User.PragueDistrict> districts,
+                        @Param("flatTypes") Set<User.FlatType> flatTypes,
+                        @Param("minPrice") BigDecimal minPrice,
+                        @Param("maxPrice") BigDecimal maxPrice,
+                        @Param("hasElevator") Boolean hasElevator,
+                        @Param("hasParking") Boolean hasParking,
+                        @Param("hasCellar") Boolean hasCellar,
+                        @Param("hasBalcony") Boolean hasBalcony,
+                        @Param("hasTerrace") Boolean hasTerrace,
+                        @Param("hasGarden") Boolean hasGarden,
+                        @Param("isFurnished") Boolean isFurnished);
+
+        /**
          * Count new apartments matching user preferences since date
          */
         @Query("SELECT COUNT(DISTINCT a) FROM Apartment a LEFT JOIN a.districts d WHERE " +
@@ -342,6 +371,37 @@ public interface ApartmentRepository extends JpaRepository<Apartment, Long> {
                         @Param("since") LocalDateTime since);
 
         /**
+         * Count new apartments matching user preferences with advanced filtering
+         */
+        @Query("SELECT COUNT(DISTINCT a) FROM Apartment a LEFT JOIN a.districts d WHERE " +
+                        "a.isActive = true AND " +
+                        "a.createdAt > :since AND " +
+                        "(:districts IS NULL OR d IN :districts) AND " +
+                        "(:flatTypes IS NULL OR a.flatType IN :flatTypes) AND " +
+                        "a.pricePerMonth >= :minPrice AND " +
+                        "a.pricePerMonth <= :maxPrice AND " +
+                        "(:hasElevator IS NULL OR a.elevator = :hasElevator) AND " +
+                        "(:hasParking IS NULL OR a.parking = :hasParking) AND " +
+                        "(:hasCellar IS NULL OR a.cellar = :hasCellar) AND " +
+                        "(:hasBalcony IS NULL OR a.balcony = :hasBalcony) AND " +
+                        "(:hasTerrace IS NULL OR a.terrace = :hasTerrace) AND " +
+                        "(:hasGarden IS NULL OR a.garden = :hasGarden) AND " +
+                        "(:isFurnished IS NULL OR a.furnished = :isFurnished)")
+        Long countNewApartmentsByUserPreferencesWithAdvancedFilters(
+                        @Param("districts") Set<User.PragueDistrict> districts,
+                        @Param("flatTypes") Set<User.FlatType> flatTypes,
+                        @Param("minPrice") BigDecimal minPrice,
+                        @Param("maxPrice") BigDecimal maxPrice,
+                        @Param("since") LocalDateTime since,
+                        @Param("hasElevator") Boolean hasElevator,
+                        @Param("hasParking") Boolean hasParking,
+                        @Param("hasCellar") Boolean hasCellar,
+                        @Param("hasBalcony") Boolean hasBalcony,
+                        @Param("hasTerrace") Boolean hasTerrace,
+                        @Param("hasGarden") Boolean hasGarden,
+                        @Param("isFurnished") Boolean isFurnished);
+
+        /**
          * Get average price for apartments matching user preferences
          */
         @Query("SELECT AVG(a.pricePerMonth) FROM Apartment a LEFT JOIN a.districts d WHERE " +
@@ -355,6 +415,36 @@ public interface ApartmentRepository extends JpaRepository<Apartment, Long> {
                         @Param("flatTypes") Set<User.FlatType> flatTypes,
                         @Param("minPrice") BigDecimal minPrice,
                         @Param("maxPrice") BigDecimal maxPrice);
+
+        /**
+         * Get average price for apartments matching user preferences with advanced
+         * filtering
+         */
+        @Query("SELECT AVG(a.pricePerMonth) FROM Apartment a LEFT JOIN a.districts d WHERE " +
+                        "a.isActive = true AND " +
+                        "(:districts IS NULL OR d IN :districts) AND " +
+                        "(:flatTypes IS NULL OR a.flatType IN :flatTypes) AND " +
+                        "a.pricePerMonth >= :minPrice AND " +
+                        "a.pricePerMonth <= :maxPrice AND " +
+                        "(:hasElevator IS NULL OR a.elevator = :hasElevator) AND " +
+                        "(:hasParking IS NULL OR a.parking = :hasParking) AND " +
+                        "(:hasCellar IS NULL OR a.cellar = :hasCellar) AND " +
+                        "(:hasBalcony IS NULL OR a.balcony = :hasBalcony) AND " +
+                        "(:hasTerrace IS NULL OR a.terrace = :hasTerrace) AND " +
+                        "(:hasGarden IS NULL OR a.garden = :hasGarden) AND " +
+                        "(:isFurnished IS NULL OR a.furnished = :isFurnished)")
+        Double getAveragePriceByUserPreferencesWithAdvancedFilters(
+                        @Param("districts") Set<User.PragueDistrict> districts,
+                        @Param("flatTypes") Set<User.FlatType> flatTypes,
+                        @Param("minPrice") BigDecimal minPrice,
+                        @Param("maxPrice") BigDecimal maxPrice,
+                        @Param("hasElevator") Boolean hasElevator,
+                        @Param("hasParking") Boolean hasParking,
+                        @Param("hasCellar") Boolean hasCellar,
+                        @Param("hasBalcony") Boolean hasBalcony,
+                        @Param("hasTerrace") Boolean hasTerrace,
+                        @Param("hasGarden") Boolean hasGarden,
+                        @Param("isFurnished") Boolean isFurnished);
 
         /**
          * Get minimum price for apartments matching user preferences
@@ -372,6 +462,36 @@ public interface ApartmentRepository extends JpaRepository<Apartment, Long> {
                         @Param("maxPrice") BigDecimal maxPrice);
 
         /**
+         * Get minimum price for apartments matching user preferences with advanced
+         * filtering
+         */
+        @Query("SELECT MIN(a.pricePerMonth) FROM Apartment a LEFT JOIN a.districts d WHERE " +
+                        "a.isActive = true AND " +
+                        "(:districts IS NULL OR d IN :districts) AND " +
+                        "(:flatTypes IS NULL OR a.flatType IN :flatTypes) AND " +
+                        "a.pricePerMonth >= :minPrice AND " +
+                        "a.pricePerMonth <= :maxPrice AND " +
+                        "(:hasElevator IS NULL OR a.elevator = :hasElevator) AND " +
+                        "(:hasParking IS NULL OR a.parking = :hasParking) AND " +
+                        "(:hasCellar IS NULL OR a.cellar = :hasCellar) AND " +
+                        "(:hasBalcony IS NULL OR a.balcony = :hasBalcony) AND " +
+                        "(:hasTerrace IS NULL OR a.terrace = :hasTerrace) AND " +
+                        "(:hasGarden IS NULL OR a.garden = :hasGarden) AND " +
+                        "(:isFurnished IS NULL OR a.furnished = :isFurnished)")
+        Double getMinPriceByUserPreferencesWithAdvancedFilters(
+                        @Param("districts") Set<User.PragueDistrict> districts,
+                        @Param("flatTypes") Set<User.FlatType> flatTypes,
+                        @Param("minPrice") BigDecimal minPrice,
+                        @Param("maxPrice") BigDecimal maxPrice,
+                        @Param("hasElevator") Boolean hasElevator,
+                        @Param("hasParking") Boolean hasParking,
+                        @Param("hasCellar") Boolean hasCellar,
+                        @Param("hasBalcony") Boolean hasBalcony,
+                        @Param("hasTerrace") Boolean hasTerrace,
+                        @Param("hasGarden") Boolean hasGarden,
+                        @Param("isFurnished") Boolean isFurnished);
+
+        /**
          * Get maximum price for apartments matching user preferences
          */
         @Query("SELECT MAX(a.pricePerMonth) FROM Apartment a LEFT JOIN a.districts d WHERE " +
@@ -385,5 +505,35 @@ public interface ApartmentRepository extends JpaRepository<Apartment, Long> {
                         @Param("flatTypes") Set<User.FlatType> flatTypes,
                         @Param("minPrice") BigDecimal minPrice,
                         @Param("maxPrice") BigDecimal maxPrice);
+
+        /**
+         * Get maximum price for apartments matching user preferences with advanced
+         * filtering
+         */
+        @Query("SELECT MAX(a.pricePerMonth) FROM Apartment a LEFT JOIN a.districts d WHERE " +
+                        "a.isActive = true AND " +
+                        "(:districts IS NULL OR d IN :districts) AND " +
+                        "(:flatTypes IS NULL OR a.flatType IN :flatTypes) AND " +
+                        "a.pricePerMonth >= :minPrice AND " +
+                        "a.pricePerMonth <= :maxPrice AND " +
+                        "(:hasElevator IS NULL OR a.elevator = :hasElevator) AND " +
+                        "(:hasParking IS NULL OR a.parking = :hasParking) AND " +
+                        "(:hasCellar IS NULL OR a.cellar = :hasCellar) AND " +
+                        "(:hasBalcony IS NULL OR a.balcony = :hasBalcony) AND " +
+                        "(:hasTerrace IS NULL OR a.terrace = :hasTerrace) AND " +
+                        "(:hasGarden IS NULL OR a.garden = :hasGarden) AND " +
+                        "(:isFurnished IS NULL OR a.furnished = :isFurnished)")
+        Double getMaxPriceByUserPreferencesWithAdvancedFilters(
+                        @Param("districts") Set<User.PragueDistrict> districts,
+                        @Param("flatTypes") Set<User.FlatType> flatTypes,
+                        @Param("minPrice") BigDecimal minPrice,
+                        @Param("maxPrice") BigDecimal maxPrice,
+                        @Param("hasElevator") Boolean hasElevator,
+                        @Param("hasParking") Boolean hasParking,
+                        @Param("hasCellar") Boolean hasCellar,
+                        @Param("hasBalcony") Boolean hasBalcony,
+                        @Param("hasTerrace") Boolean hasTerrace,
+                        @Param("hasGarden") Boolean hasGarden,
+                        @Param("isFurnished") Boolean isFurnished);
 
 }
