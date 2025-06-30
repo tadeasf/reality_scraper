@@ -330,8 +330,10 @@ public interface ApartmentRepository extends JpaRepository<Apartment, Long> {
         @Query(value = "SELECT COUNT(DISTINCT a.id) FROM apartments a LEFT JOIN apartment_districts ad ON a.id = ad.apartment_id WHERE "
                         +
                         "a.is_active = true AND " +
-                        "(:districts IS NULL OR ad.district IN (:districts)) AND " +
-                        "(:flatTypes IS NULL OR a.flat_type IN (:flatTypes)) AND " +
+                        "(COALESCE(CAST(:districts AS TEXT), '') = '' OR ad.district IN (SELECT UNNEST(CAST(:districts AS TEXT[])))) AND "
+                        +
+                        "(COALESCE(CAST(:flatTypes AS TEXT), '') = '' OR a.flat_type IN (SELECT UNNEST(CAST(:flatTypes AS TEXT[])))) AND "
+                        +
                         "a.price_per_month >= :minPrice AND " +
                         "a.price_per_month <= :maxPrice AND " +
                         "(:hasElevator IS NULL OR a.elevator = :hasElevator) AND " +
@@ -341,7 +343,7 @@ public interface ApartmentRepository extends JpaRepository<Apartment, Long> {
                         "(:hasTerrace IS NULL OR a.terrace = :hasTerrace) AND " +
                         "(:hasGarden IS NULL OR a.garden = :hasGarden) AND " +
                         "(:isFurnished IS NULL OR a.furnished = :isFurnished) AND " +
-                        "(:energyClasses IS NULL OR :energyClassesEmpty = true OR a.energy_class IN (:energyClasses)) AND "
+                        "(COALESCE(CAST(:energyClasses AS TEXT), '') = '' OR :energyClassesEmpty = true OR a.energy_class IN (SELECT UNNEST(CAST(:energyClasses AS TEXT[])))) AND "
                         +
                         "(:minFloor IS NULL OR a.floor_number IS NULL OR a.floor_number >= :minFloor) AND " +
                         "(:maxFloor IS NULL OR a.floor_number IS NULL OR a.floor_number <= :maxFloor) AND " +
@@ -351,8 +353,8 @@ public interface ApartmentRepository extends JpaRepository<Apartment, Long> {
                         +
                         "(:maxSecurityDeposit IS NULL OR a.security_deposit IS NULL OR CAST(a.security_deposit AS numeric) <= CAST(:maxSecurityDeposit AS numeric))", nativeQuery = true)
         Long countByUserPreferencesWithAdvancedFilters(
-                        @Param("districts") Set<String> districts,
-                        @Param("flatTypes") Set<String> flatTypes,
+                        @Param("districts") String districts,
+                        @Param("flatTypes") String flatTypes,
                         @Param("minPrice") BigDecimal minPrice,
                         @Param("maxPrice") BigDecimal maxPrice,
                         @Param("hasElevator") Boolean hasElevator,
@@ -362,7 +364,7 @@ public interface ApartmentRepository extends JpaRepository<Apartment, Long> {
                         @Param("hasTerrace") Boolean hasTerrace,
                         @Param("hasGarden") Boolean hasGarden,
                         @Param("isFurnished") Boolean isFurnished,
-                        @Param("energyClasses") Set<String> energyClasses,
+                        @Param("energyClasses") String energyClasses,
                         @Param("energyClassesEmpty") Boolean energyClassesEmpty,
                         @Param("minFloor") Integer minFloor,
                         @Param("maxFloor") Integer maxFloor,
@@ -395,8 +397,10 @@ public interface ApartmentRepository extends JpaRepository<Apartment, Long> {
                         +
                         "a.is_active = true AND " +
                         "a.created_at > :since AND " +
-                        "(:districts IS NULL OR ad.district IN (:districts)) AND " +
-                        "(:flatTypes IS NULL OR a.flat_type IN (:flatTypes)) AND " +
+                        "(COALESCE(CAST(:districts AS TEXT), '') = '' OR ad.district IN (SELECT UNNEST(CAST(:districts AS TEXT[])))) AND "
+                        +
+                        "(COALESCE(CAST(:flatTypes AS TEXT), '') = '' OR a.flat_type IN (SELECT UNNEST(CAST(:flatTypes AS TEXT[])))) AND "
+                        +
                         "a.price_per_month >= :minPrice AND " +
                         "a.price_per_month <= :maxPrice AND " +
                         "(:hasElevator IS NULL OR a.elevator = :hasElevator) AND " +
@@ -406,7 +410,7 @@ public interface ApartmentRepository extends JpaRepository<Apartment, Long> {
                         "(:hasTerrace IS NULL OR a.terrace = :hasTerrace) AND " +
                         "(:hasGarden IS NULL OR a.garden = :hasGarden) AND " +
                         "(:isFurnished IS NULL OR a.furnished = :isFurnished) AND " +
-                        "(:energyClasses IS NULL OR :energyClassesEmpty = true OR a.energy_class IN (:energyClasses)) AND "
+                        "(COALESCE(CAST(:energyClasses AS TEXT), '') = '' OR :energyClassesEmpty = true OR a.energy_class IN (SELECT UNNEST(CAST(:energyClasses AS TEXT[])))) AND "
                         +
                         "(:minFloor IS NULL OR a.floor_number IS NULL OR a.floor_number >= :minFloor) AND " +
                         "(:maxFloor IS NULL OR a.floor_number IS NULL OR a.floor_number <= :maxFloor) AND " +
@@ -416,8 +420,8 @@ public interface ApartmentRepository extends JpaRepository<Apartment, Long> {
                         +
                         "(:maxSecurityDeposit IS NULL OR a.security_deposit IS NULL OR CAST(a.security_deposit AS numeric) <= CAST(:maxSecurityDeposit AS numeric))", nativeQuery = true)
         Long countNewApartmentsByUserPreferencesWithAdvancedFilters(
-                        @Param("districts") Set<String> districts,
-                        @Param("flatTypes") Set<String> flatTypes,
+                        @Param("districts") String districts,
+                        @Param("flatTypes") String flatTypes,
                         @Param("minPrice") BigDecimal minPrice,
                         @Param("maxPrice") BigDecimal maxPrice,
                         @Param("since") LocalDateTime since,
@@ -428,7 +432,7 @@ public interface ApartmentRepository extends JpaRepository<Apartment, Long> {
                         @Param("hasTerrace") Boolean hasTerrace,
                         @Param("hasGarden") Boolean hasGarden,
                         @Param("isFurnished") Boolean isFurnished,
-                        @Param("energyClasses") Set<String> energyClasses,
+                        @Param("energyClasses") String energyClasses,
                         @Param("energyClassesEmpty") Boolean energyClassesEmpty,
                         @Param("minFloor") Integer minFloor,
                         @Param("maxFloor") Integer maxFloor,
@@ -459,8 +463,10 @@ public interface ApartmentRepository extends JpaRepository<Apartment, Long> {
         @Query(value = "SELECT AVG(a.price_per_month) FROM apartments a LEFT JOIN apartment_districts ad ON a.id = ad.apartment_id WHERE "
                         +
                         "a.is_active = true AND " +
-                        "(:districts IS NULL OR ad.district IN (:districts)) AND " +
-                        "(:flatTypes IS NULL OR a.flat_type IN (:flatTypes)) AND " +
+                        "(COALESCE(CAST(:districts AS TEXT), '') = '' OR ad.district IN (SELECT UNNEST(CAST(:districts AS TEXT[])))) AND "
+                        +
+                        "(COALESCE(CAST(:flatTypes AS TEXT), '') = '' OR a.flat_type IN (SELECT UNNEST(CAST(:flatTypes AS TEXT[])))) AND "
+                        +
                         "a.price_per_month >= :minPrice AND " +
                         "a.price_per_month <= :maxPrice AND " +
                         "(:hasElevator IS NULL OR a.elevator = :hasElevator) AND " +
@@ -470,7 +476,7 @@ public interface ApartmentRepository extends JpaRepository<Apartment, Long> {
                         "(:hasTerrace IS NULL OR a.terrace = :hasTerrace) AND " +
                         "(:hasGarden IS NULL OR a.garden = :hasGarden) AND " +
                         "(:isFurnished IS NULL OR a.furnished = :isFurnished) AND " +
-                        "(:energyClasses IS NULL OR :energyClassesEmpty = true OR a.energy_class IN (:energyClasses)) AND "
+                        "(COALESCE(CAST(:energyClasses AS TEXT), '') = '' OR :energyClassesEmpty = true OR a.energy_class IN (SELECT UNNEST(CAST(:energyClasses AS TEXT[])))) AND "
                         +
                         "(:minFloor IS NULL OR a.floor_number IS NULL OR a.floor_number >= :minFloor) AND " +
                         "(:maxFloor IS NULL OR a.floor_number IS NULL OR a.floor_number <= :maxFloor) AND " +
@@ -480,8 +486,8 @@ public interface ApartmentRepository extends JpaRepository<Apartment, Long> {
                         +
                         "(:maxSecurityDeposit IS NULL OR a.security_deposit IS NULL OR CAST(a.security_deposit AS numeric) <= CAST(:maxSecurityDeposit AS numeric))", nativeQuery = true)
         Double getAveragePriceByUserPreferencesWithAdvancedFilters(
-                        @Param("districts") Set<String> districts,
-                        @Param("flatTypes") Set<String> flatTypes,
+                        @Param("districts") String districts,
+                        @Param("flatTypes") String flatTypes,
                         @Param("minPrice") BigDecimal minPrice,
                         @Param("maxPrice") BigDecimal maxPrice,
                         @Param("hasElevator") Boolean hasElevator,
@@ -491,7 +497,7 @@ public interface ApartmentRepository extends JpaRepository<Apartment, Long> {
                         @Param("hasTerrace") Boolean hasTerrace,
                         @Param("hasGarden") Boolean hasGarden,
                         @Param("isFurnished") Boolean isFurnished,
-                        @Param("energyClasses") Set<String> energyClasses,
+                        @Param("energyClasses") String energyClasses,
                         @Param("energyClassesEmpty") Boolean energyClassesEmpty,
                         @Param("minFloor") Integer minFloor,
                         @Param("maxFloor") Integer maxFloor,
@@ -522,8 +528,10 @@ public interface ApartmentRepository extends JpaRepository<Apartment, Long> {
         @Query(value = "SELECT MIN(a.price_per_month) FROM apartments a LEFT JOIN apartment_districts ad ON a.id = ad.apartment_id WHERE "
                         +
                         "a.is_active = true AND " +
-                        "(:districts IS NULL OR ad.district IN (:districts)) AND " +
-                        "(:flatTypes IS NULL OR a.flat_type IN (:flatTypes)) AND " +
+                        "(COALESCE(CAST(:districts AS TEXT), '') = '' OR ad.district IN (SELECT UNNEST(CAST(:districts AS TEXT[])))) AND "
+                        +
+                        "(COALESCE(CAST(:flatTypes AS TEXT), '') = '' OR a.flat_type IN (SELECT UNNEST(CAST(:flatTypes AS TEXT[])))) AND "
+                        +
                         "a.price_per_month >= :minPrice AND " +
                         "a.price_per_month <= :maxPrice AND " +
                         "(:hasElevator IS NULL OR a.elevator = :hasElevator) AND " +
@@ -533,7 +541,7 @@ public interface ApartmentRepository extends JpaRepository<Apartment, Long> {
                         "(:hasTerrace IS NULL OR a.terrace = :hasTerrace) AND " +
                         "(:hasGarden IS NULL OR a.garden = :hasGarden) AND " +
                         "(:isFurnished IS NULL OR a.furnished = :isFurnished) AND " +
-                        "(:energyClasses IS NULL OR :energyClassesEmpty = true OR a.energy_class IN (:energyClasses)) AND "
+                        "(COALESCE(CAST(:energyClasses AS TEXT), '') = '' OR :energyClassesEmpty = true OR a.energy_class IN (SELECT UNNEST(CAST(:energyClasses AS TEXT[])))) AND "
                         +
                         "(:minFloor IS NULL OR a.floor_number IS NULL OR a.floor_number >= :minFloor) AND " +
                         "(:maxFloor IS NULL OR a.floor_number IS NULL OR a.floor_number <= :maxFloor) AND " +
@@ -543,8 +551,8 @@ public interface ApartmentRepository extends JpaRepository<Apartment, Long> {
                         +
                         "(:maxSecurityDeposit IS NULL OR a.security_deposit IS NULL OR CAST(a.security_deposit AS numeric) <= CAST(:maxSecurityDeposit AS numeric))", nativeQuery = true)
         Double getMinPriceByUserPreferencesWithAdvancedFilters(
-                        @Param("districts") Set<String> districts,
-                        @Param("flatTypes") Set<String> flatTypes,
+                        @Param("districts") String districts,
+                        @Param("flatTypes") String flatTypes,
                         @Param("minPrice") BigDecimal minPrice,
                         @Param("maxPrice") BigDecimal maxPrice,
                         @Param("hasElevator") Boolean hasElevator,
@@ -554,7 +562,7 @@ public interface ApartmentRepository extends JpaRepository<Apartment, Long> {
                         @Param("hasTerrace") Boolean hasTerrace,
                         @Param("hasGarden") Boolean hasGarden,
                         @Param("isFurnished") Boolean isFurnished,
-                        @Param("energyClasses") Set<String> energyClasses,
+                        @Param("energyClasses") String energyClasses,
                         @Param("energyClassesEmpty") Boolean energyClassesEmpty,
                         @Param("minFloor") Integer minFloor,
                         @Param("maxFloor") Integer maxFloor,
@@ -585,8 +593,10 @@ public interface ApartmentRepository extends JpaRepository<Apartment, Long> {
         @Query(value = "SELECT MAX(a.price_per_month) FROM apartments a LEFT JOIN apartment_districts ad ON a.id = ad.apartment_id WHERE "
                         +
                         "a.is_active = true AND " +
-                        "(:districts IS NULL OR ad.district IN (:districts)) AND " +
-                        "(:flatTypes IS NULL OR a.flat_type IN (:flatTypes)) AND " +
+                        "(COALESCE(CAST(:districts AS TEXT), '') = '' OR ad.district IN (SELECT UNNEST(CAST(:districts AS TEXT[])))) AND "
+                        +
+                        "(COALESCE(CAST(:flatTypes AS TEXT), '') = '' OR a.flat_type IN (SELECT UNNEST(CAST(:flatTypes AS TEXT[])))) AND "
+                        +
                         "a.price_per_month >= :minPrice AND " +
                         "a.price_per_month <= :maxPrice AND " +
                         "(:hasElevator IS NULL OR a.elevator = :hasElevator) AND " +
@@ -596,7 +606,7 @@ public interface ApartmentRepository extends JpaRepository<Apartment, Long> {
                         "(:hasTerrace IS NULL OR a.terrace = :hasTerrace) AND " +
                         "(:hasGarden IS NULL OR a.garden = :hasGarden) AND " +
                         "(:isFurnished IS NULL OR a.furnished = :isFurnished) AND " +
-                        "(:energyClasses IS NULL OR :energyClassesEmpty = true OR a.energy_class IN (:energyClasses)) AND "
+                        "(COALESCE(CAST(:energyClasses AS TEXT), '') = '' OR :energyClassesEmpty = true OR a.energy_class IN (SELECT UNNEST(CAST(:energyClasses AS TEXT[])))) AND "
                         +
                         "(:minFloor IS NULL OR a.floor_number IS NULL OR a.floor_number >= :minFloor) AND " +
                         "(:maxFloor IS NULL OR a.floor_number IS NULL OR a.floor_number <= :maxFloor) AND " +
@@ -606,8 +616,8 @@ public interface ApartmentRepository extends JpaRepository<Apartment, Long> {
                         +
                         "(:maxSecurityDeposit IS NULL OR a.security_deposit IS NULL OR CAST(a.security_deposit AS numeric) <= CAST(:maxSecurityDeposit AS numeric))", nativeQuery = true)
         Double getMaxPriceByUserPreferencesWithAdvancedFilters(
-                        @Param("districts") Set<String> districts,
-                        @Param("flatTypes") Set<String> flatTypes,
+                        @Param("districts") String districts,
+                        @Param("flatTypes") String flatTypes,
                         @Param("minPrice") BigDecimal minPrice,
                         @Param("maxPrice") BigDecimal maxPrice,
                         @Param("hasElevator") Boolean hasElevator,
@@ -617,7 +627,7 @@ public interface ApartmentRepository extends JpaRepository<Apartment, Long> {
                         @Param("hasTerrace") Boolean hasTerrace,
                         @Param("hasGarden") Boolean hasGarden,
                         @Param("isFurnished") Boolean isFurnished,
-                        @Param("energyClasses") Set<String> energyClasses,
+                        @Param("energyClasses") String energyClasses,
                         @Param("energyClassesEmpty") Boolean energyClassesEmpty,
                         @Param("minFloor") Integer minFloor,
                         @Param("maxFloor") Integer maxFloor,

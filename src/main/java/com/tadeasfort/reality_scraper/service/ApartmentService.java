@@ -853,6 +853,16 @@ public class ApartmentService {
     }
 
     /**
+     * Helper method to convert a Set to a PostgreSQL-compatible string
+     */
+    private String setToPostgresString(Set<String> set) {
+        if (set == null || set.isEmpty()) {
+            return null;
+        }
+        return "{" + String.join(",", set) + "}";
+    }
+
+    /**
      * Find apartments by advanced filters with all individual filter parameters
      * This method is called from the ScrapingController with explicit filter values
      */
@@ -959,6 +969,7 @@ public class ApartmentService {
     /**
      * Get apartment statistics filtered by user preferences with advanced filtering
      */
+    @Transactional(readOnly = true)
     public ApartmentStatistics getApartmentStatisticsForUser(User user,
             Boolean hasElevator, Boolean hasParking, Boolean hasCellar,
             Boolean hasBalcony, Boolean hasTerrace, Boolean hasGarden, Boolean isFurnished,
@@ -971,20 +982,25 @@ public class ApartmentService {
             Set<User.FlatType> flatTypeEnums = user.getPreferredFlatTypes();
 
             // Convert enums to strings for native query
-            Set<String> districts = null;
+            Set<String> districtsSet = null;
             if (districtEnums != null && !districtEnums.isEmpty()) {
-                districts = districtEnums.stream().map(Enum::name).collect(Collectors.toSet());
+                districtsSet = districtEnums.stream().map(Enum::name).collect(Collectors.toSet());
             }
 
-            Set<String> flatTypes = null;
+            Set<String> flatTypesSet = null;
             if (flatTypeEnums != null && !flatTypeEnums.isEmpty()) {
-                flatTypes = flatTypeEnums.stream().map(Enum::name).collect(Collectors.toSet());
+                flatTypesSet = flatTypeEnums.stream().map(Enum::name).collect(Collectors.toSet());
             }
 
             // Handle empty energy classes
             if (energyClasses != null && energyClasses.isEmpty()) {
                 energyClasses = null;
             }
+
+            // Convert Sets to PostgreSQL array format
+            String districts = setToPostgresString(districtsSet);
+            String flatTypes = setToPostgresString(flatTypesSet);
+            String energyClassesStr = setToPostgresString(energyClasses);
 
             // Flag to check if energyClasses is empty
             boolean energyClassesEmpty = (energyClasses == null || energyClasses.isEmpty());
@@ -1006,11 +1022,12 @@ public class ApartmentService {
             // exceptions
             if (minPrice == null)
                 minPrice = BigDecimal.ZERO;
+
             // Get filtered statistics with advanced filters
             Long totalApartments = apartmentRepository.countByUserPreferencesWithAdvancedFilters(
                     districts, flatTypes, minPrice, maxPrice,
                     hasElevator, hasParking, hasCellar, hasBalcony, hasTerrace, hasGarden, isFurnished,
-                    energyClasses, energyClassesEmpty, minFloor, maxFloor, minYearBuilt, maxYearBuilt,
+                    energyClassesStr, energyClassesEmpty, minFloor, maxFloor, minYearBuilt, maxYearBuilt,
                     maxUtilityFees, maxSecurityDeposit);
 
             // Get other statistics
@@ -1022,7 +1039,7 @@ public class ApartmentService {
                     newToday = apartmentRepository.countNewApartmentsByUserPreferencesWithAdvancedFilters(
                             districts, flatTypes, minPrice, maxPrice, since,
                             hasElevator, hasParking, hasCellar, hasBalcony, hasTerrace, hasGarden, isFurnished,
-                            energyClasses, energyClassesEmpty, minFloor, maxFloor, minYearBuilt, maxYearBuilt,
+                            energyClassesStr, energyClassesEmpty, minFloor, maxFloor, minYearBuilt, maxYearBuilt,
                             maxUtilityFees, maxSecurityDeposit);
                 } catch (Exception e) {
                     log.warn("Failed to get advanced new apartment count, falling back to basic: {}", e.getMessage());
@@ -1045,17 +1062,17 @@ public class ApartmentService {
                     averagePrice = apartmentRepository.getAveragePriceByUserPreferencesWithAdvancedFilters(
                             districts, flatTypes, minPrice, maxPrice,
                             hasElevator, hasParking, hasCellar, hasBalcony, hasTerrace, hasGarden, isFurnished,
-                            energyClasses, energyClassesEmpty, minFloor, maxFloor, minYearBuilt, maxYearBuilt,
+                            energyClassesStr, energyClassesEmpty, minFloor, maxFloor, minYearBuilt, maxYearBuilt,
                             maxUtilityFees, maxSecurityDeposit);
                     minPriceValue = apartmentRepository.getMinPriceByUserPreferencesWithAdvancedFilters(
                             districts, flatTypes, minPrice, maxPrice,
                             hasElevator, hasParking, hasCellar, hasBalcony, hasTerrace, hasGarden, isFurnished,
-                            energyClasses, energyClassesEmpty, minFloor, maxFloor, minYearBuilt, maxYearBuilt,
+                            energyClassesStr, energyClassesEmpty, minFloor, maxFloor, minYearBuilt, maxYearBuilt,
                             maxUtilityFees, maxSecurityDeposit);
                     maxPriceValue = apartmentRepository.getMaxPriceByUserPreferencesWithAdvancedFilters(
                             districts, flatTypes, minPrice, maxPrice,
                             hasElevator, hasParking, hasCellar, hasBalcony, hasTerrace, hasGarden, isFurnished,
-                            energyClasses, energyClassesEmpty, minFloor, maxFloor, minYearBuilt, maxYearBuilt,
+                            energyClassesStr, energyClassesEmpty, minFloor, maxFloor, minYearBuilt, maxYearBuilt,
                             maxUtilityFees, maxSecurityDeposit);
                 } catch (Exception e) {
                     log.warn("Failed to get advanced price statistics, falling back to basic: {}", e.getMessage());
