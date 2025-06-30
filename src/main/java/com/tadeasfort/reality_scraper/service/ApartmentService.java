@@ -986,6 +986,9 @@ public class ApartmentService {
                 energyClasses = null;
             }
 
+            // Flag to check if energyClasses is empty
+            boolean energyClassesEmpty = (energyClasses == null || energyClasses.isEmpty());
+
             BigDecimal minPrice = user.getMinPrice() != null ? new BigDecimal(user.getMinPrice()) : BigDecimal.ZERO;
             BigDecimal maxPrice = user.getMaxPrice() != null ? new BigDecimal(user.getMaxPrice())
                     : new BigDecimal(100000);
@@ -1007,7 +1010,7 @@ public class ApartmentService {
             Long totalApartments = apartmentRepository.countByUserPreferencesWithAdvancedFilters(
                     districts, flatTypes, minPrice, maxPrice,
                     hasElevator, hasParking, hasCellar, hasBalcony, hasTerrace, hasGarden, isFurnished,
-                    energyClasses, minFloor, maxFloor, minYearBuilt, maxYearBuilt,
+                    energyClasses, energyClassesEmpty, minFloor, maxFloor, minYearBuilt, maxYearBuilt,
                     maxUtilityFees, maxSecurityDeposit);
 
             // Get other statistics
@@ -1019,7 +1022,7 @@ public class ApartmentService {
                     newToday = apartmentRepository.countNewApartmentsByUserPreferencesWithAdvancedFilters(
                             districts, flatTypes, minPrice, maxPrice, since,
                             hasElevator, hasParking, hasCellar, hasBalcony, hasTerrace, hasGarden, isFurnished,
-                            energyClasses, minFloor, maxFloor, minYearBuilt, maxYearBuilt,
+                            energyClasses, energyClassesEmpty, minFloor, maxFloor, minYearBuilt, maxYearBuilt,
                             maxUtilityFees, maxSecurityDeposit);
                 } catch (Exception e) {
                     log.warn("Failed to get advanced new apartment count, falling back to basic: {}", e.getMessage());
@@ -1042,17 +1045,17 @@ public class ApartmentService {
                     averagePrice = apartmentRepository.getAveragePriceByUserPreferencesWithAdvancedFilters(
                             districts, flatTypes, minPrice, maxPrice,
                             hasElevator, hasParking, hasCellar, hasBalcony, hasTerrace, hasGarden, isFurnished,
-                            energyClasses, minFloor, maxFloor, minYearBuilt, maxYearBuilt,
+                            energyClasses, energyClassesEmpty, minFloor, maxFloor, minYearBuilt, maxYearBuilt,
                             maxUtilityFees, maxSecurityDeposit);
                     minPriceValue = apartmentRepository.getMinPriceByUserPreferencesWithAdvancedFilters(
                             districts, flatTypes, minPrice, maxPrice,
                             hasElevator, hasParking, hasCellar, hasBalcony, hasTerrace, hasGarden, isFurnished,
-                            energyClasses, minFloor, maxFloor, minYearBuilt, maxYearBuilt,
+                            energyClasses, energyClassesEmpty, minFloor, maxFloor, minYearBuilt, maxYearBuilt,
                             maxUtilityFees, maxSecurityDeposit);
                     maxPriceValue = apartmentRepository.getMaxPriceByUserPreferencesWithAdvancedFilters(
                             districts, flatTypes, minPrice, maxPrice,
                             hasElevator, hasParking, hasCellar, hasBalcony, hasTerrace, hasGarden, isFurnished,
-                            energyClasses, minFloor, maxFloor, minYearBuilt, maxYearBuilt,
+                            energyClasses, energyClassesEmpty, minFloor, maxFloor, minYearBuilt, maxYearBuilt,
                             maxUtilityFees, maxSecurityDeposit);
                 } catch (Exception e) {
                     log.warn("Failed to get advanced price statistics, falling back to basic: {}", e.getMessage());

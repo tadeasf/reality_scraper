@@ -341,7 +341,8 @@ public interface ApartmentRepository extends JpaRepository<Apartment, Long> {
                         "(:hasTerrace IS NULL OR a.terrace = :hasTerrace) AND " +
                         "(:hasGarden IS NULL OR a.garden = :hasGarden) AND " +
                         "(:isFurnished IS NULL OR a.furnished = :isFurnished) AND " +
-                        "(:energyClasses IS NULL OR a.energy_class IN (:energyClasses)) AND " +
+                        "(:energyClasses IS NULL OR :energyClassesEmpty = true OR a.energy_class IN (:energyClasses)) AND "
+                        +
                         "(:minFloor IS NULL OR a.floor_number IS NULL OR a.floor_number >= :minFloor) AND " +
                         "(:maxFloor IS NULL OR a.floor_number IS NULL OR a.floor_number <= :maxFloor) AND " +
                         "(:minYearBuilt IS NULL OR a.year_built IS NULL OR a.year_built >= :minYearBuilt) AND " +
@@ -362,6 +363,7 @@ public interface ApartmentRepository extends JpaRepository<Apartment, Long> {
                         @Param("hasGarden") Boolean hasGarden,
                         @Param("isFurnished") Boolean isFurnished,
                         @Param("energyClasses") Set<String> energyClasses,
+                        @Param("energyClassesEmpty") Boolean energyClassesEmpty,
                         @Param("minFloor") Integer minFloor,
                         @Param("maxFloor") Integer maxFloor,
                         @Param("minYearBuilt") Integer minYearBuilt,
@@ -404,7 +406,8 @@ public interface ApartmentRepository extends JpaRepository<Apartment, Long> {
                         "(:hasTerrace IS NULL OR a.terrace = :hasTerrace) AND " +
                         "(:hasGarden IS NULL OR a.garden = :hasGarden) AND " +
                         "(:isFurnished IS NULL OR a.furnished = :isFurnished) AND " +
-                        "(:energyClasses IS NULL OR a.energy_class IN (:energyClasses)) AND " +
+                        "(:energyClasses IS NULL OR :energyClassesEmpty = true OR a.energy_class IN (:energyClasses)) AND "
+                        +
                         "(:minFloor IS NULL OR a.floor_number IS NULL OR a.floor_number >= :minFloor) AND " +
                         "(:maxFloor IS NULL OR a.floor_number IS NULL OR a.floor_number <= :maxFloor) AND " +
                         "(:minYearBuilt IS NULL OR a.year_built IS NULL OR a.year_built >= :minYearBuilt) AND " +
@@ -426,6 +429,7 @@ public interface ApartmentRepository extends JpaRepository<Apartment, Long> {
                         @Param("hasGarden") Boolean hasGarden,
                         @Param("isFurnished") Boolean isFurnished,
                         @Param("energyClasses") Set<String> energyClasses,
+                        @Param("energyClassesEmpty") Boolean energyClassesEmpty,
                         @Param("minFloor") Integer minFloor,
                         @Param("maxFloor") Integer maxFloor,
                         @Param("minYearBuilt") Integer minYearBuilt,
@@ -466,7 +470,8 @@ public interface ApartmentRepository extends JpaRepository<Apartment, Long> {
                         "(:hasTerrace IS NULL OR a.terrace = :hasTerrace) AND " +
                         "(:hasGarden IS NULL OR a.garden = :hasGarden) AND " +
                         "(:isFurnished IS NULL OR a.furnished = :isFurnished) AND " +
-                        "(:energyClasses IS NULL OR a.energy_class IN (:energyClasses)) AND " +
+                        "(:energyClasses IS NULL OR :energyClassesEmpty = true OR a.energy_class IN (:energyClasses)) AND "
+                        +
                         "(:minFloor IS NULL OR a.floor_number IS NULL OR a.floor_number >= :minFloor) AND " +
                         "(:maxFloor IS NULL OR a.floor_number IS NULL OR a.floor_number <= :maxFloor) AND " +
                         "(:minYearBuilt IS NULL OR a.year_built IS NULL OR a.year_built >= :minYearBuilt) AND " +
@@ -487,6 +492,7 @@ public interface ApartmentRepository extends JpaRepository<Apartment, Long> {
                         @Param("hasGarden") Boolean hasGarden,
                         @Param("isFurnished") Boolean isFurnished,
                         @Param("energyClasses") Set<String> energyClasses,
+                        @Param("energyClassesEmpty") Boolean energyClassesEmpty,
                         @Param("minFloor") Integer minFloor,
                         @Param("maxFloor") Integer maxFloor,
                         @Param("minYearBuilt") Integer minYearBuilt,
@@ -527,7 +533,8 @@ public interface ApartmentRepository extends JpaRepository<Apartment, Long> {
                         "(:hasTerrace IS NULL OR a.terrace = :hasTerrace) AND " +
                         "(:hasGarden IS NULL OR a.garden = :hasGarden) AND " +
                         "(:isFurnished IS NULL OR a.furnished = :isFurnished) AND " +
-                        "(:energyClasses IS NULL OR a.energy_class IN (:energyClasses)) AND " +
+                        "(:energyClasses IS NULL OR :energyClassesEmpty = true OR a.energy_class IN (:energyClasses)) AND "
+                        +
                         "(:minFloor IS NULL OR a.floor_number IS NULL OR a.floor_number >= :minFloor) AND " +
                         "(:maxFloor IS NULL OR a.floor_number IS NULL OR a.floor_number <= :maxFloor) AND " +
                         "(:minYearBuilt IS NULL OR a.year_built IS NULL OR a.year_built >= :minYearBuilt) AND " +
@@ -548,6 +555,7 @@ public interface ApartmentRepository extends JpaRepository<Apartment, Long> {
                         @Param("hasGarden") Boolean hasGarden,
                         @Param("isFurnished") Boolean isFurnished,
                         @Param("energyClasses") Set<String> energyClasses,
+                        @Param("energyClassesEmpty") Boolean energyClassesEmpty,
                         @Param("minFloor") Integer minFloor,
                         @Param("maxFloor") Integer maxFloor,
                         @Param("minYearBuilt") Integer minYearBuilt,
@@ -588,7 +596,8 @@ public interface ApartmentRepository extends JpaRepository<Apartment, Long> {
                         "(:hasTerrace IS NULL OR a.terrace = :hasTerrace) AND " +
                         "(:hasGarden IS NULL OR a.garden = :hasGarden) AND " +
                         "(:isFurnished IS NULL OR a.furnished = :isFurnished) AND " +
-                        "(:energyClasses IS NULL OR a.energy_class IN (:energyClasses)) AND " +
+                        "(:energyClasses IS NULL OR :energyClassesEmpty = true OR a.energy_class IN (:energyClasses)) AND "
+                        +
                         "(:minFloor IS NULL OR a.floor_number IS NULL OR a.floor_number >= :minFloor) AND " +
                         "(:maxFloor IS NULL OR a.floor_number IS NULL OR a.floor_number <= :maxFloor) AND " +
                         "(:minYearBuilt IS NULL OR a.year_built IS NULL OR a.year_built >= :minYearBuilt) AND " +
@@ -609,6 +618,7 @@ public interface ApartmentRepository extends JpaRepository<Apartment, Long> {
                         @Param("hasGarden") Boolean hasGarden,
                         @Param("isFurnished") Boolean isFurnished,
                         @Param("energyClasses") Set<String> energyClasses,
+                        @Param("energyClassesEmpty") Boolean energyClassesEmpty,
                         @Param("minFloor") Integer minFloor,
                         @Param("maxFloor") Integer maxFloor,
                         @Param("minYearBuilt") Integer minYearBuilt,
