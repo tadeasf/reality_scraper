@@ -397,14 +397,15 @@ public class SrealityScraper {
             }
         }
 
-        // Look for phone numbers - they may be hidden behind click handlers
-        Elements phoneElements = detailDoc.select("a[href*='tel:'], [class*='phone'], [class*='telefon']");
-        if (!phoneElements.isEmpty()) {
-            String phone = phoneElements.first().attr("href");
-            if (phone.startsWith("tel:")) {
-                apartment.setContactPhone(phone.substring(4));
-            } else {
-                // Try to extract from text if not in href
+        // Look for phone numbers in href attributes
+        Elements phoneLinks = detailDoc.select("a[href^='tel:']");
+        if (!phoneLinks.isEmpty()) {
+            String phone = phoneLinks.first().attr("href").replace("tel:", "").trim();
+            apartment.setContactPhone(phone);
+        } else {
+            // Try to extract from text if not in href
+            Elements phoneElements = detailDoc.select("[class*='phone'], [class*='telefon']");
+            if (!phoneElements.isEmpty()) {
                 String phoneText = phoneElements.first().text();
                 Pattern phonePattern = Pattern.compile("\\+?[0-9\\s-()]{9,}");
                 Matcher phoneMatcher = phonePattern.matcher(phoneText);
@@ -415,7 +416,7 @@ public class SrealityScraper {
         }
 
         // Look for email addresses
-        Elements emailElements = detailDoc.select("a[href*='mailto:'], [class*='email'], [class*='mail']");
+        Elements emailElements = detailDoc.select("a[href^='mailto:'], [class*='email'], [class*='mail']");
         if (!emailElements.isEmpty()) {
             String email = emailElements.first().attr("href");
             if (email.startsWith("mailto:")) {
@@ -801,22 +802,54 @@ public class SrealityScraper {
         };
     }
 
+    /**
+     * Extract address from text content
+     */
     private String extractAddress(String textContent) {
+        // Look for address pattern: typically contains "Praha" followed by district
+        // number or name
+        Pattern addressPattern = Pattern.compile("(Praha\\s+[-\\w]+(?:\\s+[-\\w]+)?(?:\\s*-\\s*[-\\w]+)?)",
+                Pattern.CASE_INSENSITIVE);
+        Matcher addressMatcher = addressPattern.matcher(textContent);
+        if (addressMatcher.find()) {
+            return addressMatcher.group(1).trim();
+        }
+
+        // Fallback to simpler extraction if pattern doesn't match
         String[] textParts = textContent.split("\\s+");
         StringBuilder addressBuilder = new StringBuilder();
         boolean foundLocation = false;
+        boolean reachedPrice = false;
 
         for (String part : textParts) {
-            if (part.toLowerCase().contains("praha") || foundLocation) {
+            // Start collecting when we find "Praha"
+            if (part.toLowerCase().contains("praha")) {
                 foundLocation = true;
+            }
+
+            // Stop if we reach price information
+            if (part.matches(".*\\d+.*Kč.*")) {
+                reachedPrice = true;
+            }
+
+            // Add parts to address while in the address section
+            if (foundLocation && !reachedPrice) {
                 addressBuilder.append(part).append(" ");
-                if (part.matches(".*\\d+.*Kč.*")) {
-                    break;
-                }
+            }
+
+            // Break after collecting a reasonable amount of address info
+            if (foundLocation && addressBuilder.length() > 50) {
+                break;
             }
         }
 
-        return addressBuilder.toString().trim();
+        String result = addressBuilder.toString().trim();
+        // Limit to a reasonable length if still too long
+        if (result.length() > 60) {
+            result = result.substring(0, 60) + "...";
+        }
+
+        return result;
     }
 
     private String mapDistrict(User.PragueDistrict district) {

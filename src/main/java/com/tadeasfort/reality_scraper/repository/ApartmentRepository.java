@@ -309,4 +309,81 @@ public interface ApartmentRepository extends JpaRepository<Apartment, Long> {
         @Query("SELECT a.subdistrict, COUNT(a) FROM Apartment a WHERE a.isActive = true AND a.subdistrict IS NOT NULL GROUP BY a.subdistrict")
         List<Object[]> countActiveApartmentsBySubdistrict();
 
+        /**
+         * Count apartments matching user preferences
+         */
+        @Query("SELECT COUNT(DISTINCT a) FROM Apartment a LEFT JOIN a.districts d WHERE " +
+                        "a.isActive = true AND " +
+                        "(:districts IS NULL OR d IN :districts) AND " +
+                        "(:flatTypes IS NULL OR a.flatType IN :flatTypes) AND " +
+                        "a.pricePerMonth >= :minPrice AND " +
+                        "a.pricePerMonth <= :maxPrice")
+        Long countByUserPreferences(
+                        @Param("districts") Set<User.PragueDistrict> districts,
+                        @Param("flatTypes") Set<User.FlatType> flatTypes,
+                        @Param("minPrice") BigDecimal minPrice,
+                        @Param("maxPrice") BigDecimal maxPrice);
+
+        /**
+         * Count new apartments matching user preferences since date
+         */
+        @Query("SELECT COUNT(DISTINCT a) FROM Apartment a LEFT JOIN a.districts d WHERE " +
+                        "a.isActive = true AND " +
+                        "a.createdAt > :since AND " +
+                        "(:districts IS NULL OR d IN :districts) AND " +
+                        "(:flatTypes IS NULL OR a.flatType IN :flatTypes) AND " +
+                        "a.pricePerMonth >= :minPrice AND " +
+                        "a.pricePerMonth <= :maxPrice")
+        Long countNewApartmentsByUserPreferences(
+                        @Param("districts") Set<User.PragueDistrict> districts,
+                        @Param("flatTypes") Set<User.FlatType> flatTypes,
+                        @Param("minPrice") BigDecimal minPrice,
+                        @Param("maxPrice") BigDecimal maxPrice,
+                        @Param("since") LocalDateTime since);
+
+        /**
+         * Get average price for apartments matching user preferences
+         */
+        @Query("SELECT AVG(a.pricePerMonth) FROM Apartment a LEFT JOIN a.districts d WHERE " +
+                        "a.isActive = true AND " +
+                        "(:districts IS NULL OR d IN :districts) AND " +
+                        "(:flatTypes IS NULL OR a.flatType IN :flatTypes) AND " +
+                        "a.pricePerMonth >= :minPrice AND " +
+                        "a.pricePerMonth <= :maxPrice")
+        Double getAveragePriceByUserPreferences(
+                        @Param("districts") Set<User.PragueDistrict> districts,
+                        @Param("flatTypes") Set<User.FlatType> flatTypes,
+                        @Param("minPrice") BigDecimal minPrice,
+                        @Param("maxPrice") BigDecimal maxPrice);
+
+        /**
+         * Get minimum price for apartments matching user preferences
+         */
+        @Query("SELECT MIN(a.pricePerMonth) FROM Apartment a LEFT JOIN a.districts d WHERE " +
+                        "a.isActive = true AND " +
+                        "(:districts IS NULL OR d IN :districts) AND " +
+                        "(:flatTypes IS NULL OR a.flatType IN :flatTypes) AND " +
+                        "a.pricePerMonth >= :minPrice AND " +
+                        "a.pricePerMonth <= :maxPrice")
+        Double getMinPriceByUserPreferences(
+                        @Param("districts") Set<User.PragueDistrict> districts,
+                        @Param("flatTypes") Set<User.FlatType> flatTypes,
+                        @Param("minPrice") BigDecimal minPrice,
+                        @Param("maxPrice") BigDecimal maxPrice);
+
+        /**
+         * Get maximum price for apartments matching user preferences
+         */
+        @Query("SELECT MAX(a.pricePerMonth) FROM Apartment a LEFT JOIN a.districts d WHERE " +
+                        "a.isActive = true AND " +
+                        "(:districts IS NULL OR d IN :districts) AND " +
+                        "(:flatTypes IS NULL OR a.flatType IN :flatTypes) AND " +
+                        "a.pricePerMonth >= :minPrice AND " +
+                        "a.pricePerMonth <= :maxPrice")
+        Double getMaxPriceByUserPreferences(
+                        @Param("districts") Set<User.PragueDistrict> districts,
+                        @Param("flatTypes") Set<User.FlatType> flatTypes,
+                        @Param("minPrice") BigDecimal minPrice,
+                        @Param("maxPrice") BigDecimal maxPrice);
+
 }

@@ -126,8 +126,13 @@ public class ScrapingController {
         // Get job info
         ScrapingJobService.ScrapingJobInfo jobInfo = scrapingJobService.getUserJobInfo(user.getId());
 
-        // Get statistics
-        ApartmentService.ApartmentStatistics stats = apartmentService.getApartmentStatistics();
+        // Get statistics - use user-specific statistics if user has preferences
+        ApartmentService.ApartmentStatistics stats;
+        if (hasPreferences) {
+            stats = apartmentService.getApartmentStatisticsForUser(user);
+        } else {
+            stats = apartmentService.getApartmentStatistics();
+        }
 
         // Apply default filters based on user preferences if no filters are explicitly
         // set
@@ -466,8 +471,14 @@ public class ScrapingController {
      */
     @GetMapping("/stats")
     @ResponseBody
-    public ApartmentService.ApartmentStatistics getScrapingStats() {
-        return apartmentService.getApartmentStatistics();
+    public ApartmentService.ApartmentStatistics getScrapingStats(@AuthenticationPrincipal User user) {
+        if (user != null && user.getPreferredFlatTypes() != null && !user.getPreferredFlatTypes().isEmpty()) {
+            // User is authenticated and has preferences, return user-specific stats
+            return apartmentService.getApartmentStatisticsForUser(user);
+        } else {
+            // No user or no preferences, return general stats
+            return apartmentService.getApartmentStatistics();
+        }
     }
 
     /**

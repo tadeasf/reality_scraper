@@ -954,4 +954,43 @@ public class ApartmentService {
                 maxPrice != null ? maxPrice : new BigDecimal(1000000),
                 pageable);
     }
+
+    /**
+     * Get apartment statistics filtered by user preferences
+     */
+    public ApartmentStatistics getApartmentStatisticsForUser(User user) {
+        try {
+            LocalDateTime since = LocalDateTime.now().minusDays(1);
+            Set<User.PragueDistrict> districts = user.getPreferredDistricts();
+            Set<User.FlatType> flatTypes = user.getPreferredFlatTypes();
+            BigDecimal minPrice = user.getMinPrice() != null ? new BigDecimal(user.getMinPrice()) : BigDecimal.ZERO;
+            BigDecimal maxPrice = user.getMaxPrice() != null ? new BigDecimal(user.getMaxPrice())
+                    : new BigDecimal(100000);
+
+            // Get filtered statistics
+            Long totalApartments = apartmentRepository.countByUserPreferences(districts, flatTypes, minPrice, maxPrice);
+            Long newToday = apartmentRepository.countNewApartmentsByUserPreferences(districts, flatTypes, minPrice,
+                    maxPrice, since);
+            Double averagePrice = apartmentRepository.getAveragePriceByUserPreferences(districts, flatTypes, minPrice,
+                    maxPrice);
+            Double minPriceValue = apartmentRepository.getMinPriceByUserPreferences(districts, flatTypes, minPrice,
+                    maxPrice);
+            Double maxPriceValue = apartmentRepository.getMaxPriceByUserPreferences(districts, flatTypes, minPrice,
+                    maxPrice);
+
+            // Handle null values safely
+            long total = totalApartments != null ? totalApartments : 0L;
+            long newTodayCount = newToday != null ? newToday : 0L;
+            double avgPrice = averagePrice != null ? averagePrice : 0.0;
+            double minPriceFiltered = minPriceValue != null ? minPriceValue : 0.0;
+            double maxPriceFiltered = maxPriceValue != null ? maxPriceValue : 0.0;
+
+            return new ApartmentStatistics(total, newTodayCount, avgPrice, minPriceFiltered, maxPriceFiltered);
+
+        } catch (Exception e) {
+            log.error("Failed to get apartment statistics for user: {}", e.getMessage(), e);
+            // Return default statistics in case of error
+            return new ApartmentStatistics(0, 0, 0.0, 0.0, 0.0);
+        }
+    }
 }

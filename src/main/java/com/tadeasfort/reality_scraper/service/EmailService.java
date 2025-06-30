@@ -13,24 +13,21 @@ import org.springframework.mail.javamail.JavaMailSenderImpl;
 import org.springframework.stereotype.Service;
 import org.thymeleaf.TemplateEngine;
 import org.thymeleaf.context.Context;
-
 import java.math.BigDecimal;
 import java.util.List;
-import java.util.Objects;
 
 @Service
 @RequiredArgsConstructor
 @Slf4j
 public class EmailService {
 
+    private final String baseUrl;
     private final JavaMailSender mailSender;
     private final TemplateEngine templateEngine;
+    private final ApartmentService apartmentService;
 
     @Value("${app.email.from}")
     private String fromEmail;
-
-    @Value("${app.base-url}")
-    private String baseUrl;
 
     public void sendVerificationEmail(String toEmail, String firstName, String verificationToken) {
         try {
@@ -144,32 +141,22 @@ public class EmailService {
             log.info("Attempting to send new apartments email to: {} with {} apartments",
                     user.getEmail(), apartments.size());
 
-            // Calculate aggregated statistics
+            // Get user-specific statistics
+            ApartmentService.ApartmentStatistics stats = apartmentService.getApartmentStatisticsForUser(user);
+
+            // Calculate email-specific statistics
             int apartmentCount = apartments.size();
             long sourceCount = apartments.stream()
                     .map(Apartment::getSource)
                     .distinct()
                     .count();
 
-            Double avgPrice = null;
+            Double avgPrice = stats.averagePrice();
             String priceRange = null;
 
-            if (!apartments.isEmpty()) {
-                List<BigDecimal> prices = apartments.stream()
-                        .map(Apartment::getPricePerMonth)
-                        .filter(Objects::nonNull)
-                        .toList();
-
-                if (!prices.isEmpty()) {
-                    avgPrice = prices.stream()
-                            .mapToDouble(BigDecimal::doubleValue)
-                            .average()
-                            .orElse(0.0);
-
-                    BigDecimal minPrice = prices.stream().min(BigDecimal::compareTo).orElse(BigDecimal.ZERO);
-                    BigDecimal maxPrice = prices.stream().max(BigDecimal::compareTo).orElse(BigDecimal.ZERO);
-                    priceRange = formatPriceRange(minPrice, maxPrice);
-                }
+            if (stats.minPrice() > 0 && stats.maxPrice() > 0) {
+                priceRange = formatPriceRange(BigDecimal.valueOf(stats.minPrice()),
+                        BigDecimal.valueOf(stats.maxPrice()));
             }
 
             Context context = new Context();
