@@ -21,13 +21,15 @@ import java.util.List;
 @Slf4j
 public class EmailService {
 
-    private final String baseUrl;
     private final JavaMailSender mailSender;
     private final TemplateEngine templateEngine;
     private final ApartmentService apartmentService;
 
     @Value("${app.email.from}")
     private String fromEmail;
+
+    @Value("${app.base-url}")
+    private String baseUrl;
 
     public void sendVerificationEmail(String toEmail, String firstName, String verificationToken) {
         try {
