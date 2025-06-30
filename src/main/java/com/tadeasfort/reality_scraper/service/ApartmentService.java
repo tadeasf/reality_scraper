@@ -1014,9 +1014,19 @@ public class ApartmentService {
             // For now, use a simplified approach for new apartments
             Long newToday = 0L;
             try {
-                // Try to get the count of new apartments today
-                newToday = apartmentRepository.countNewApartmentsByUserPreferences(
-                        districtEnums, flatTypeEnums, minPrice, maxPrice, since);
+                // Try to get the count of new apartments today with advanced filters
+                try {
+                    newToday = apartmentRepository.countNewApartmentsByUserPreferencesWithAdvancedFilters(
+                            districts, flatTypes, minPrice, maxPrice, since,
+                            hasElevator, hasParking, hasCellar, hasBalcony, hasTerrace, hasGarden, isFurnished,
+                            energyClasses, minFloor, maxFloor, minYearBuilt, maxYearBuilt,
+                            maxUtilityFees, maxSecurityDeposit);
+                } catch (Exception e) {
+                    log.warn("Failed to get advanced new apartment count, falling back to basic: {}", e.getMessage());
+                    // Fall back to basic count if advanced fails
+                    newToday = apartmentRepository.countNewApartmentsByUserPreferences(
+                            districtEnums, flatTypeEnums, minPrice, maxPrice, since);
+                }
             } catch (Exception e) {
                 log.warn("Failed to get new apartment count: {}", e.getMessage());
             }
@@ -1027,12 +1037,33 @@ public class ApartmentService {
             Double maxPriceValue = 0.0;
 
             try {
-                averagePrice = apartmentRepository.getAveragePriceByUserPreferences(
-                        districtEnums, flatTypeEnums, minPrice, maxPrice);
-                minPriceValue = apartmentRepository.getMinPriceByUserPreferences(
-                        districtEnums, flatTypeEnums, minPrice, maxPrice);
-                maxPriceValue = apartmentRepository.getMaxPriceByUserPreferences(
-                        districtEnums, flatTypeEnums, minPrice, maxPrice);
+                // Try to use advanced filters for price statistics
+                try {
+                    averagePrice = apartmentRepository.getAveragePriceByUserPreferencesWithAdvancedFilters(
+                            districts, flatTypes, minPrice, maxPrice,
+                            hasElevator, hasParking, hasCellar, hasBalcony, hasTerrace, hasGarden, isFurnished,
+                            energyClasses, minFloor, maxFloor, minYearBuilt, maxYearBuilt,
+                            maxUtilityFees, maxSecurityDeposit);
+                    minPriceValue = apartmentRepository.getMinPriceByUserPreferencesWithAdvancedFilters(
+                            districts, flatTypes, minPrice, maxPrice,
+                            hasElevator, hasParking, hasCellar, hasBalcony, hasTerrace, hasGarden, isFurnished,
+                            energyClasses, minFloor, maxFloor, minYearBuilt, maxYearBuilt,
+                            maxUtilityFees, maxSecurityDeposit);
+                    maxPriceValue = apartmentRepository.getMaxPriceByUserPreferencesWithAdvancedFilters(
+                            districts, flatTypes, minPrice, maxPrice,
+                            hasElevator, hasParking, hasCellar, hasBalcony, hasTerrace, hasGarden, isFurnished,
+                            energyClasses, minFloor, maxFloor, minYearBuilt, maxYearBuilt,
+                            maxUtilityFees, maxSecurityDeposit);
+                } catch (Exception e) {
+                    log.warn("Failed to get advanced price statistics, falling back to basic: {}", e.getMessage());
+                    // Fall back to basic price statistics if advanced fails
+                    averagePrice = apartmentRepository.getAveragePriceByUserPreferences(
+                            districtEnums, flatTypeEnums, minPrice, maxPrice);
+                    minPriceValue = apartmentRepository.getMinPriceByUserPreferences(
+                            districtEnums, flatTypeEnums, minPrice, maxPrice);
+                    maxPriceValue = apartmentRepository.getMaxPriceByUserPreferences(
+                            districtEnums, flatTypeEnums, minPrice, maxPrice);
+                }
             } catch (Exception e) {
                 log.warn("Failed to get price statistics: {}", e.getMessage());
             }
