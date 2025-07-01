@@ -1,8 +1,6 @@
 services:
   app:
-    build:
-      context: .
-      dockerfile: Dockerfile
+    image: eclipse-temurin:21-jre-alpine
     container_name: reality-scraper-app
     restart: unless-stopped
     depends_on:
@@ -48,6 +46,16 @@ services:
       start_period: 60s
     volumes:
       - app_logs:/app/logs
+      - ./${jar_name:-app.jar}:/app/app.jar
+    command: >
+      sh -c "
+        apk add --no-cache su-exec &&
+        mkdir -p /app/logs &&
+        addgroup -S appuser && 
+        adduser -S -D -h /app -G appuser appuser && 
+        chown -R appuser:appuser /app && 
+        su-exec appuser java -XX:+UseContainerSupport -XX:MaxRAMPercentage=75.0 -XX:+UseG1GC -Djava.security.egd=file:/dev/./urandom -jar /app/app.jar
+      "
 
   postgres:
     image: 'postgres:latest'

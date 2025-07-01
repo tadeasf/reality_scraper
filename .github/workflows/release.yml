@@ -273,58 +273,6 @@ jobs:
             exit 1
           fi
 
-      - name: 📥 Prepare Deployment Files
-        run: |
-          # We need these files for deployment
-          mkdir -p deploy_files
-          cp Dockerfile deploy_files/
-          cp compose.yaml deploy_files/
-          cp ${{ env.jar_name }} deploy_files/
-
-          # Create a simplified Dockerfile for deployment
-          cat > deploy_files/Dockerfile <<EOF
-          FROM eclipse-temurin:21-jre-alpine
-          WORKDIR /app
-
-          # Create a non-root user to run the application
-          RUN addgroup --system appuser && \\
-              adduser --system --no-create-home --ingroup appuser appuser
-
-          # Set timezone
-          ENV TZ=Europe/Prague
-          RUN apk add --no-cache tzdata && \\
-              ln -snf /usr/share/zoneinfo/\$TZ /etc/localtime && \\
-              echo \$TZ > /etc/timezone
-
-          # Install networking tools for DNS resolution
-          RUN apk add --no-cache bind-tools iputils curl
-
-          # Create logs directory with proper permissions
-          RUN mkdir -p /app/logs && \\
-              chown -R appuser:appuser /app/logs && \\
-              chmod 755 /app/logs
-
-          # Copy the JAR file directly (no extraction needed)
-          COPY ${{ env.jar_name }} /app/app.jar
-
-          # Set permissions
-          RUN chown -R appuser:appuser /app
-          USER appuser
-
-          # Set JVM options for containers
-          ENV JAVA_OPTS="-XX:+UseContainerSupport -XX:MaxRAMPercentage=75.0 -XX:+UseG1GC -Djava.security.egd=file:/dev/./urandom"
-
-          # Health check
-          HEALTHCHECK --interval=60s --timeout=5s --start-period=60s --retries=3 \\
-            CMD wget -q -O /dev/null http://localhost:10583/actuator/health || exit 1
-
-          # Run the application
-          ENTRYPOINT exec java \$JAVA_OPTS -jar /app/app.jar
-          EOF
-
-          echo "Prepared deployment files"
-          ls -la deploy_files/
-
       - name: 🔐 Set up SSH
         uses: webfactory/ssh-agent@v0.9.0
         with:
@@ -342,23 +290,18 @@ jobs:
           SSH_HOST: ${{ secrets.SSH_HOST }}
           SSH_PORT: ${{ secrets.SSH_PORT }}
           DEPLOY_PATH: /root/reality_scraper
+          JAR_NAME: ${{ env.jar_name }}
         run: |
           # Create deployment directory if it doesn't exist
           ssh -p $SSH_PORT $SSH_USER@$SSH_HOST "mkdir -p $DEPLOY_PATH"
 
-          # Debug: List files in deploy_files directory
-          echo "Files to be deployed:"
-          ls -la deploy_files/
-
-          # Copy deployment files
-          scp -P $SSH_PORT -r deploy_files/* $SSH_USER@$SSH_HOST:$DEPLOY_PATH/
-
-          # Debug: List files on the remote server
-          echo "Files on remote server:"
-          ssh -p $SSH_PORT $SSH_USER@$SSH_HOST "ls -la $DEPLOY_PATH"
+          # Copy JAR file to the server
+          scp -P $SSH_PORT $JAR_NAME $SSH_USER@$SSH_HOST:$DEPLOY_PATH/
 
           # Execute deployment commands
           ssh -p $SSH_PORT $SSH_USER@$SSH_HOST "cd $DEPLOY_PATH && \
+            echo 'Pulling latest changes from git...' && \
+            git pull origin main && \
             echo 'Stopping existing containers...' && \
             docker compose down && \
             echo 'Starting new containers...' && \
