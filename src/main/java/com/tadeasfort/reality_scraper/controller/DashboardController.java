@@ -3,6 +3,7 @@ package com.tadeasfort.reality_scraper.controller;
 import com.tadeasfort.reality_scraper.config.ScrapingProperties;
 import com.tadeasfort.reality_scraper.model.User;
 import com.tadeasfort.reality_scraper.service.ScrapingJobService;
+import com.tadeasfort.reality_scraper.service.StripeService;
 import com.tadeasfort.reality_scraper.service.UserService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -27,6 +28,7 @@ public class DashboardController {
     private final UserService userService;
     private final ScrapingJobService scrapingJobService;
     private final ScrapingProperties scrapingProperties;
+    private final StripeService stripeService;
 
     /**
      * Check if the request is from HTMX
@@ -96,21 +98,58 @@ public class DashboardController {
     }
 
     @GetMapping
-    public String dashboard(@AuthenticationPrincipal User user, Model model) {
+    public String dashboard(@AuthenticationPrincipal User user,
+            Model model,
+            @RequestParam(value = "payment", required = false) String paymentStatus) {
         model.addAttribute("pageTitle", "Dashboard - Najdi Byt");
 
-        // Fetch user with eagerly loaded preferences to avoid
-        // LazyInitializationException
-        User userWithPreferences = userService.findByIdWithPreferences(user.getId())
+        // If payment=success parameter is present, add a success message
+        if ("success".equals(paymentStatus)) {
+            model.addAttribute("successMessage", "Your subscription has been activated successfully!");
+            log.info("Payment success detected for user {}", user.getEmail());
+        }
+
+        // Always fetch fresh user data from database to get latest subscription status
+        // This ensures we have the most up-to-date subscription information after
+        // payment
+        User freshUserData = userService.findByIdWithPreferences(user.getId())
                 .orElse(user);
 
-        model.addAttribute("user", userWithPreferences);
-        model.addAttribute("hasCookieConsent", userWithPreferences.hasCookieConsent());
+        // Sync subscription data with Stripe to ensure we have the latest information
+        if (freshUserData.getStripeCustomerId() != null) {
+            try {
+                stripeService.syncUserSubscription(freshUserData);
+                // Reload user after sync to get updated subscription data
+                freshUserData = userService.findByIdWithPreferences(user.getId())
+                        .orElse(freshUserData);
+                log.info("Synced subscription data with Stripe for user {}", freshUserData.getEmail());
+            } catch (Exception e) {
+                log.error("Failed to sync subscription data with Stripe for user {}: {}",
+                        freshUserData.getEmail(), e.getMessage());
+            }
+        }
+
+        // Log subscription status for debugging
+        log.info("User {} subscription status: {}, hasActiveSubscription: {}, subscriptionId: {}, periodEnd: {}",
+                freshUserData.getEmail(),
+                freshUserData.getSubscriptionStatus(),
+                freshUserData.hasActiveSubscription(),
+                freshUserData.getSubscriptionId(),
+                freshUserData.getSubscriptionCurrentPeriodEnd());
+
+        // Add direct portal URL if available
+        String directPortalUrl = stripeService.getDirectCustomerPortalUrl();
+        if (directPortalUrl != null && !directPortalUrl.isEmpty()) {
+            model.addAttribute("directPortalUrl", directPortalUrl);
+        }
+
+        model.addAttribute("user", freshUserData);
+        model.addAttribute("hasCookieConsent", freshUserData.hasCookieConsent());
 
         // Add dashboard statistics
         model.addAttribute("hasPreferences",
-                userWithPreferences.getPreferredFlatTypes() != null
-                        && !userWithPreferences.getPreferredFlatTypes().isEmpty());
+                freshUserData.getPreferredFlatTypes() != null
+                        && !freshUserData.getPreferredFlatTypes().isEmpty());
 
         return "dashboard/index";
     }
@@ -118,11 +157,33 @@ public class DashboardController {
     @GetMapping("/profile")
     public String profile(@AuthenticationPrincipal User user, Model model) {
         model.addAttribute("pageTitle", "Profile - Najdi Byt");
-        // Use the authenticated user directly to get the most current verification
-        // status
-        // The @AuthenticationPrincipal user should have the most recent state
-        model.addAttribute("user", user);
-        model.addAttribute("hasCookieConsent", user.hasCookieConsent());
+
+        // Fetch fresh user data from database to get latest information
+        User freshUserData = userService.findByIdWithPreferences(user.getId())
+                .orElse(user);
+
+        // Sync subscription data with Stripe to ensure we have the latest information
+        if (freshUserData.getStripeCustomerId() != null) {
+            try {
+                stripeService.syncUserSubscription(freshUserData);
+                // Reload user after sync to get updated subscription data
+                freshUserData = userService.findByIdWithPreferences(user.getId())
+                        .orElse(freshUserData);
+                log.info("Synced subscription data with Stripe for user {}", freshUserData.getEmail());
+            } catch (Exception e) {
+                log.error("Failed to sync subscription data with Stripe for user {}: {}",
+                        freshUserData.getEmail(), e.getMessage());
+            }
+        }
+
+        // Add direct portal URL if available
+        String directPortalUrl = stripeService.getDirectCustomerPortalUrl();
+        if (directPortalUrl != null && !directPortalUrl.isEmpty()) {
+            model.addAttribute("directPortalUrl", directPortalUrl);
+        }
+
+        model.addAttribute("user", freshUserData);
+        model.addAttribute("hasCookieConsent", freshUserData.hasCookieConsent());
         return "dashboard/profile";
     }
 

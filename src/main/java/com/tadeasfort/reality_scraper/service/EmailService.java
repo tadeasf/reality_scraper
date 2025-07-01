@@ -13,10 +13,8 @@ import org.springframework.mail.javamail.JavaMailSenderImpl;
 import org.springframework.stereotype.Service;
 import org.thymeleaf.TemplateEngine;
 import org.thymeleaf.context.Context;
-
 import java.math.BigDecimal;
 import java.util.List;
-import java.util.Objects;
 
 @Service
 @RequiredArgsConstructor
@@ -25,6 +23,7 @@ public class EmailService {
 
     private final JavaMailSender mailSender;
     private final TemplateEngine templateEngine;
+    private final ApartmentService apartmentService;
 
     @Value("${app.email.from}")
     private String fromEmail;
@@ -144,32 +143,39 @@ public class EmailService {
             log.info("Attempting to send new apartments email to: {} with {} apartments",
                     user.getEmail(), apartments.size());
 
-            // Calculate aggregated statistics
+            // Get user-specific statistics with null for all advanced filters to match
+            // user's base preferences
+            ApartmentService.ApartmentStatistics stats = apartmentService.getApartmentStatisticsForUser(
+                    user,
+                    null, // hasElevator
+                    null, // hasParking
+                    null, // hasCellar
+                    null, // hasBalcony
+                    null, // hasTerrace
+                    null, // hasGarden
+                    null, // isFurnished
+                    null, // energyClasses
+                    null, // minFloor
+                    null, // maxFloor
+                    null, // minYearBuilt
+                    null, // maxYearBuilt
+                    null, // maxUtilityFees
+                    null // maxSecurityDeposit
+            );
+
+            // Calculate email-specific statistics
             int apartmentCount = apartments.size();
             long sourceCount = apartments.stream()
                     .map(Apartment::getSource)
                     .distinct()
                     .count();
 
-            Double avgPrice = null;
+            Double avgPrice = stats.averagePrice();
             String priceRange = null;
 
-            if (!apartments.isEmpty()) {
-                List<BigDecimal> prices = apartments.stream()
-                        .map(Apartment::getPricePerMonth)
-                        .filter(Objects::nonNull)
-                        .toList();
-
-                if (!prices.isEmpty()) {
-                    avgPrice = prices.stream()
-                            .mapToDouble(BigDecimal::doubleValue)
-                            .average()
-                            .orElse(0.0);
-
-                    BigDecimal minPrice = prices.stream().min(BigDecimal::compareTo).orElse(BigDecimal.ZERO);
-                    BigDecimal maxPrice = prices.stream().max(BigDecimal::compareTo).orElse(BigDecimal.ZERO);
-                    priceRange = formatPriceRange(minPrice, maxPrice);
-                }
+            if (stats.minPrice() > 0 && stats.maxPrice() > 0) {
+                priceRange = formatPriceRange(BigDecimal.valueOf(stats.minPrice()),
+                        BigDecimal.valueOf(stats.maxPrice()));
             }
 
             Context context = new Context();

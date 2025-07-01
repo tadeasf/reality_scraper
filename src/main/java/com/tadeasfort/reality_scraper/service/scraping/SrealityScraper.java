@@ -290,6 +290,13 @@ public class SrealityScraper {
         // Extract contact information
         extractContactInfo(detailDoc, apartment);
 
+        // Extract phone number directly
+        String phoneNumber = extractPhoneNumber(detailDoc);
+        if (phoneNumber != null && (apartment.getContactPhone() == null || apartment.getContactPhone().isEmpty())) {
+            apartment.setContactPhone(phoneNumber);
+            log.debug("Extracted phone number: {}", phoneNumber);
+        }
+
         // Extract building and utility information
         extractBuildingAndUtilities(detailDoc, apartment);
 
@@ -381,46 +388,36 @@ public class SrealityScraper {
      * Extract contact information from detail page
      */
     private void extractContactInfo(Document detailDoc, Apartment apartment) {
-        // Extract agent information from contact section
-        Element contactSection = detailDoc.selectFirst("[class*='contact'], [class*='agent'], [class*='prodejce']");
-        if (contactSection != null) {
-            // Extract agent name
-            Element agentNameElement = contactSection.selectFirst("h2, h3, .name, [class*='name']");
-            if (agentNameElement != null) {
-                apartment.setAgentName(agentNameElement.text().trim());
-            }
+        // Extract agent name
+        Element contactNameElement = detailDoc
+                .selectFirst(".contact-name, [class*='contact-name'], [class*='agent-name']");
+        if (contactNameElement != null) {
+            apartment.setAgentName(contactNameElement.text().trim());
+        }
 
-            // Extract agency name
-            Element agencyElement = contactSection.selectFirst("[class*='agency'], [class*='company']");
-            if (agencyElement != null) {
-                apartment.setAgencyName(agencyElement.text().trim());
+        // Extract contact phone
+        Element phoneElement = detailDoc.selectFirst("a[href^=tel:], .phone, .contact-phone, [data-phone]");
+        if (phoneElement != null) {
+            String phone = phoneElement.attr("href").startsWith("tel:") ? phoneElement.attr("href").replace("tel:", "")
+                    : phoneElement.text();
+            apartment.setContactPhone(phone.trim());
+        } else {
+            // Try to find using regex pattern for Czech phone numbers
+            Pattern phonePattern = Pattern.compile("(\\+420\\s?)?\\d{3}\\s?\\d{3}\\s?\\d{3}");
+            String pageText = detailDoc.text();
+            Matcher matcher = phonePattern.matcher(pageText);
+            if (matcher.find()) {
+                apartment.setContactPhone(matcher.group(0));
             }
         }
 
-        // Look for phone numbers - they may be hidden behind click handlers
-        Elements phoneElements = detailDoc.select("a[href*='tel:'], [class*='phone'], [class*='telefon']");
-        if (!phoneElements.isEmpty()) {
-            String phone = phoneElements.first().attr("href");
-            if (phone.startsWith("tel:")) {
-                apartment.setContactPhone(phone.substring(4));
-            } else {
-                // Try to extract from text if not in href
-                String phoneText = phoneElements.first().text();
-                Pattern phonePattern = Pattern.compile("\\+?[0-9\\s-()]{9,}");
-                Matcher phoneMatcher = phonePattern.matcher(phoneText);
-                if (phoneMatcher.find()) {
-                    apartment.setContactPhone(phoneMatcher.group().trim());
-                }
-            }
-        }
-
-        // Look for email addresses
-        Elements emailElements = detailDoc.select("a[href*='mailto:'], [class*='email'], [class*='mail']");
-        if (!emailElements.isEmpty()) {
-            String email = emailElements.first().attr("href");
-            if (email.startsWith("mailto:")) {
-                apartment.setContactEmail(email.substring(7));
-            }
+        // Extract contact email
+        Element emailElement = detailDoc.selectFirst("a[href^=mailto:], .email, .contact-email");
+        if (emailElement != null) {
+            String email = emailElement.attr("href").startsWith("mailto:")
+                    ? emailElement.attr("href").replace("mailto:", "")
+                    : emailElement.text();
+            apartment.setContactEmail(email.trim());
         }
     }
 
@@ -801,22 +798,68 @@ public class SrealityScraper {
         };
     }
 
+    /**
+     * Extract address from text content
+     */
     private String extractAddress(String textContent) {
-        String[] textParts = textContent.split("\\s+");
-        StringBuilder addressBuilder = new StringBuilder();
-        boolean foundLocation = false;
+        // Look for address pattern: typically contains "Praha" followed by district
+        // number or name
+        Pattern addressPattern = Pattern.compile("(Praha\\s+[-\\w]+(?:\\s+[-\\w]+)?(?:\\s*-\\s*[-\\w]+)?)",
+                Pattern.CASE_INSENSITIVE);
+        Matcher addressMatcher = addressPattern.matcher(textContent);
+        if (addressMatcher.find()) {
+            return addressMatcher.group(1).trim();
+        }
 
-        for (String part : textParts) {
-            if (part.toLowerCase().contains("praha") || foundLocation) {
-                foundLocation = true;
-                addressBuilder.append(part).append(" ");
-                if (part.matches(".*\\d+.*Kč.*")) {
-                    break;
+        // Fallback to simpler extraction if pattern doesn't match
+        String[] parts = textContent.split("•");
+        if (parts.length > 0) {
+            for (String part : parts) {
+                String trimmed = part.trim();
+                if (trimmed.contains("Praha")) {
+                    return trimmed;
                 }
             }
         }
 
-        return addressBuilder.toString().trim();
+        // Final fallback - just return the first part of the address text
+        if (textContent.length() > 100) {
+            return textContent.substring(0, 100).trim() + "...";
+        }
+
+        return textContent.trim();
+    }
+
+    /**
+     * Extract phone number from detail page
+     */
+    private String extractPhoneNumber(Document doc) {
+        try {
+            // Look for phone number in href="tel:" links
+            Elements phoneLinks = doc.select("a[href^=tel:]");
+            if (!phoneLinks.isEmpty()) {
+                String phoneHref = phoneLinks.first().attr("href");
+                return phoneHref.replace("tel:", "").trim();
+            }
+
+            // Look for phone number in text content
+            Elements phoneElements = doc.select(".phone, .contact-phone, [data-phone]");
+            if (!phoneElements.isEmpty()) {
+                return phoneElements.first().text().trim();
+            }
+
+            // Try to find using regex pattern for Czech phone numbers
+            Pattern phonePattern = Pattern.compile("(\\+420\\s?)?\\d{3}\\s?\\d{3}\\s?\\d{3}");
+            String pageText = doc.text();
+            Matcher matcher = phonePattern.matcher(pageText);
+            if (matcher.find()) {
+                return matcher.group(0);
+            }
+        } catch (Exception e) {
+            log.warn("Failed to extract phone number: {}", e.getMessage());
+        }
+
+        return null;
     }
 
     private String mapDistrict(User.PragueDistrict district) {

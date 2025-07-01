@@ -309,4 +309,331 @@ public interface ApartmentRepository extends JpaRepository<Apartment, Long> {
         @Query("SELECT a.subdistrict, COUNT(a) FROM Apartment a WHERE a.isActive = true AND a.subdistrict IS NOT NULL GROUP BY a.subdistrict")
         List<Object[]> countActiveApartmentsBySubdistrict();
 
+        /**
+         * Count apartments matching user preferences
+         */
+        @Query("SELECT COUNT(DISTINCT a) FROM Apartment a LEFT JOIN a.districts d WHERE " +
+                        "a.isActive = true AND " +
+                        "(:districts IS NULL OR d IN :districts) AND " +
+                        "(:flatTypes IS NULL OR a.flatType IN :flatTypes) AND " +
+                        "a.pricePerMonth >= :minPrice AND " +
+                        "a.pricePerMonth <= :maxPrice")
+        Long countByUserPreferences(
+                        @Param("districts") Set<User.PragueDistrict> districts,
+                        @Param("flatTypes") Set<User.FlatType> flatTypes,
+                        @Param("minPrice") BigDecimal minPrice,
+                        @Param("maxPrice") BigDecimal maxPrice);
+
+        /**
+         * Count apartments matching user preferences with advanced filtering
+         */
+        @Query(value = "SELECT COUNT(DISTINCT a.id) FROM apartments a LEFT JOIN apartment_districts ad ON a.id = ad.apartment_id WHERE "
+                        +
+                        "a.is_active = true AND " +
+                        "(COALESCE(CAST(:districts AS TEXT), '') = '' OR ad.district IN (SELECT UNNEST(CAST(:districts AS TEXT[])))) AND "
+                        +
+                        "(COALESCE(CAST(:flatTypes AS TEXT), '') = '' OR a.flat_type IN (SELECT UNNEST(CAST(:flatTypes AS TEXT[])))) AND "
+                        +
+                        "a.price_per_month >= :minPrice AND " +
+                        "a.price_per_month <= :maxPrice AND " +
+                        "(:hasElevator IS NULL OR a.elevator = :hasElevator) AND " +
+                        "(:hasParking IS NULL OR a.parking = :hasParking) AND " +
+                        "(:hasCellar IS NULL OR a.cellar = :hasCellar) AND " +
+                        "(:hasBalcony IS NULL OR a.balcony = :hasBalcony) AND " +
+                        "(:hasTerrace IS NULL OR a.terrace = :hasTerrace) AND " +
+                        "(:hasGarden IS NULL OR a.garden = :hasGarden) AND " +
+                        "(:isFurnished IS NULL OR a.furnished = :isFurnished) AND " +
+                        "(COALESCE(CAST(:energyClasses AS TEXT), '') = '' OR :energyClassesEmpty = true OR a.energy_class IN (SELECT UNNEST(CAST(:energyClasses AS TEXT[])))) AND "
+                        +
+                        "(:minFloor IS NULL OR a.floor_number IS NULL OR a.floor_number >= :minFloor) AND " +
+                        "(:maxFloor IS NULL OR a.floor_number IS NULL OR a.floor_number <= :maxFloor) AND " +
+                        "(:minYearBuilt IS NULL OR a.year_built IS NULL OR a.year_built >= :minYearBuilt) AND " +
+                        "(:maxYearBuilt IS NULL OR a.year_built IS NULL OR a.year_built <= :maxYearBuilt) AND " +
+                        "(:maxUtilityFees IS NULL OR a.utility_fees IS NULL OR CAST(a.utility_fees AS numeric) <= CAST(:maxUtilityFees AS numeric)) AND "
+                        +
+                        "(:maxSecurityDeposit IS NULL OR a.security_deposit IS NULL OR CAST(a.security_deposit AS numeric) <= CAST(:maxSecurityDeposit AS numeric))", nativeQuery = true)
+        Long countByUserPreferencesWithAdvancedFilters(
+                        @Param("districts") String districts,
+                        @Param("flatTypes") String flatTypes,
+                        @Param("minPrice") BigDecimal minPrice,
+                        @Param("maxPrice") BigDecimal maxPrice,
+                        @Param("hasElevator") Boolean hasElevator,
+                        @Param("hasParking") Boolean hasParking,
+                        @Param("hasCellar") Boolean hasCellar,
+                        @Param("hasBalcony") Boolean hasBalcony,
+                        @Param("hasTerrace") Boolean hasTerrace,
+                        @Param("hasGarden") Boolean hasGarden,
+                        @Param("isFurnished") Boolean isFurnished,
+                        @Param("energyClasses") String energyClasses,
+                        @Param("energyClassesEmpty") Boolean energyClassesEmpty,
+                        @Param("minFloor") Integer minFloor,
+                        @Param("maxFloor") Integer maxFloor,
+                        @Param("minYearBuilt") Integer minYearBuilt,
+                        @Param("maxYearBuilt") Integer maxYearBuilt,
+                        @Param("maxUtilityFees") BigDecimal maxUtilityFees,
+                        @Param("maxSecurityDeposit") BigDecimal maxSecurityDeposit);
+
+        /**
+         * Count new apartments matching user preferences since date
+         */
+        @Query("SELECT COUNT(DISTINCT a) FROM Apartment a LEFT JOIN a.districts d WHERE " +
+                        "a.isActive = true AND " +
+                        "a.createdAt > :since AND " +
+                        "(:districts IS NULL OR d IN :districts) AND " +
+                        "(:flatTypes IS NULL OR a.flatType IN :flatTypes) AND " +
+                        "a.pricePerMonth >= :minPrice AND " +
+                        "a.pricePerMonth <= :maxPrice")
+        Long countNewApartmentsByUserPreferences(
+                        @Param("districts") Set<User.PragueDistrict> districts,
+                        @Param("flatTypes") Set<User.FlatType> flatTypes,
+                        @Param("minPrice") BigDecimal minPrice,
+                        @Param("maxPrice") BigDecimal maxPrice,
+                        @Param("since") LocalDateTime since);
+
+        /**
+         * Count new apartments matching user preferences with advanced filtering
+         */
+        @Query(value = "SELECT COUNT(DISTINCT a.id) FROM apartments a LEFT JOIN apartment_districts ad ON a.id = ad.apartment_id WHERE "
+                        +
+                        "a.is_active = true AND " +
+                        "a.created_at > :since AND " +
+                        "(COALESCE(CAST(:districts AS TEXT), '') = '' OR ad.district IN (SELECT UNNEST(CAST(:districts AS TEXT[])))) AND "
+                        +
+                        "(COALESCE(CAST(:flatTypes AS TEXT), '') = '' OR a.flat_type IN (SELECT UNNEST(CAST(:flatTypes AS TEXT[])))) AND "
+                        +
+                        "a.price_per_month >= :minPrice AND " +
+                        "a.price_per_month <= :maxPrice AND " +
+                        "(:hasElevator IS NULL OR a.elevator = :hasElevator) AND " +
+                        "(:hasParking IS NULL OR a.parking = :hasParking) AND " +
+                        "(:hasCellar IS NULL OR a.cellar = :hasCellar) AND " +
+                        "(:hasBalcony IS NULL OR a.balcony = :hasBalcony) AND " +
+                        "(:hasTerrace IS NULL OR a.terrace = :hasTerrace) AND " +
+                        "(:hasGarden IS NULL OR a.garden = :hasGarden) AND " +
+                        "(:isFurnished IS NULL OR a.furnished = :isFurnished) AND " +
+                        "(COALESCE(CAST(:energyClasses AS TEXT), '') = '' OR :energyClassesEmpty = true OR a.energy_class IN (SELECT UNNEST(CAST(:energyClasses AS TEXT[])))) AND "
+                        +
+                        "(:minFloor IS NULL OR a.floor_number IS NULL OR a.floor_number >= :minFloor) AND " +
+                        "(:maxFloor IS NULL OR a.floor_number IS NULL OR a.floor_number <= :maxFloor) AND " +
+                        "(:minYearBuilt IS NULL OR a.year_built IS NULL OR a.year_built >= :minYearBuilt) AND " +
+                        "(:maxYearBuilt IS NULL OR a.year_built IS NULL OR a.year_built <= :maxYearBuilt) AND " +
+                        "(:maxUtilityFees IS NULL OR a.utility_fees IS NULL OR CAST(a.utility_fees AS numeric) <= CAST(:maxUtilityFees AS numeric)) AND "
+                        +
+                        "(:maxSecurityDeposit IS NULL OR a.security_deposit IS NULL OR CAST(a.security_deposit AS numeric) <= CAST(:maxSecurityDeposit AS numeric))", nativeQuery = true)
+        Long countNewApartmentsByUserPreferencesWithAdvancedFilters(
+                        @Param("districts") String districts,
+                        @Param("flatTypes") String flatTypes,
+                        @Param("minPrice") BigDecimal minPrice,
+                        @Param("maxPrice") BigDecimal maxPrice,
+                        @Param("since") LocalDateTime since,
+                        @Param("hasElevator") Boolean hasElevator,
+                        @Param("hasParking") Boolean hasParking,
+                        @Param("hasCellar") Boolean hasCellar,
+                        @Param("hasBalcony") Boolean hasBalcony,
+                        @Param("hasTerrace") Boolean hasTerrace,
+                        @Param("hasGarden") Boolean hasGarden,
+                        @Param("isFurnished") Boolean isFurnished,
+                        @Param("energyClasses") String energyClasses,
+                        @Param("energyClassesEmpty") Boolean energyClassesEmpty,
+                        @Param("minFloor") Integer minFloor,
+                        @Param("maxFloor") Integer maxFloor,
+                        @Param("minYearBuilt") Integer minYearBuilt,
+                        @Param("maxYearBuilt") Integer maxYearBuilt,
+                        @Param("maxUtilityFees") BigDecimal maxUtilityFees,
+                        @Param("maxSecurityDeposit") BigDecimal maxSecurityDeposit);
+
+        /**
+         * Get average price for apartments matching user preferences
+         */
+        @Query("SELECT AVG(a.pricePerMonth) FROM Apartment a LEFT JOIN a.districts d WHERE " +
+                        "a.isActive = true AND " +
+                        "(:districts IS NULL OR d IN :districts) AND " +
+                        "(:flatTypes IS NULL OR a.flatType IN :flatTypes) AND " +
+                        "a.pricePerMonth >= :minPrice AND " +
+                        "a.pricePerMonth <= :maxPrice")
+        Double getAveragePriceByUserPreferences(
+                        @Param("districts") Set<User.PragueDistrict> districts,
+                        @Param("flatTypes") Set<User.FlatType> flatTypes,
+                        @Param("minPrice") BigDecimal minPrice,
+                        @Param("maxPrice") BigDecimal maxPrice);
+
+        /**
+         * Get average price for apartments matching user preferences with advanced
+         * filtering
+         */
+        @Query(value = "SELECT AVG(a.price_per_month) FROM apartments a LEFT JOIN apartment_districts ad ON a.id = ad.apartment_id WHERE "
+                        +
+                        "a.is_active = true AND " +
+                        "(COALESCE(CAST(:districts AS TEXT), '') = '' OR ad.district IN (SELECT UNNEST(CAST(:districts AS TEXT[])))) AND "
+                        +
+                        "(COALESCE(CAST(:flatTypes AS TEXT), '') = '' OR a.flat_type IN (SELECT UNNEST(CAST(:flatTypes AS TEXT[])))) AND "
+                        +
+                        "a.price_per_month >= :minPrice AND " +
+                        "a.price_per_month <= :maxPrice AND " +
+                        "(:hasElevator IS NULL OR a.elevator = :hasElevator) AND " +
+                        "(:hasParking IS NULL OR a.parking = :hasParking) AND " +
+                        "(:hasCellar IS NULL OR a.cellar = :hasCellar) AND " +
+                        "(:hasBalcony IS NULL OR a.balcony = :hasBalcony) AND " +
+                        "(:hasTerrace IS NULL OR a.terrace = :hasTerrace) AND " +
+                        "(:hasGarden IS NULL OR a.garden = :hasGarden) AND " +
+                        "(:isFurnished IS NULL OR a.furnished = :isFurnished) AND " +
+                        "(COALESCE(CAST(:energyClasses AS TEXT), '') = '' OR :energyClassesEmpty = true OR a.energy_class IN (SELECT UNNEST(CAST(:energyClasses AS TEXT[])))) AND "
+                        +
+                        "(:minFloor IS NULL OR a.floor_number IS NULL OR a.floor_number >= :minFloor) AND " +
+                        "(:maxFloor IS NULL OR a.floor_number IS NULL OR a.floor_number <= :maxFloor) AND " +
+                        "(:minYearBuilt IS NULL OR a.year_built IS NULL OR a.year_built >= :minYearBuilt) AND " +
+                        "(:maxYearBuilt IS NULL OR a.year_built IS NULL OR a.year_built <= :maxYearBuilt) AND " +
+                        "(:maxUtilityFees IS NULL OR a.utility_fees IS NULL OR CAST(a.utility_fees AS numeric) <= CAST(:maxUtilityFees AS numeric)) AND "
+                        +
+                        "(:maxSecurityDeposit IS NULL OR a.security_deposit IS NULL OR CAST(a.security_deposit AS numeric) <= CAST(:maxSecurityDeposit AS numeric))", nativeQuery = true)
+        Double getAveragePriceByUserPreferencesWithAdvancedFilters(
+                        @Param("districts") String districts,
+                        @Param("flatTypes") String flatTypes,
+                        @Param("minPrice") BigDecimal minPrice,
+                        @Param("maxPrice") BigDecimal maxPrice,
+                        @Param("hasElevator") Boolean hasElevator,
+                        @Param("hasParking") Boolean hasParking,
+                        @Param("hasCellar") Boolean hasCellar,
+                        @Param("hasBalcony") Boolean hasBalcony,
+                        @Param("hasTerrace") Boolean hasTerrace,
+                        @Param("hasGarden") Boolean hasGarden,
+                        @Param("isFurnished") Boolean isFurnished,
+                        @Param("energyClasses") String energyClasses,
+                        @Param("energyClassesEmpty") Boolean energyClassesEmpty,
+                        @Param("minFloor") Integer minFloor,
+                        @Param("maxFloor") Integer maxFloor,
+                        @Param("minYearBuilt") Integer minYearBuilt,
+                        @Param("maxYearBuilt") Integer maxYearBuilt,
+                        @Param("maxUtilityFees") BigDecimal maxUtilityFees,
+                        @Param("maxSecurityDeposit") BigDecimal maxSecurityDeposit);
+
+        /**
+         * Get minimum price for apartments matching user preferences
+         */
+        @Query("SELECT MIN(a.pricePerMonth) FROM Apartment a LEFT JOIN a.districts d WHERE " +
+                        "a.isActive = true AND " +
+                        "(:districts IS NULL OR d IN :districts) AND " +
+                        "(:flatTypes IS NULL OR a.flatType IN :flatTypes) AND " +
+                        "a.pricePerMonth >= :minPrice AND " +
+                        "a.pricePerMonth <= :maxPrice")
+        Double getMinPriceByUserPreferences(
+                        @Param("districts") Set<User.PragueDistrict> districts,
+                        @Param("flatTypes") Set<User.FlatType> flatTypes,
+                        @Param("minPrice") BigDecimal minPrice,
+                        @Param("maxPrice") BigDecimal maxPrice);
+
+        /**
+         * Get minimum price for apartments matching user preferences with advanced
+         * filtering
+         */
+        @Query(value = "SELECT MIN(a.price_per_month) FROM apartments a LEFT JOIN apartment_districts ad ON a.id = ad.apartment_id WHERE "
+                        +
+                        "a.is_active = true AND " +
+                        "(COALESCE(CAST(:districts AS TEXT), '') = '' OR ad.district IN (SELECT UNNEST(CAST(:districts AS TEXT[])))) AND "
+                        +
+                        "(COALESCE(CAST(:flatTypes AS TEXT), '') = '' OR a.flat_type IN (SELECT UNNEST(CAST(:flatTypes AS TEXT[])))) AND "
+                        +
+                        "a.price_per_month >= :minPrice AND " +
+                        "a.price_per_month <= :maxPrice AND " +
+                        "(:hasElevator IS NULL OR a.elevator = :hasElevator) AND " +
+                        "(:hasParking IS NULL OR a.parking = :hasParking) AND " +
+                        "(:hasCellar IS NULL OR a.cellar = :hasCellar) AND " +
+                        "(:hasBalcony IS NULL OR a.balcony = :hasBalcony) AND " +
+                        "(:hasTerrace IS NULL OR a.terrace = :hasTerrace) AND " +
+                        "(:hasGarden IS NULL OR a.garden = :hasGarden) AND " +
+                        "(:isFurnished IS NULL OR a.furnished = :isFurnished) AND " +
+                        "(COALESCE(CAST(:energyClasses AS TEXT), '') = '' OR :energyClassesEmpty = true OR a.energy_class IN (SELECT UNNEST(CAST(:energyClasses AS TEXT[])))) AND "
+                        +
+                        "(:minFloor IS NULL OR a.floor_number IS NULL OR a.floor_number >= :minFloor) AND " +
+                        "(:maxFloor IS NULL OR a.floor_number IS NULL OR a.floor_number <= :maxFloor) AND " +
+                        "(:minYearBuilt IS NULL OR a.year_built IS NULL OR a.year_built >= :minYearBuilt) AND " +
+                        "(:maxYearBuilt IS NULL OR a.year_built IS NULL OR a.year_built <= :maxYearBuilt) AND " +
+                        "(:maxUtilityFees IS NULL OR a.utility_fees IS NULL OR CAST(a.utility_fees AS numeric) <= CAST(:maxUtilityFees AS numeric)) AND "
+                        +
+                        "(:maxSecurityDeposit IS NULL OR a.security_deposit IS NULL OR CAST(a.security_deposit AS numeric) <= CAST(:maxSecurityDeposit AS numeric))", nativeQuery = true)
+        Double getMinPriceByUserPreferencesWithAdvancedFilters(
+                        @Param("districts") String districts,
+                        @Param("flatTypes") String flatTypes,
+                        @Param("minPrice") BigDecimal minPrice,
+                        @Param("maxPrice") BigDecimal maxPrice,
+                        @Param("hasElevator") Boolean hasElevator,
+                        @Param("hasParking") Boolean hasParking,
+                        @Param("hasCellar") Boolean hasCellar,
+                        @Param("hasBalcony") Boolean hasBalcony,
+                        @Param("hasTerrace") Boolean hasTerrace,
+                        @Param("hasGarden") Boolean hasGarden,
+                        @Param("isFurnished") Boolean isFurnished,
+                        @Param("energyClasses") String energyClasses,
+                        @Param("energyClassesEmpty") Boolean energyClassesEmpty,
+                        @Param("minFloor") Integer minFloor,
+                        @Param("maxFloor") Integer maxFloor,
+                        @Param("minYearBuilt") Integer minYearBuilt,
+                        @Param("maxYearBuilt") Integer maxYearBuilt,
+                        @Param("maxUtilityFees") BigDecimal maxUtilityFees,
+                        @Param("maxSecurityDeposit") BigDecimal maxSecurityDeposit);
+
+        /**
+         * Get maximum price for apartments matching user preferences
+         */
+        @Query("SELECT MAX(a.pricePerMonth) FROM Apartment a LEFT JOIN a.districts d WHERE " +
+                        "a.isActive = true AND " +
+                        "(:districts IS NULL OR d IN :districts) AND " +
+                        "(:flatTypes IS NULL OR a.flatType IN :flatTypes) AND " +
+                        "a.pricePerMonth >= :minPrice AND " +
+                        "a.pricePerMonth <= :maxPrice")
+        Double getMaxPriceByUserPreferences(
+                        @Param("districts") Set<User.PragueDistrict> districts,
+                        @Param("flatTypes") Set<User.FlatType> flatTypes,
+                        @Param("minPrice") BigDecimal minPrice,
+                        @Param("maxPrice") BigDecimal maxPrice);
+
+        /**
+         * Get maximum price for apartments matching user preferences with advanced
+         * filtering
+         */
+        @Query(value = "SELECT MAX(a.price_per_month) FROM apartments a LEFT JOIN apartment_districts ad ON a.id = ad.apartment_id WHERE "
+                        +
+                        "a.is_active = true AND " +
+                        "(COALESCE(CAST(:districts AS TEXT), '') = '' OR ad.district IN (SELECT UNNEST(CAST(:districts AS TEXT[])))) AND "
+                        +
+                        "(COALESCE(CAST(:flatTypes AS TEXT), '') = '' OR a.flat_type IN (SELECT UNNEST(CAST(:flatTypes AS TEXT[])))) AND "
+                        +
+                        "a.price_per_month >= :minPrice AND " +
+                        "a.price_per_month <= :maxPrice AND " +
+                        "(:hasElevator IS NULL OR a.elevator = :hasElevator) AND " +
+                        "(:hasParking IS NULL OR a.parking = :hasParking) AND " +
+                        "(:hasCellar IS NULL OR a.cellar = :hasCellar) AND " +
+                        "(:hasBalcony IS NULL OR a.balcony = :hasBalcony) AND " +
+                        "(:hasTerrace IS NULL OR a.terrace = :hasTerrace) AND " +
+                        "(:hasGarden IS NULL OR a.garden = :hasGarden) AND " +
+                        "(:isFurnished IS NULL OR a.furnished = :isFurnished) AND " +
+                        "(COALESCE(CAST(:energyClasses AS TEXT), '') = '' OR :energyClassesEmpty = true OR a.energy_class IN (SELECT UNNEST(CAST(:energyClasses AS TEXT[])))) AND "
+                        +
+                        "(:minFloor IS NULL OR a.floor_number IS NULL OR a.floor_number >= :minFloor) AND " +
+                        "(:maxFloor IS NULL OR a.floor_number IS NULL OR a.floor_number <= :maxFloor) AND " +
+                        "(:minYearBuilt IS NULL OR a.year_built IS NULL OR a.year_built >= :minYearBuilt) AND " +
+                        "(:maxYearBuilt IS NULL OR a.year_built IS NULL OR a.year_built <= :maxYearBuilt) AND " +
+                        "(:maxUtilityFees IS NULL OR a.utility_fees IS NULL OR CAST(a.utility_fees AS numeric) <= CAST(:maxUtilityFees AS numeric)) AND "
+                        +
+                        "(:maxSecurityDeposit IS NULL OR a.security_deposit IS NULL OR CAST(a.security_deposit AS numeric) <= CAST(:maxSecurityDeposit AS numeric))", nativeQuery = true)
+        Double getMaxPriceByUserPreferencesWithAdvancedFilters(
+                        @Param("districts") String districts,
+                        @Param("flatTypes") String flatTypes,
+                        @Param("minPrice") BigDecimal minPrice,
+                        @Param("maxPrice") BigDecimal maxPrice,
+                        @Param("hasElevator") Boolean hasElevator,
+                        @Param("hasParking") Boolean hasParking,
+                        @Param("hasCellar") Boolean hasCellar,
+                        @Param("hasBalcony") Boolean hasBalcony,
+                        @Param("hasTerrace") Boolean hasTerrace,
+                        @Param("hasGarden") Boolean hasGarden,
+                        @Param("isFurnished") Boolean isFurnished,
+                        @Param("energyClasses") String energyClasses,
+                        @Param("energyClassesEmpty") Boolean energyClassesEmpty,
+                        @Param("minFloor") Integer minFloor,
+                        @Param("maxFloor") Integer maxFloor,
+                        @Param("minYearBuilt") Integer minYearBuilt,
+                        @Param("maxYearBuilt") Integer maxYearBuilt,
+                        @Param("maxUtilityFees") BigDecimal maxUtilityFees,
+                        @Param("maxSecurityDeposit") BigDecimal maxSecurityDeposit);
+
 }

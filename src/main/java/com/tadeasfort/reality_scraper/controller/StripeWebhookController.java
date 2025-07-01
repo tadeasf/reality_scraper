@@ -2,7 +2,9 @@ package com.tadeasfort.reality_scraper.controller;
 
 import com.stripe.exception.SignatureVerificationException;
 import com.stripe.model.Event;
+import com.stripe.model.EventDataObjectDeserializer;
 import com.stripe.model.Subscription;
+import com.stripe.model.checkout.Session;
 import com.stripe.net.Webhook;
 import com.tadeasfort.reality_scraper.service.StripeService;
 import lombok.RequiredArgsConstructor;
@@ -29,6 +31,7 @@ public class StripeWebhookController {
         try {
             // Verify webhook signature
             event = Webhook.constructEvent(payload, sigHeader, stripeService.getWebhookSecret());
+            log.info("Received valid Stripe webhook event: {}", event.getType());
         } catch (SignatureVerificationException e) {
             log.error("Invalid Stripe webhook signature: {}", e.getMessage());
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Invalid signature");
@@ -48,33 +51,73 @@ public class StripeWebhookController {
     private void handleEventAsync(Event event) {
         log.info("Processing Stripe webhook event: {}", event.getType());
 
+        // Get the event data object
+        EventDataObjectDeserializer dataObjectDeserializer = event.getDataObjectDeserializer();
+
+        if (!dataObjectDeserializer.getObject().isPresent()) {
+            log.warn("Could not deserialize event data object for event type: {}", event.getType());
+            return;
+        }
+
         switch (event.getType()) {
             case "customer.subscription.created":
+                handleSubscriptionCreated(event);
+                break;
             case "customer.subscription.updated":
-                handleSubscriptionEvent(event);
+                handleSubscriptionUpdated(event);
                 break;
             case "customer.subscription.deleted":
                 handleSubscriptionDeleted(event);
                 break;
+            case "checkout.session.completed":
+                handleCheckoutSessionCompleted(event);
+                break;
             case "invoice.payment_succeeded":
-                log.info("Payment succeeded for subscription");
+                log.info("Payment succeeded for invoice: {}", event.getId());
                 break;
             case "invoice.payment_failed":
-                log.warn("Payment failed for subscription");
+                log.warn("Payment failed for invoice: {}", event.getId());
                 break;
             default:
                 log.info("Unhandled event type: {}", event.getType());
         }
     }
 
-    private void handleSubscriptionEvent(Event event) {
+    private void handleCheckoutSessionCompleted(Event event) {
+        try {
+            Session session = (Session) event.getDataObjectDeserializer().getObject().orElse(null);
+            if (session != null && "subscription".equals(session.getMode())) {
+                log.info("Checkout session completed for subscription: {}", session.getSubscription());
+                // The subscription will be handled by the subscription.created event
+            }
+        } catch (Exception e) {
+            log.error("Error handling checkout session completed: {}", e.getMessage(), e);
+        }
+    }
+
+    private void handleSubscriptionCreated(Event event) {
         try {
             Subscription subscription = (Subscription) event.getDataObjectDeserializer().getObject().orElse(null);
             if (subscription != null) {
+                log.info("Subscription created: id={}, customer={}, status={}",
+                        subscription.getId(), subscription.getCustomer(), subscription.getStatus());
                 stripeService.updateUserSubscription(subscription.getCustomer(), subscription);
             }
         } catch (Exception e) {
-            log.error("Error handling subscription event: {}", e.getMessage(), e);
+            log.error("Error handling subscription created: {}", e.getMessage(), e);
+        }
+    }
+
+    private void handleSubscriptionUpdated(Event event) {
+        try {
+            Subscription subscription = (Subscription) event.getDataObjectDeserializer().getObject().orElse(null);
+            if (subscription != null) {
+                log.info("Subscription updated: id={}, customer={}, status={}",
+                        subscription.getId(), subscription.getCustomer(), subscription.getStatus());
+                stripeService.updateUserSubscription(subscription.getCustomer(), subscription);
+            }
+        } catch (Exception e) {
+            log.error("Error handling subscription updated: {}", e.getMessage(), e);
         }
     }
 
@@ -82,6 +125,8 @@ public class StripeWebhookController {
         try {
             Subscription subscription = (Subscription) event.getDataObjectDeserializer().getObject().orElse(null);
             if (subscription != null) {
+                log.info("Subscription deleted: id={}, customer={}",
+                        subscription.getId(), subscription.getCustomer());
                 stripeService.cancelUserSubscription(subscription.getCustomer());
             }
         } catch (Exception e) {

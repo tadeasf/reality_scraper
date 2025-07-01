@@ -143,7 +143,7 @@ public class User implements UserDetails {
     private Integer maxSecurityDeposit;
 
     // Energy efficiency preferences
-    @ElementCollection(fetch = FetchType.LAZY)
+    @ElementCollection(fetch = FetchType.EAGER)
     @Enumerated(EnumType.STRING)
     @CollectionTable(name = "user_preferred_energy_classes", joinColumns = @JoinColumn(name = "user_id"))
     @Column(name = "energy_class")

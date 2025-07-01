@@ -4,6 +4,7 @@ import com.tadeasfort.reality_scraper.dto.LoginDto;
 import com.tadeasfort.reality_scraper.dto.PasswordResetDto;
 import com.tadeasfort.reality_scraper.dto.RegistrationDto;
 import com.tadeasfort.reality_scraper.service.UserService;
+import com.tadeasfort.reality_scraper.service.StripeService;
 import io.github.wimdeblauwe.htmx.spring.boot.mvc.HxRequest;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -29,6 +30,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 public class AuthController {
 
     private final UserService userService;
+    private final StripeService stripeService;
 
     @GetMapping("/login")
     public String loginPage(@RequestParam(value = "error", required = false) String error,
@@ -46,6 +48,10 @@ public class AuthController {
 
         model.addAttribute("pageTitle", "Login - Najdi Byt");
         model.addAttribute("loginDto", new LoginDto());
+
+        // Add directPortalUrl for subscription management
+        model.addAttribute("directPortalUrl", stripeService.getDirectCustomerPortalUrl());
+        model.addAttribute("user", null); // No authenticated user on login page
 
         if (error != null) {
             if (message != null && !message.trim().isEmpty()) {
@@ -77,6 +83,11 @@ public class AuthController {
 
         model.addAttribute("pageTitle", "Register - Najdi Byt");
         model.addAttribute("registrationDto", new RegistrationDto());
+
+        // Add directPortalUrl for subscription management
+        model.addAttribute("directPortalUrl", stripeService.getDirectCustomerPortalUrl());
+        model.addAttribute("user", null); // No authenticated user on register page
+
         return "auth/register";
     }
 
@@ -170,12 +181,22 @@ public class AuthController {
             } else {
                 model.addAttribute("error", "Invalid or expired verification token.");
                 model.addAttribute("pageTitle", "Email Verification Failed - Reality Scraper");
+
+                // Add directPortalUrl for subscription management
+                model.addAttribute("directPortalUrl", stripeService.getDirectCustomerPortalUrl());
+                model.addAttribute("user", null);
+
                 return "auth/verify-error";
             }
         } catch (Exception e) {
             log.error("Email verification failed", e);
             model.addAttribute("error", "Email verification failed. Please try again.");
             model.addAttribute("pageTitle", "Email Verification Failed - Reality Scraper");
+
+            // Add directPortalUrl for subscription management
+            model.addAttribute("directPortalUrl", stripeService.getDirectCustomerPortalUrl());
+            model.addAttribute("user", null);
+
             return "auth/verify-error";
         }
     }
@@ -198,6 +219,11 @@ public class AuthController {
     public String forgotPasswordPage(Model model) {
         model.addAttribute("pageTitle", "Forgot Password - Reality Scraper");
         model.addAttribute("passwordResetDto", new PasswordResetDto());
+
+        // Add directPortalUrl for subscription management
+        model.addAttribute("directPortalUrl", stripeService.getDirectCustomerPortalUrl());
+        model.addAttribute("user", null);
+
         return "auth/forgot-password";
     }
 
@@ -250,7 +276,11 @@ public class AuthController {
     @GetMapping("/forgot-password-success")
     public String forgotPasswordSuccessPage(@RequestParam(value = "success", required = false) String success,
             Model model) {
-        model.addAttribute("pageTitle", "Password Reset Sent - Reality Scraper");
+        model.addAttribute("pageTitle", "Password Reset Email Sent - Reality Scraper");
+
+        // Add directPortalUrl for subscription management
+        model.addAttribute("directPortalUrl", stripeService.getDirectCustomerPortalUrl());
+        model.addAttribute("user", null);
 
         if (success != null) {
             model.addAttribute("success", success);
@@ -263,6 +293,11 @@ public class AuthController {
     public String resetPasswordPage(@RequestParam("token") String token, Model model) {
         model.addAttribute("pageTitle", "Reset Password - Reality Scraper");
         model.addAttribute("token", token);
+
+        // Add directPortalUrl for subscription management
+        model.addAttribute("directPortalUrl", stripeService.getDirectCustomerPortalUrl());
+        model.addAttribute("user", null);
+
         return "auth/reset-password";
     }
 

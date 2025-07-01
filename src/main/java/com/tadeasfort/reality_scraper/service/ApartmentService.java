@@ -23,6 +23,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 import com.tadeasfort.reality_scraper.service.scraping.BezrealitkyScraper;
 import com.tadeasfort.reality_scraper.service.scraping.BytyScraper;
@@ -852,6 +853,16 @@ public class ApartmentService {
     }
 
     /**
+     * Helper method to convert a Set to a PostgreSQL-compatible string
+     */
+    private String setToPostgresString(Set<String> set) {
+        if (set == null || set.isEmpty()) {
+            return null;
+        }
+        return "{" + String.join(",", set) + "}";
+    }
+
+    /**
      * Find apartments by advanced filters with all individual filter parameters
      * This method is called from the ScrapingController with explicit filter values
      */
@@ -953,5 +964,167 @@ public class ApartmentService {
                 minPrice != null ? minPrice : BigDecimal.ZERO,
                 maxPrice != null ? maxPrice : new BigDecimal(1000000),
                 pageable);
+    }
+
+    /**
+     * Get apartment statistics filtered by user preferences with advanced filtering
+     */
+    @Transactional(readOnly = true)
+    public ApartmentStatistics getApartmentStatisticsForUser(User user,
+            Boolean hasElevator, Boolean hasParking, Boolean hasCellar,
+            Boolean hasBalcony, Boolean hasTerrace, Boolean hasGarden, Boolean isFurnished,
+            Set<String> energyClasses, Integer minFloor, Integer maxFloor,
+            Integer minYearBuilt, Integer maxYearBuilt, BigDecimal maxUtilityFees,
+            BigDecimal maxSecurityDeposit) {
+        try {
+            LocalDateTime since = LocalDateTime.now().minusDays(1);
+            Set<User.PragueDistrict> districtEnums = user.getPreferredDistricts();
+            Set<User.FlatType> flatTypeEnums = user.getPreferredFlatTypes();
+
+            // Convert enums to strings for native query
+            Set<String> districtsSet = null;
+            if (districtEnums != null && !districtEnums.isEmpty()) {
+                districtsSet = districtEnums.stream().map(Enum::name).collect(Collectors.toSet());
+            }
+
+            Set<String> flatTypesSet = null;
+            if (flatTypeEnums != null && !flatTypeEnums.isEmpty()) {
+                flatTypesSet = flatTypeEnums.stream().map(Enum::name).collect(Collectors.toSet());
+            }
+
+            // Handle empty energy classes
+            if (energyClasses != null && energyClasses.isEmpty()) {
+                energyClasses = null;
+            }
+
+            // Convert Sets to PostgreSQL array format
+            String districts = setToPostgresString(districtsSet);
+            String flatTypes = setToPostgresString(flatTypesSet);
+            String energyClassesStr = setToPostgresString(energyClasses);
+
+            // Flag to check if energyClasses is empty
+            boolean energyClassesEmpty = (energyClasses == null || energyClasses.isEmpty());
+
+            BigDecimal minPrice = user.getMinPrice() != null ? new BigDecimal(user.getMinPrice()) : BigDecimal.ZERO;
+            BigDecimal maxPrice = user.getMaxPrice() != null ? new BigDecimal(user.getMaxPrice())
+                    : new BigDecimal(100000);
+
+            // Convert Integer to BigDecimal for maxUtilityFees and maxSecurityDeposit if
+            // they are null but the user has preferences
+            if (maxUtilityFees == null && user.getMaxUtilityFees() != null) {
+                maxUtilityFees = new BigDecimal(user.getMaxUtilityFees());
+            }
+            if (maxSecurityDeposit == null && user.getMaxSecurityDeposit() != null) {
+                maxSecurityDeposit = new BigDecimal(user.getMaxSecurityDeposit());
+            }
+
+            // Ensure BigDecimal values are properly initialized to avoid null pointer
+            // exceptions
+            if (minPrice == null)
+                minPrice = BigDecimal.ZERO;
+
+            // Get filtered statistics with advanced filters
+            Long totalApartments = apartmentRepository.countByUserPreferencesWithAdvancedFilters(
+                    districts, flatTypes, minPrice, maxPrice,
+                    hasElevator, hasParking, hasCellar, hasBalcony, hasTerrace, hasGarden, isFurnished,
+                    energyClassesStr, energyClassesEmpty, minFloor, maxFloor, minYearBuilt, maxYearBuilt,
+                    maxUtilityFees, maxSecurityDeposit);
+
+            // Get other statistics
+            // For now, use a simplified approach for new apartments
+            Long newToday = 0L;
+            try {
+                // Try to get the count of new apartments today with advanced filters
+                try {
+                    newToday = apartmentRepository.countNewApartmentsByUserPreferencesWithAdvancedFilters(
+                            districts, flatTypes, minPrice, maxPrice, since,
+                            hasElevator, hasParking, hasCellar, hasBalcony, hasTerrace, hasGarden, isFurnished,
+                            energyClassesStr, energyClassesEmpty, minFloor, maxFloor, minYearBuilt, maxYearBuilt,
+                            maxUtilityFees, maxSecurityDeposit);
+                } catch (Exception e) {
+                    log.warn("Failed to get advanced new apartment count, falling back to basic: {}", e.getMessage());
+                    // Fall back to basic count if advanced fails
+                    newToday = apartmentRepository.countNewApartmentsByUserPreferences(
+                            districtEnums, flatTypeEnums, minPrice, maxPrice, since);
+                }
+            } catch (Exception e) {
+                log.warn("Failed to get new apartment count: {}", e.getMessage());
+            }
+
+            // Get price statistics
+            Double averagePrice = 0.0;
+            Double minPriceValue = 0.0;
+            Double maxPriceValue = 0.0;
+
+            try {
+                // Try to use advanced filters for price statistics
+                try {
+                    averagePrice = apartmentRepository.getAveragePriceByUserPreferencesWithAdvancedFilters(
+                            districts, flatTypes, minPrice, maxPrice,
+                            hasElevator, hasParking, hasCellar, hasBalcony, hasTerrace, hasGarden, isFurnished,
+                            energyClassesStr, energyClassesEmpty, minFloor, maxFloor, minYearBuilt, maxYearBuilt,
+                            maxUtilityFees, maxSecurityDeposit);
+                    minPriceValue = apartmentRepository.getMinPriceByUserPreferencesWithAdvancedFilters(
+                            districts, flatTypes, minPrice, maxPrice,
+                            hasElevator, hasParking, hasCellar, hasBalcony, hasTerrace, hasGarden, isFurnished,
+                            energyClassesStr, energyClassesEmpty, minFloor, maxFloor, minYearBuilt, maxYearBuilt,
+                            maxUtilityFees, maxSecurityDeposit);
+                    maxPriceValue = apartmentRepository.getMaxPriceByUserPreferencesWithAdvancedFilters(
+                            districts, flatTypes, minPrice, maxPrice,
+                            hasElevator, hasParking, hasCellar, hasBalcony, hasTerrace, hasGarden, isFurnished,
+                            energyClassesStr, energyClassesEmpty, minFloor, maxFloor, minYearBuilt, maxYearBuilt,
+                            maxUtilityFees, maxSecurityDeposit);
+                } catch (Exception e) {
+                    log.warn("Failed to get advanced price statistics, falling back to basic: {}", e.getMessage());
+                    // Fall back to basic price statistics if advanced fails
+                    averagePrice = apartmentRepository.getAveragePriceByUserPreferences(
+                            districtEnums, flatTypeEnums, minPrice, maxPrice);
+                    minPriceValue = apartmentRepository.getMinPriceByUserPreferences(
+                            districtEnums, flatTypeEnums, minPrice, maxPrice);
+                    maxPriceValue = apartmentRepository.getMaxPriceByUserPreferences(
+                            districtEnums, flatTypeEnums, minPrice, maxPrice);
+                }
+            } catch (Exception e) {
+                log.warn("Failed to get price statistics: {}", e.getMessage());
+            }
+
+            // Handle null values safely
+            long total = totalApartments != null ? totalApartments : 0L;
+            long newTodayCount = newToday != null ? newToday : 0L;
+            double avgPrice = averagePrice != null ? averagePrice : 0.0;
+            double minPriceFiltered = minPriceValue != null ? minPriceValue : 0.0;
+            double maxPriceFiltered = maxPriceValue != null ? maxPriceValue : 0.0;
+
+            return new ApartmentStatistics(total, newTodayCount, avgPrice, minPriceFiltered, maxPriceFiltered);
+
+        } catch (Exception e) {
+            log.error("Failed to get apartment statistics for user: {}", e.getMessage(), e);
+            // Return default statistics in case of error
+            return new ApartmentStatistics(0, 0, 0.0, 0.0, 0.0);
+        }
+    }
+
+    /**
+     * Get apartment statistics filtered by user preferences (simplified version)
+     */
+    public ApartmentStatistics getApartmentStatisticsForUser(User user) {
+        // Call the enhanced version with null for all advanced filters
+        return getApartmentStatisticsForUser(
+                user,
+                null, // hasElevator
+                null, // hasParking
+                null, // hasCellar
+                null, // hasBalcony
+                null, // hasTerrace
+                null, // hasGarden
+                null, // isFurnished
+                null, // energyClasses
+                null, // minFloor
+                null, // maxFloor
+                null, // minYearBuilt
+                null, // maxYearBuilt
+                null, // maxUtilityFees
+                null // maxSecurityDeposit
+        );
     }
 }
