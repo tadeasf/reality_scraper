@@ -3,6 +3,7 @@ package com.tadeasfort.reality_scraper.controller;
 import com.tadeasfort.reality_scraper.config.ScrapingProperties;
 import com.tadeasfort.reality_scraper.model.User;
 import com.tadeasfort.reality_scraper.service.ScrapingJobService;
+import com.tadeasfort.reality_scraper.service.StripeService;
 import com.tadeasfort.reality_scraper.service.UserService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -27,6 +28,7 @@ public class DashboardController {
     private final UserService userService;
     private final ScrapingJobService scrapingJobService;
     private final ScrapingProperties scrapingProperties;
+    private final StripeService stripeService;
 
     /**
      * Check if the request is from HTMX
@@ -112,6 +114,20 @@ public class DashboardController {
         // payment
         User freshUserData = userService.findByIdWithPreferences(user.getId())
                 .orElse(user);
+
+        // Sync subscription data with Stripe to ensure we have the latest information
+        if (freshUserData.getStripeCustomerId() != null) {
+            try {
+                stripeService.syncUserSubscription(freshUserData);
+                // Reload user after sync to get updated subscription data
+                freshUserData = userService.findByIdWithPreferences(user.getId())
+                        .orElse(freshUserData);
+                log.info("Synced subscription data with Stripe for user {}", freshUserData.getEmail());
+            } catch (Exception e) {
+                log.error("Failed to sync subscription data with Stripe for user {}: {}",
+                        freshUserData.getEmail(), e.getMessage());
+            }
+        }
 
         // Log subscription status for debugging
         log.info("User {} subscription status: {}, hasActiveSubscription: {}, subscriptionId: {}, periodEnd: {}",
