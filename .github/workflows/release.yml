@@ -281,7 +281,7 @@ jobs:
           cp compose.yaml deploy_files/
           cp ${{ env.jar_name }} deploy_files/
 
-          # Create a modified Dockerfile for deployment that doesn't use multi-stage build
+          # Create a simplified Dockerfile for deployment
           cat > deploy_files/Dockerfile <<EOF
           FROM eclipse-temurin:21-jre-alpine
           WORKDIR /app
@@ -330,7 +330,6 @@ jobs:
         with:
           ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
           log-public-key: true
-          log-keyinfo: false
 
       - name: 🔑 Add host key to known_hosts
         run: |
@@ -347,8 +346,16 @@ jobs:
           # Create deployment directory if it doesn't exist
           ssh -p $SSH_PORT $SSH_USER@$SSH_HOST "mkdir -p $DEPLOY_PATH"
 
+          # Debug: List files in deploy_files directory
+          echo "Files to be deployed:"
+          ls -la deploy_files/
+
           # Copy deployment files
           scp -P $SSH_PORT -r deploy_files/* $SSH_USER@$SSH_HOST:$DEPLOY_PATH/
+
+          # Debug: List files on the remote server
+          echo "Files on remote server:"
+          ssh -p $SSH_PORT $SSH_USER@$SSH_HOST "ls -la $DEPLOY_PATH"
 
           # Execute deployment commands
           ssh -p $SSH_PORT $SSH_USER@$SSH_HOST "cd $DEPLOY_PATH && \
