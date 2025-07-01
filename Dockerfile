@@ -41,17 +41,13 @@ RUN apk add --no-cache tzdata && \
     ln -snf /usr/share/zoneinfo/$TZ /etc/localtime && \
     echo $TZ > /etc/timezone
 
-# Install networking tools for DNS resolution and connectivity testing
-RUN apk add --no-cache bind-tools iputils curl netcat-openbsd
+# Install networking tools for DNS resolution
+RUN apk add --no-cache bind-tools iputils curl
 
 # Create logs directory with proper permissions
 RUN mkdir -p /app/logs && \
     chown -R appuser:appuser /app/logs && \
     chmod 755 /app/logs
-
-# Copy mail connectivity check script
-COPY mail-check.sh /app/
-RUN chmod +x /app/mail-check.sh
 
 # Copy layers from the extract stage in order of least frequently changed
 COPY --from=layers /extract/dependencies/ ./
@@ -70,5 +66,5 @@ ENV JAVA_OPTS="-XX:+UseContainerSupport -XX:MaxRAMPercentage=75.0 -XX:+UseG1GC -
 HEALTHCHECK --interval=60s --timeout=5s --start-period=60s --retries=3 \
   CMD wget -q -O /dev/null http://localhost:10583/actuator/health || exit 1
 
-# Run the application with mail check
-ENTRYPOINT /app/mail-check.sh && exec java $JAVA_OPTS org.springframework.boot.loader.launch.JarLauncher 
+# Run the application
+ENTRYPOINT exec java $JAVA_OPTS org.springframework.boot.loader.launch.JarLauncher 
