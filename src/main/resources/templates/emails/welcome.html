@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title th:text="#{email.welcome.title(#{app.name})}">Welcome to Najdi Byt</title>
+    <title>Vítejte na Najdi Byt</title>
     <style>
         body {
             font-family: Arial, sans-serif;
@@ -47,38 +47,37 @@
 
 <body>
     <div class="header">
-        <h1 th:text="#{app.name}">Najdi Byt</h1>
-        <p th:text="#{email.welcome.message}">Welcome aboard!</p>
+        <h1>Najdi Byt</h1>
+        <p>Vítejte na palubě!</p>
     </div>
 
     <div class="content">
-        <h2 th:text="#{email.welcome.greeting(${firstName})}">Hi User,</h2>
+        <h2>Dobrý den, <span th:text="${firstName}">uživateli</span>,</h2>
 
-        <p th:text="#{email.welcome.message}">Welcome to Najdi Byt! 🎉</p>
+        <p>Vítejte na Najdi Byt! 🎉</p>
 
-        <p th:text="#{email.welcome.verified}">Your email has been verified and your account is now active. You can now
-            start using Najdi Byt to find your perfect flat in Prague.</p>
+        <p>Váš e-mail byl ověřen a Váš účet je nyní aktivní. Nyní můžete začít používat Najdi Byt k hledání svého
+            vysněného bytu v Praze.</p>
 
-        <p th:text="#{email.welcome.what.next}">Here's what you can do now:</p>
+        <p>Zde je, co můžete nyní udělat:</p>
         <ul>
-            <li th:text="#{email.welcome.preferences}">Set up your search preferences</li>
-            <li th:text="#{email.welcome.browse}">Browse the latest listings</li>
-            <li th:text="#{email.welcome.alerts}">Set up email alerts for new properties</li>
-            <li th:text="#{email.welcome.save}">Save your favorite listings</li>
+            <li>Nastavit své vyhledávací preference</li>
+            <li>Procházet nejnovější nabídky</li>
+            <li>Nastavit e-mailová upozornění na nové nemovitosti</li>
+            <li>Ukládat své oblíbené nabídky</li>
         </ul>
 
-        <p th:text="#{email.welcome.ready}">Ready to get started?</p>
+        <p>Připraveni začít?</p>
 
-        <a th:href="${loginUrl}" class="button" th:text="#{email.welcome.dashboard}">Go to Dashboard</a>
+        <a th:href="${loginUrl}" class="button">Přejít na nástěnku</a>
 
-        <p th:text="#{email.welcome.help}">If you have any questions or need help getting started, don't hesitate to
-            reach out to our support team.</p>
+        <p>Pokud máte jakékoli dotazy nebo potřebujete pomoc s začátkem, neváhejte kontaktovat náš tým podpory.</p>
 
-        <p th:utext="#{email.welcome.signature}">Happy house hunting!<br>The Najdi Byt Team</p>
+        <p>Šťastný lov na byty!<br>Tým Najdi Byt</p>
     </div>
 
     <div class="footer">
-        <p th:text="#{email.welcome.footer}">Najdi Byt - Find Your Perfect Prague Flat</p>
+        <p>Najdi Byt - Najděte si svůj dokonalý pražský byt</p>
         <p th:text="${baseUrl}">https://realityscraper.com</p>
     </div>
 </body>

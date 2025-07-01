@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<html lang="cs" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title th:text="${pageTitle} ?: #{auth.login.title} + ' - ' + #{app.name}"></title>
+    <title th:text="${pageTitle} ?: 'Přihlášení - Najdi Byt'"></title>
 
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com/3.4.16"></script>
@@ -45,10 +45,11 @@
                     NB
                 </div>
                 <h2 class="text-3xl font-bold text-gray-900 dark:text-white" th:text="#{auth.login.title}">
-                    Sign in to your account
+                    Přihlaste se ke svému účtu
                 </h2>
                 <p class="mt-2 text-gray-600 dark:text-gray-400">
-                    <span th:text="#{auth.login.subtitle(#{auth.login.subtitle.link})}">Or create a new account</span>
+                    <span th:text="#{auth.login.subtitle(#{auth.login.subtitle.link})}">Nebo si vytvořte nový
+                        účet</span>
                 </p>
             </div>
 
@@ -69,7 +70,7 @@
                     <div class="ml-3 w-full">
                         <p class="text-sm text-blue-800 dark:text-blue-200 mb-3"
                             th:text="#{common.need.verification.email}">
-                            Need a new verification email?
+                            Potřebujete nový ověřovací e-mail?
                         </p>
                         <form hx-post="/auth/resend-verification" hx-target="#resend-message" hx-swap="innerHTML"
                             class="flex gap-2 items-center">
@@ -79,7 +80,7 @@
                             <button type="submit"
                                 class="px-3 py-1 text-sm bg-blue-600 hover:bg-blue-700 text-white font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors"
                                 th:text="#{common.resend}">
-                                Resend
+                                Znovu odeslat
                             </button>
                         </form>
                         <div id="resend-message" class="mt-2"></div>
@@ -100,7 +101,7 @@
                         <div>
                             <label for="email" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1"
                                 th:text="#{auth.login.email}">
-                                Email address
+                                E-mailová adresa
                             </label>
                             <input id="email" name="email" type="email" autocomplete="email" required
                                 th:field="*{email}"
@@ -117,7 +118,7 @@
                             <label for="password"
                                 class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1"
                                 th:text="#{auth.login.password}">
-                                Password
+                                Heslo
                             </label>
                             <input id="password" name="password" type="password" autocomplete="current-password"
                                 required th:field="*{password}"
@@ -137,7 +138,7 @@
                                 class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300">
                             <label for="rememberMe" class="ml-2 block text-sm text-gray-700 dark:text-gray-300"
                                 th:text="#{auth.login.remember}">
-                                Remember me
+                                Zapamatovat si mě
                             </label>
                         </div>
 
@@ -145,7 +146,7 @@
                             <a th:href="@{/auth/forgot-password}"
                                 class="font-medium text-blue-600 hover:text-blue-500 dark:text-blue-400 dark:hover:text-blue-300"
                                 th:text="#{auth.login.forgot}">
-                                Forgot your password?
+                                Zapomněli jste heslo?
                             </a>
                         </div>
                     </div>
@@ -173,7 +174,7 @@
                                     </path>
                                 </svg>
                             </span>
-                            <span class="htmx-indicator:hidden" th:text="#{auth.login.button}">Sign in</span>
+                            <span class="htmx-indicator:hidden" th:text="#{auth.login.button}">Přihlásit se</span>
                         </button>
                     </div>
                 </form>
@@ -182,11 +183,11 @@
             <!-- Additional links -->
             <div class="text-center">
                 <p class="text-sm text-gray-600 dark:text-gray-400">
-                    <span th:text="#{auth.login.no.account}">Don't have an account?</span>
+                    <span th:text="#{auth.login.no.account}">Nemáte účet?</span>
                     <a th:href="@{/auth/register}"
                         class="font-medium text-blue-600 hover:text-blue-500 dark:text-blue-400 dark:hover:text-blue-300"
                         th:text="#{auth.login.signup.link}">
-                        Sign up now
+                        Zaregistrujte se nyní
                     </a>
                 </p>
             </div>

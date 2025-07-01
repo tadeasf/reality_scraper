@@ -1,16 +1,84 @@
 services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        # Use the JAR file in the current directory (downloaded from release)
+        JAR_FILE: "*.jar"
+    container_name: reality-scraper-app
+    restart: unless-stopped
+    depends_on:
+      - postgres
+      - redis
+    ports:
+      - '${SERVER_PORT:-10583}:10583'
+    environment:
+      - SPRING_PROFILES_ACTIVE=${SPRING_PROFILES_ACTIVE:-prod}
+      - POSTGRES_HOST=postgres
+      - POSTGRES_PORT=5432
+      - POSTGRES_DB=${POSTGRES_DB:-reality_scraper_db}
+      - POSTGRES_USER=${POSTGRES_USER:-reality_scraper_user}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-secret}
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - APP_BASE_URL=${APP_BASE_URL:-http://localhost:10583}
+      - SERVER_PORT=10583
+      - EMAIL_HOST=${EMAIL_HOST:-mail.tadeasfort.com}
+      - EMAIL_PORT=${EMAIL_PORT:-465}
+      - EMAIL_USERNAME=${EMAIL_USERNAME:-noreply@tadeasfort.com}
+      - EMAIL_PASSWORD=${EMAIL_PASSWORD}
+      - EMAIL_FROM=${EMAIL_FROM:-noreply@tadeasfort.com}
+      - STRIPE_SECRET_KEY=${STRIPE_SECRET_KEY}
+      - STRIPE_WEBHOOK_SECRET=${STRIPE_WEBHOOK_SECRET}
+      - STRIPE_MONTHLY_PRICE_ID=${STRIPE_MONTHLY_PRICE_ID}
+      - STRIPE_YEARLY_PRICE_ID=${STRIPE_YEARLY_PRICE_ID}
+      - STRIPE_CUSTOMER_PORTAL_URL=${STRIPE_CUSTOMER_PORTAL_URL}
+    networks:
+      - reality_scraper_network
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://localhost:10583/actuator/health"]
+      interval: 60s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+    volumes:
+      - app_logs:/app/logs
+
   postgres:
     image: 'postgres:latest'
     environment:
       - 'POSTGRES_DB=${POSTGRES_DB:-reality_scraper_db}'
       - 'POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-secret}'
       - 'POSTGRES_USER=${POSTGRES_USER:-reality_scraper_user}'
+      # PostgreSQL configuration optimized for Quartz
+      - 'POSTGRES_INITDB_ARGS=--data-checksums'
+    command: >
+      postgres
+        -c max_connections=100
+        -c shared_buffers=256MB
+        -c effective_cache_size=1GB
+        -c maintenance_work_mem=64MB
+        -c checkpoint_completion_target=0.9
+        -c wal_buffers=16MB
+        -c default_statistics_target=100
+        -c random_page_cost=1.1
+        -c effective_io_concurrency=200
+        -c work_mem=4MB
+        -c min_wal_size=1GB
+        -c max_wal_size=4GB
     ports:
       - '${POSTGRES_PORT:-10247}:5432'
     volumes:
       - postgres_data:/var/lib/postgresql/data
     networks:
       - reality_scraper_network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-reality_scraper_user}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
   redis:
     image: 'redis:7-alpine'
@@ -21,10 +89,17 @@ services:
     networks:
       - reality_scraper_network
     command: redis-server --appendonly yes
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
 volumes:
   postgres_data:
   redis_data:
+  app_logs:
 
 networks:
   reality_scraper_network:

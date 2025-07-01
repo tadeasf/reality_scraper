@@ -1,6 +1,15 @@
 # Reality Scraper
 
-A Spring Boot web application for scraping and monitoring real estate listings with automated scheduling and data analysis capabilities.
+A Spring Boot web application for monitoring real estate listings from major Czech property websites, with automated scheduling, data analysis, and subscription capabilities.
+
+## Core Features
+
+- 🏠 **Property Monitoring**: Tracks 5 major Czech real estate websites (sReality, iDNES reality, eReality, byty.cz, and bezrealitky.cz)
+- 📊 **Personalized Dashboard**: Filter and view apartments matching your preferences
+- 📧 **Email Notifications**: Receive hourly alerts about new matching apartments
+- 🌐 **Multilingual**: Full Czech and English language support
+- 💳 **Subscription Model**: Free trial with premium features via Stripe payments
+- 🔍 **Enhanced Data**: Comprehensive apartment details including contact information
 
 ## Technology Stack
 
@@ -8,6 +17,9 @@ A Spring Boot web application for scraping and monitoring real estate listings w
 [![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.5.3-brightgreen.svg)](https://spring.io/projects/spring-boot)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-latest-blue.svg)](https://www.postgresql.org/)
 [![Redis](https://img.shields.io/badge/Redis-7-red.svg)](https://redis.io/)
+[![Stripe](https://img.shields.io/badge/Stripe-Payments-6772e5.svg)](https://stripe.com/)
+[![Thymeleaf](https://img.shields.io/badge/Thymeleaf-3-green.svg)](https://www.thymeleaf.org/)
+[![HTMX](https://img.shields.io/badge/HTMX-Latest-blue.svg)](https://htmx.org/)
 
 ## Architecture
 
@@ -30,6 +42,7 @@ graph TD
     subgraph "External Services"
         F["Real Estate Websites<br/>(Web Scraping)"]
         H["SMTP Server<br/>(Email Notifications)"]
+        S["Stripe<br/>(Payment Processing)"]
     end
 
     A -- "HTTPS/Web Requests" --> B
@@ -37,8 +50,19 @@ graph TD
     B -- "Caching & Sessions" --> D
     B -- "HTTP Scraping" --> F
     B -- "Email Notifications" --> H
+    B -- "Payment Processing" --> S
     G -- "Scheduled Tasks" --> B
 ```
+
+## Documentation
+
+Detailed documentation is available in the `docs/` directory:
+
+- [Development Guide](docs/DEVELOPMENT.md) - Setup, quality improvements, and testing
+- [Localization Implementation](docs/LOCALIZATION_IMPLEMENTATION.md) - Czech/English language support
+- [Stripe Setup](docs/STRIPE_SETUP.md) - Subscription system configuration
+- [Release Workflow](docs/RELEASE_WORKFLOW.md) - Automated versioning and deployment
+- [Scraper Enhancements](docs/SCRAPER_ENHANCEMENTS.md) - Detailed data extraction capabilities
 
 ## Prerequisites
 
@@ -90,6 +114,12 @@ SCRAPING_DEFAULT_INTERVAL=1
 SCRAPING_MAX_CONCURRENT=5
 SCRAPING_REQUEST_DELAY=2000
 
+# Stripe Configuration
+STRIPE_SECRET_KEY=sk_test_your_secret_key_here
+STRIPE_WEBHOOK_SECRET=whsec_your_webhook_secret_here
+STRIPE_MONTHLY_PRICE_ID=price_your_monthly_price_id
+STRIPE_YEARLY_PRICE_ID=price_your_yearly_price_id
+
 # Development
 SPRING_PROFILES_ACTIVE=dev
 LOG_LEVEL=INFO
@@ -135,6 +165,19 @@ java -jar reality_scraper-x.x.x.jar
 - **API Documentation**: http://localhost:10583/swagger-ui.html
 - **Health Check**: http://localhost:10583/actuator/health
 
+## Business Model
+
+The application offers a subscription-based service:
+- **Free Trial**: 24 hours after email verification and preference setup
+- **Monthly Subscription**: €20/month (~500 CZK)
+- **Yearly Subscription**: €200/year (~5000 CZK, saves 2 months)
+
+Premium features include:
+- Hourly apartment monitoring
+- Email notifications for new matches
+- Complete dashboard access
+- Enhanced apartment details
+
 ## Configuration
 
 The application uses Spring Boot's configuration system with support for:
@@ -151,6 +194,8 @@ Key configuration areas:
 - **Email**: SMTP configuration for notifications
 - **Scraping**: Job scheduling and request limits
 - **Security**: Session timeouts and authentication
+- **Stripe**: API keys and product IDs
+- **Localization**: Language settings and message sources
 
 ## Development
 
@@ -165,6 +210,7 @@ Development features:
 - Hot reload with Spring Boot DevTools
 - Debug logging enabled
 - H2 console available (if configured)
+- OpenAPI documentation accessible
 
 ### Building for Production
 
@@ -180,6 +226,9 @@ Development features:
 
 # Run with coverage
 ./mvnw test jacoco:report
+
+# Run specific scraper tests
+./mvnw test -Dtest=SrealityScraperTest
 ```
 
 ## API Documentation
@@ -188,6 +237,7 @@ The application includes comprehensive API documentation via Swagger/OpenAPI:
 
 - **Swagger UI**: `/swagger-ui.html`
 - **API Docs**: `/api-docs`
+- **Dev Portal**: `/dev/docs` (only in dev profile)
 
 ## Monitoring
 
@@ -212,12 +262,17 @@ Health checks and metrics are available through Spring Boot Actuator:
    - Change `SERVER_PORT` in `.env` file
    - Check for conflicting services: `netstat -tulpn | grep :10583`
 
+4. **Stripe Webhook Failures**
+   - Verify webhook secret matches
+   - Check Stripe logs in dashboard
+   - Ensure HTTPS is enabled for production
+
 ### Logs
 
 Application logs are available at:
 - Console output during development
-- Application-specific logs in `logs/` directory (if configured)
+- Application-specific logs in `logs/` directory
 
-### Support
+## Support
 
 For issues and questions, please check the application logs and ensure all prerequisites are met.

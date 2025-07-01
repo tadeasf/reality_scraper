@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title th:text="#{email.verification.title(#{app.name})}">Verify Your Email - Najdi Byt</title>
+    <title>Ověření Vašeho e-mailu - Najdi Byt</title>
     <style>
         body {
             font-family: Arial, sans-serif;
@@ -47,33 +47,30 @@
 
 <body>
     <div class="header">
-        <h1 th:text="#{app.name}">Najdi Byt</h1>
+        <h1>Najdi Byt</h1>
     </div>
 
     <div class="content">
-        <h2 th:text="#{email.verification.greeting(${firstName})}">Hi User,</h2>
+        <h2>Dobrý den, <span th:text="${firstName}">uživateli</span>,</h2>
 
-        <p th:text="#{email.verification.thanks}">Thanks for signing up for Najdi Byt! We're excited to help you find
-            your perfect flat in Prague.</p>
+        <p>Děkujeme za registraci na Najdi Byt! Těšíme se, že Vám pomůžeme najít Váš vysněný byt v Praze.</p>
 
-        <p th:text="#{email.verification.instruction}">To get started, please verify your email address by clicking the
-            button below:</p>
+        <p>Pro zahájení prosím ověřte svou e-mailovou adresu kliknutím na tlačítko níže:</p>
 
-        <a th:href="${verificationUrl}" class="button" th:text="#{email.verification.button}">Verify Email Address</a>
+        <a th:href="${verificationUrl}" class="button">Ověřit e-mailovou adresu</a>
 
-        <p th:text="#{email.verification.link.text}">Or copy and paste this link into your browser:</p>
+        <p>Nebo zkopírujte a vložte tento odkaz do svého prohlížeče:</p>
         <p th:text="${verificationUrl}">verification-link</p>
 
-        <p th:text="#{email.verification.expiry}">This link will expire in 24 hours for security reasons.</p>
+        <p>Tento odkaz vyprší za 24 hodin z bezpečnostních důvodů.</p>
 
-        <p th:text="#{email.verification.ignore}">If you didn't create an account with Najdi Byt, you can safely ignore
-            this email.</p>
+        <p>Pokud jste si nevytvořili účet na Najdi Byt, můžete tento e-mail bezpečně ignorovat.</p>
 
-        <p th:utext="#{email.verification.signature}">Best regards,<br>The Najdi Byt Team</p>
+        <p>S pozdravem,<br>Tým Najdi Byt</p>
     </div>
 
     <div class="footer">
-        <p th:text="#{email.welcome.footer}">Najdi Byt - Find Your Perfect Prague Flat</p>
+        <p>Najdi Byt - Najděte si svůj dokonalý pražský byt</p>
         <p th:text="${baseUrl}">https://realityscraper.com</p>
     </div>
 </body>

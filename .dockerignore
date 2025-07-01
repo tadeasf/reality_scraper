@@ -1,0 +1,72 @@
+# Git
+.git/
+.gitignore
+.github/
+
+# Maven
+target/
+!target/*.jar
+*.class
+*.jar
+*.war
+*.ear
+*.zip
+*.tar.gz
+*.rar
+
+# Logs
+logs/
+*.log
+
+# IDE files
+.idea/
+.vscode/
+*.iml
+*.ipr
+*.iws
+.classpath
+.project
+.settings/
+.factorypath
+
+# Docker
+.dockerignore
+docker-compose*.yml
+compose.yaml
+Dockerfile*
+
+# Documentation
+README.md
+LICENSE
+docs/
+
+# Test files
+**/test/
+**/tests/
+**/src/test/
+
+# Temporary files
+**/tmp/
+**/temp/
+**/.DS_Store
+**/__pycache__/
+**/*.py[cod]
+**/*$py.class
+**/*.so
+**/.Python
+**/env/
+**/build/
+**/develop-eggs/
+**/dist/
+**/downloads/
+**/eggs/
+**/.eggs/
+**/lib/
+**/lib64/
+**/parts/
+**/sdist/
+**/var/
+**/wheels/
+**/*.egg-info/
+**/.installed.cfg
+**/*.egg 
