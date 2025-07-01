@@ -231,25 +231,85 @@ jobs:
           echo "🔗 Release URL: https://github.com/${{ github.repository }}/releases/tag/v$NEW_VERSION"
           echo "📁 JAR file: ${{ env.jar_name }}"
 
-  # Trigger deployment workflow
-  trigger-deploy:
-    name: 🚀 Trigger Deployment
+  # Deploy directly after release
+  deploy:
+    name: 🚀 Deploy to Production
     needs: release
     runs-on: ubuntu-latest
+    if: success() # Only run if the release job was successful
     steps:
-      - name: 🔄 Trigger Deploy Workflow
-        uses: actions/github-script@v7
+      - name: 📚 Checkout code
+        uses: actions/checkout@v4
+
+      - name: 📥 Download Release Asset
+        run: |
+          # Get release info
+          RELEASE_TAG="${{ needs.release.outputs.release_tag }}"
+          RELEASE_VERSION="${{ needs.release.outputs.release_version }}"
+          JAR_NAME="reality-scraper-v${RELEASE_VERSION}.jar"
+
+          echo "Downloading release asset for version ${RELEASE_VERSION}, tag ${RELEASE_TAG}"
+
+          # Get the release asset URL
+          ASSET_URL=$(curl -s https://api.github.com/repos/${{ github.repository }}/releases/tags/${RELEASE_TAG} | \
+                     jq -r '.assets[] | select(.name == "'${JAR_NAME}'") | .browser_download_url')
+
+          if [ -z "$ASSET_URL" ]; then
+            echo "::error::Could not find release asset ${JAR_NAME} for tag ${RELEASE_TAG}"
+            exit 1
+          fi
+
+          # Download the JAR
+          curl -L -o ${JAR_NAME} ${ASSET_URL}
+          echo "jar_name=${JAR_NAME}" >> $GITHUB_ENV
+          echo "Downloaded JAR: ${JAR_NAME}"
+
+      - name: 📥 Prepare Deployment Files
+        run: |
+          # We need these files for deployment
+          mkdir -p deploy_files
+          cp Dockerfile deploy_files/
+          cp compose.yaml deploy_files/
+          cp ${{ env.jar_name }} deploy_files/
+
+          echo "Prepared deployment files"
+
+      - name: 🔐 Set up SSH
+        uses: webfactory/ssh-agent@v0.9.0
         with:
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          script: |
-            await github.rest.actions.createWorkflowDispatch({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              workflow_id: 'deploy.yml',
-              ref: 'main',
-              inputs: {
-                release_version: '${{ needs.release.outputs.release_version }}',
-                release_tag: '${{ needs.release.outputs.release_tag }}'
-              }
-            })
-            console.log('Deployment workflow triggered with version ${{ needs.release.outputs.release_version }}')
+          ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
+
+      - name: 🔑 Add host key to known_hosts
+        run: |
+          mkdir -p ~/.ssh
+          ssh-keyscan -p ${{ secrets.SSH_PORT }} ${{ secrets.SSH_HOST }} >> ~/.ssh/known_hosts
+
+      - name: 🚀 Deploy to production server
+        env:
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+          DEPLOY_PATH: /root/reality_scraper
+        run: |
+          # Create deployment directory if it doesn't exist
+          ssh -p $SSH_PORT $SSH_USER@$SSH_HOST "mkdir -p $DEPLOY_PATH"
+
+          # Copy deployment files
+          scp -P $SSH_PORT -r deploy_files/* $SSH_USER@$SSH_HOST:$DEPLOY_PATH/
+
+          # Execute deployment commands
+          ssh -p $SSH_PORT $SSH_USER@$SSH_HOST "cd $DEPLOY_PATH && \
+            echo 'Stopping existing containers...' && \
+            docker compose down && \
+            echo 'Starting new containers...' && \
+            docker compose up -d --build && \
+            echo 'Deployment completed successfully!'"
+
+      - name: 📊 Notify deployment status
+        if: always()
+        run: |
+          if [ "${{ job.status }}" == "success" ]; then
+            echo "✅ Deployment of version ${{ needs.release.outputs.release_version }} completed successfully!"
+          else
+            echo "❌ Deployment of version ${{ needs.release.outputs.release_version }} failed!"
+          fi
