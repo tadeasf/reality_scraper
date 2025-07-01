@@ -162,7 +162,7 @@
 
                     <!-- No Subscription -->
                     <div
-                        th:if="${user.subscriptionStatus?.name() == 'NONE' or user.subscriptionStatus?.name() == 'CANCELED'}">
+                        th:if="${user.subscriptionStatus?.name() == 'NONE' or user.subscriptionStatus?.name() == 'CANCELED' or (user.subscriptionStatus?.name() == 'TRIAL' and !user.isInTrialPeriod())}">
                         <p class="text-sm text-gray-600 mb-4" th:text="#{subscription.none}">
                             Get unlimited access to apartment monitoring with our premium subscription.
                         </p>
