@@ -11,7 +11,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.Date;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -32,24 +36,55 @@ public class ScrapingJobService {
     @EventListener(ApplicationReadyEvent.class)
     @Transactional
     public void initializeExistingUserJobs() {
-        log.info("Initializing scraping jobs for existing users...");
+        log.info("Checking existing scraping jobs on application startup...");
         try {
+            // Get all existing job keys from Quartz scheduler
+            Set<JobKey> existingJobKeys = scheduler.getJobKeys(GroupMatcher.jobGroupEquals(JOB_GROUP));
+            Map<Long, JobKey> userJobMap = new HashMap<>();
+
+            // Map job keys to user IDs
+            for (JobKey jobKey : existingJobKeys) {
+                String jobName = jobKey.getName();
+                if (jobName.startsWith("user-scraping-")) {
+                    try {
+                        Long userId = Long.parseLong(jobName.substring("user-scraping-".length()));
+                        userJobMap.put(userId, jobKey);
+                        log.debug("Found existing job for user ID: {}", userId);
+                    } catch (NumberFormatException e) {
+                        log.warn("Invalid job name format: {}", jobName);
+                    }
+                }
+            }
+
+            log.info("Found {} existing jobs in Quartz scheduler", userJobMap.size());
+
+            // Find users with preferences who should have jobs
             List<com.tadeasfort.reality_scraper.model.User> usersWithPreferences = userService
                     .findUsersWithPreferences();
             log.info("Found {} users with preferences", usersWithPreferences.size());
 
             int jobsCreated = 0;
             for (com.tadeasfort.reality_scraper.model.User user : usersWithPreferences) {
-                // Only create jobs for email-verified users
-                if (user.isEmailVerified() && !hasActiveJob(user.getId())) {
-                    scheduleUserScrapingJob(user.getId(), 1); // Default 1 hour
-                    jobsCreated++;
-                    log.info("Auto-created scraping job for user: {} ({})", user.getEmail(), user.getId());
+                // Only create jobs for email-verified users with premium access
+                if (user.isEmailVerified() && user.canAccessPremiumFeatures()) {
+                    Long userId = user.getId();
+
+                    // Check if job already exists in Quartz
+                    if (!userJobMap.containsKey(userId)) {
+                        scheduleUserScrapingJob(userId, 1); // Default 1 hour
+                        jobsCreated++;
+                        log.info("Created scraping job for user: {} ({})", user.getEmail(), userId);
+                    } else {
+                        // Job exists, retrieve and update Redis info if needed
+                        JobKey jobKey = userJobMap.get(userId);
+                        updateJobInfoFromQuartz(userId, jobKey);
+                        log.debug("Job already exists for user {} - keeping existing schedule", userId);
+                    }
                 } else if (!user.isEmailVerified()) {
                     log.debug("User {} has preferences but email not verified - skipping job creation",
                             user.getEmail());
-                } else {
-                    log.debug("User {} already has an active scraping job", user.getEmail());
+                } else if (!user.canAccessPremiumFeatures()) {
+                    log.debug("User {} has no premium access - skipping job creation", user.getEmail());
                 }
             }
 
@@ -57,6 +92,96 @@ public class ScrapingJobService {
             logScheduledJobs(); // Log current job status
         } catch (Exception e) {
             log.error("Failed to initialize scraping jobs: {}", e.getMessage(), e);
+        }
+    }
+
+    /**
+     * Update job info in Redis from Quartz scheduler
+     */
+    private void updateJobInfoFromQuartz(Long userId, JobKey jobKey) {
+        try {
+            String redisKey = REDIS_KEY_PREFIX + userId;
+            ScrapingJobInfo existingInfo = (ScrapingJobInfo) redisTemplate.opsForValue().get(redisKey);
+
+            // If Redis has no info, create it from Quartz
+            if (existingInfo == null) {
+                List<? extends Trigger> triggers = scheduler.getTriggersOfJob(jobKey);
+                if (!triggers.isEmpty()) {
+                    Trigger trigger = triggers.get(0);
+                    String triggerName = trigger.getKey().getName();
+
+                    // Calculate interval hours
+                    int intervalHours = 1; // Default
+                    if (trigger instanceof SimpleTrigger) {
+                        SimpleTrigger simpleTrigger = (SimpleTrigger) trigger;
+                        long intervalMs = simpleTrigger.getRepeatInterval();
+                        intervalHours = (int) (intervalMs / (1000 * 60 * 60)); // Convert to hours
+                    }
+
+                    // Get next fire time
+                    Date nextFireTime = trigger.getNextFireTime();
+                    LocalDateTime lastExecution = null;
+
+                    // If next fire time is very soon (within 5 minutes), job probably ran recently
+                    // This is an approximation since we don't have the exact last execution time
+                    if (nextFireTime != null) {
+                        long timeUntilNextFire = nextFireTime.getTime() - System.currentTimeMillis();
+                        if (timeUntilNextFire < 300000) { // 5 minutes in milliseconds
+                            // Approximate last execution as interval time ago
+                            lastExecution = LocalDateTime.now().minusHours(intervalHours);
+                        }
+                    }
+
+                    // Check if job is paused
+                    boolean isActive = true;
+                    try {
+                        Set<String> pausedTriggerGroups = scheduler.getPausedTriggerGroups();
+                        TriggerKey triggerKey = trigger.getKey();
+                        isActive = !pausedTriggerGroups.contains(triggerKey.getGroup());
+                    } catch (Exception e) {
+                        log.debug("Could not check if job is paused: {}", e.getMessage());
+                    }
+
+                    ScrapingJobInfo jobInfo = new ScrapingJobInfo(
+                            userId,
+                            jobKey.getName(),
+                            triggerName,
+                            intervalHours,
+                            LocalDateTime.now(), // We don't know the real creation time
+                            lastExecution,
+                            isActive);
+
+                    redisTemplate.opsForValue().set(redisKey, jobInfo);
+                    log.info("Created job info in Redis for existing job: user={}, interval={}h",
+                            userId, intervalHours);
+                }
+            }
+        } catch (Exception e) {
+            log.warn("Failed to update job info from Quartz for user {}: {}", userId, e.getMessage());
+        }
+    }
+
+    /**
+     * Get the next scheduled execution time for a job
+     */
+    public LocalDateTime getNextExecutionTime(Long userId) {
+        try {
+            String jobName = "user-scraping-" + userId;
+            JobKey jobKey = new JobKey(jobName, JOB_GROUP);
+
+            if (scheduler.checkExists(jobKey)) {
+                List<? extends Trigger> triggers = scheduler.getTriggersOfJob(jobKey);
+                if (!triggers.isEmpty()) {
+                    Date nextFireTime = triggers.get(0).getNextFireTime();
+                    if (nextFireTime != null) {
+                        return LocalDateTime.ofInstant(nextFireTime.toInstant(), java.time.ZoneId.systemDefault());
+                    }
+                }
+            }
+            return null;
+        } catch (SchedulerException e) {
+            log.error("Error getting next execution time for user {}: {}", userId, e.getMessage());
+            return null;
         }
     }
 
@@ -85,15 +210,19 @@ public class ScrapingJobService {
             JobDetail job = JobBuilder.newJob(UserScrapingJob.class)
                     .withIdentity(jobName, JOB_GROUP)
                     .usingJobData("userId", userId)
+                    .storeDurably() // Make job durable so it persists even when no triggers
                     .build();
 
             // Create trigger - run every intervalHours
+            // Use MISFIRE_INSTRUCTION_RESCHEDULE_NEXT_WITH_REMAINING_COUNT to prevent
+            // immediate execution on restart
             Trigger trigger = TriggerBuilder.newTrigger()
                     .withIdentity(triggerName, TRIGGER_GROUP)
                     .startNow()
                     .withSchedule(SimpleScheduleBuilder.simpleSchedule()
                             .withIntervalInHours(intervalHours)
-                            .repeatForever())
+                            .repeatForever()
+                            .withMisfireHandlingInstructionNextWithRemainingCount())
                     .build();
 
             // Schedule the job
@@ -110,6 +239,13 @@ public class ScrapingJobService {
                         LocalDateTime.now(),
                         null,
                         true);
+
+                // Set next execution time
+                LocalDateTime nextExecution = getNextExecutionTime(userId);
+                if (nextExecution != null) {
+                    jobInfo.setNextExecution(nextExecution);
+                }
+
                 redisTemplate.opsForValue().set(redisKey, jobInfo);
             } catch (Exception e) {
                 log.warn("Failed to store job info in Redis for user {}: {}", userId, e.getMessage());
@@ -240,6 +376,11 @@ public class ScrapingJobService {
 
             // If Redis has the info, return it
             if (jobInfo != null) {
+                // Update next execution time from Quartz
+                LocalDateTime nextExecution = getNextExecutionTime(userId);
+                if (nextExecution != null) {
+                    jobInfo.setNextExecution(nextExecution);
+                }
                 return jobInfo;
             }
 
@@ -252,6 +393,7 @@ public class ScrapingJobService {
 
                 // Try to get interval from trigger if possible
                 int intervalHours = 1; // Default
+                LocalDateTime nextExecution = null;
                 try {
                     TriggerKey triggerKey = new TriggerKey(triggerName, TRIGGER_GROUP);
                     Trigger trigger = scheduler.getTrigger(triggerKey);
@@ -259,6 +401,13 @@ public class ScrapingJobService {
                         SimpleTrigger simpleTrigger = (SimpleTrigger) trigger;
                         long intervalMs = simpleTrigger.getRepeatInterval();
                         intervalHours = (int) (intervalMs / (1000 * 60 * 60)); // Convert to hours
+                    }
+
+                    // Get next fire time
+                    Date nextFireTime = trigger.getNextFireTime();
+                    if (nextFireTime != null) {
+                        nextExecution = LocalDateTime.ofInstant(nextFireTime.toInstant(),
+                                java.time.ZoneId.systemDefault());
                     }
                 } catch (Exception e) {
                     log.debug("Could not retrieve interval from trigger for user {}: {}", userId, e.getMessage());
@@ -272,6 +421,9 @@ public class ScrapingJobService {
                         LocalDateTime.now(), // We don't know the real creation time
                         null, // We don't know the last execution
                         true);
+
+                // Set next execution time if available
+                fallbackInfo.setNextExecution(nextExecution);
 
                 // Try to store it back in Redis for future use
                 try {
@@ -412,6 +564,7 @@ public class ScrapingJobService {
         private int intervalHours;
         private LocalDateTime createdAt;
         private LocalDateTime lastExecution;
+        private LocalDateTime nextExecution;
         private boolean active;
         private boolean lastExecutionSuccessful = true;
 
@@ -476,6 +629,14 @@ public class ScrapingJobService {
 
         public void setLastExecution(LocalDateTime lastExecution) {
             this.lastExecution = lastExecution;
+        }
+
+        public LocalDateTime getNextExecution() {
+            return nextExecution;
+        }
+
+        public void setNextExecution(LocalDateTime nextExecution) {
+            this.nextExecution = nextExecution;
         }
 
         public boolean isActive() {

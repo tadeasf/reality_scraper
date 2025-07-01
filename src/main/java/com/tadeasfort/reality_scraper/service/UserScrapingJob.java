@@ -43,6 +43,27 @@ public class UserScrapingJob implements Job {
             User user = userService.findByIdWithPreferencesAndEmails(userId)
                     .orElseThrow(() -> new JobExecutionException("User not found: " + userId));
 
+            // Check if this is a misfire that should be skipped
+            ScrapingJobService.ScrapingJobInfo jobInfo = scrapingJobService.getUserJobInfo(userId);
+            if (jobInfo != null && jobInfo.getLastExecution() != null) {
+                LocalDateTime lastExecution = jobInfo.getLastExecution();
+                LocalDateTime now = LocalDateTime.now();
+                long minutesSinceLastRun = java.time.Duration.between(lastExecution, now).toMinutes();
+
+                // If job ran less than half the interval ago (minimum 30 minutes), skip
+                // execution
+                int minIntervalMinutes = Math.max(30, jobInfo.getIntervalHours() * 30); // Half the interval, minimum 30
+                                                                                        // min
+
+                if (minutesSinceLastRun < minIntervalMinutes) {
+                    log.info("Skipping job execution for user {} - last ran {} minutes ago (minimum interval: {})",
+                            userId, minutesSinceLastRun, minIntervalMinutes);
+                    jobResultLogger.logJobSkipped(userId, user.getEmail(),
+                            "Job ran recently (" + minutesSinceLastRun + " minutes ago)");
+                    return;
+                }
+            }
+
             // Log job start
             jobResultLogger.logJobStart(userId, user.getEmail());
 
