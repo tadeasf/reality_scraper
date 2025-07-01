@@ -59,4 +59,4 @@ HEALTHCHECK --interval=60s --timeout=5s --start-period=60s --retries=3 \
   CMD wget -q -O /dev/null http://localhost:10583/actuator/health || exit 1
 
 # Run the application
-ENTRYPOINT exec java $JAVA_OPTS org.springframework.boot.loader.JarLauncher 
+ENTRYPOINT exec java $JAVA_OPTS org.springframework.boot.loader.launch.JarLauncher 

@@ -254,86 +254,24 @@ jobs:
           name: app-jar
           path: ./
 
-      - name: 📥 Download Release Asset
+      - name: 📦 Prepare JAR for deployment
         run: |
           # Get release info
           RELEASE_TAG="${{ needs.release.outputs.release_tag }}"
           RELEASE_VERSION="${{ needs.release.outputs.release_version }}"
           JAR_NAME="reality-scraper-v${RELEASE_VERSION}.jar"
 
-          echo "Downloading release asset for version ${RELEASE_VERSION}, tag ${RELEASE_TAG}"
+          echo "Using JAR from workflow artifacts"
 
-          # The asset might not be immediately available, so we'll retry a few times
-          MAX_ATTEMPTS=5
-          ATTEMPT=1
-          ASSET_URL=""
-
-          while [ $ATTEMPT -le $MAX_ATTEMPTS ]; do
-            echo "Attempt $ATTEMPT of $MAX_ATTEMPTS to fetch release asset..."
-            
-            # Get the release info
-            RELEASE_INFO=$(curl -s https://api.github.com/repos/${{ github.repository }}/releases/tags/${RELEASE_TAG})
-            
-            # Check if release exists
-            if echo "$RELEASE_INFO" | grep -q "Not Found"; then
-              echo "Release not found. Waiting before retry..."
-              sleep 10
-              ATTEMPT=$((ATTEMPT+1))
-              continue
-            fi
-            
-            # Check if assets array exists and is not empty
-            ASSETS_COUNT=$(echo "$RELEASE_INFO" | jq '.assets | length')
-            if [ "$ASSETS_COUNT" = "0" ] || [ -z "$ASSETS_COUNT" ] || [ "$ASSETS_COUNT" = "null" ]; then
-              echo "No assets found in release. Waiting before retry..."
-              sleep 10
-              ATTEMPT=$((ATTEMPT+1))
-              continue
-            fi
-            
-            # Try to get the asset URL
-            ASSET_URL=$(echo "$RELEASE_INFO" | jq -r --arg name "$JAR_NAME" '.assets[] | select(.name == $name) | .browser_download_url')
-            
-            if [ -n "$ASSET_URL" ] && [ "$ASSET_URL" != "null" ]; then
-              echo "Found asset URL: $ASSET_URL"
-              break
-            fi
-            
-            echo "Asset not found. Waiting before retry..."
-            sleep 10
-            ATTEMPT=$((ATTEMPT+1))
-          done
-
-          # If we couldn't find the asset after all attempts, try to use the JAR directly from the build job
-          if [ -z "$ASSET_URL" ] || [ "$ASSET_URL" = "null" ]; then
-            echo "::warning::Could not find release asset ${JAR_NAME} for tag ${RELEASE_TAG} after $MAX_ATTEMPTS attempts"
-            echo "Using JAR from workflow artifacts instead"
-            
-            # Check if the artifact was downloaded successfully
-            if [ -f "${JAR_NAME}" ]; then
-              echo "Using JAR from workflow artifacts: ${JAR_NAME}"
-            else
-              echo "::error::Could not find JAR file from artifacts: ${JAR_NAME}"
-              exit 1
-            fi
+          # Check if the artifact was downloaded successfully
+          if [ -f "${JAR_NAME}" ]; then
+            echo "Found JAR from workflow artifacts: ${JAR_NAME}"
+            echo "jar_name=${JAR_NAME}" >> $GITHUB_ENV
           else
-            # Download the JAR from the release asset URL
-            echo "Downloading JAR from release asset URL..."
-            curl -L -o ${JAR_NAME} ${ASSET_URL}
-            if [ $? -ne 0 ]; then
-              echo "::error::Failed to download JAR from URL: ${ASSET_URL}"
-              exit 1
-            fi
-          fi
-
-          # Verify the JAR file exists
-          if [ ! -f "${JAR_NAME}" ]; then
-            echo "::error::JAR file not found after download: ${JAR_NAME}"
+            echo "::error::Could not find JAR file: ${JAR_NAME}"
+            ls -la
             exit 1
           fi
-
-          echo "jar_name=${JAR_NAME}" >> $GITHUB_ENV
-          echo "Successfully prepared JAR: ${JAR_NAME}"
 
       - name: 📥 Prepare Deployment Files
         run: |
@@ -349,6 +287,8 @@ jobs:
         uses: webfactory/ssh-agent@v0.9.0
         with:
           ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
+          log-public-key: true
+          log-keyinfo: false
 
       - name: 🔑 Add host key to known_hosts
         run: |
