@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<html lang="cs" xmlns:th="http://www.thymeleaf.org">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title th:text="${pageTitle} ?: #{auth.register.title} + ' - ' + #{app.name}">Register - Najdi Byt</title>
+    <title th:text="${pageTitle} ?: 'Registrace - Najdi Byt'">Registrace - Najdi Byt</title>
     <script src="https://cdn.tailwindcss.com/3.4.16"></script>
     <script src="https://unpkg.com/htmx.org@2.0.4"></script>
     <style>
@@ -68,11 +68,11 @@
                     NB
                 </div>
                 <h2 class="text-3xl font-bold text-gray-900" th:text="#{auth.register.title}">
-                    Create your account
+                    Vytvořte si účet
                 </h2>
                 <p class="mt-2 text-gray-600">
-                    <span th:text="#{auth.register.subtitle(#{auth.register.subtitle.link})}">Or sign in to your
-                        existing account</span>
+                    <span th:text="#{auth.register.subtitle(#{auth.register.subtitle.link})}">Nebo se přihlaste do svého
+                        existujícího účtu</span>
                 </p>
             </div>
 
@@ -92,7 +92,7 @@
                         <div>
                             <label for="firstName" class="block text-sm font-medium text-gray-700 mb-1"
                                 th:text="#{auth.register.firstname}">
-                                First Name
+                                Jméno
                             </label>
                             <input id="firstName" name="firstName" type="text" required th:field="*{firstName}"
                                 class="w-full px-3 py-2 border border-gray-300 bg-white text-gray-900 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
@@ -106,7 +106,7 @@
                         <div>
                             <label for="lastName" class="block text-sm font-medium text-gray-700 mb-1"
                                 th:text="#{auth.register.lastname}">
-                                Last Name
+                                Příjmení
                             </label>
                             <input id="lastName" name="lastName" type="text" required th:field="*{lastName}"
                                 class="w-full px-3 py-2 border border-gray-300 bg-white text-gray-900 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
@@ -120,7 +120,7 @@
                         <div>
                             <label for="email" class="block text-sm font-medium text-gray-700 mb-1"
                                 th:text="#{auth.register.email}">
-                                Email address
+                                E-mailová adresa
                             </label>
                             <input id="email" name="email" type="email" autocomplete="email" required
                                 th:field="*{email}"
@@ -135,7 +135,7 @@
                         <div>
                             <label for="password" class="block text-sm font-medium text-gray-700 mb-1"
                                 th:text="#{auth.register.password}">
-                                Password
+                                Heslo
                             </label>
                             <input id="password" name="password" type="password" autocomplete="new-password" required
                                 th:field="*{password}" oninput="validatePassword()"
@@ -146,7 +146,7 @@
                             </div>
                             <div id="password-feedback" class="mt-1 text-xs text-gray-500"
                                 th:text="#{password.strength.requirements}">
-                                Must be at least 8 characters long
+                                Musí mít alespoň 8 znaků
                             </div>
                             <div th:if="${#fields.hasErrors('password')}" class="mt-1 text-sm text-red-600">
                                 <span th:errors="*{password}"></span>
@@ -157,7 +157,7 @@
                         <div>
                             <label for="confirmPassword" class="block text-sm font-medium text-gray-700 mb-1"
                                 th:text="#{auth.register.confirm.password}">
-                                Confirm Password
+                                Potvrzení hesla
                             </label>
                             <input id="confirmPassword" name="confirmPassword" type="password"
                                 autocomplete="new-password" required th:field="*{confirmPassword}"
@@ -186,7 +186,7 @@
                                     </path>
                                 </svg>
                             </span>
-                            <span class="htmx-indicator:hidden" th:text="#{auth.register.button}">Create Account</span>
+                            <span class="htmx-indicator:hidden" th:text="#{auth.register.button}">Vytvořit účet</span>
                         </button>
                     </div>
                 </form>
@@ -194,10 +194,10 @@
 
             <div class="text-center">
                 <p class="text-sm text-gray-600">
-                    <span th:text="#{auth.register.have.account}">Already have an account?</span>
+                    <span th:text="#{auth.register.have.account}">Již máte účet?</span>
                     <a th:href="@{/auth/login}" class="font-medium text-blue-600 hover:text-blue-500"
                         th:text="#{auth.register.signin.link}">
-                        Sign in here
+                        Přihlaste se zde
                     </a>
                 </p>
             </div>
@@ -221,35 +221,35 @@
             if (password.length >= 8) {
                 strength += 1;
             } else {
-                messages.push(/*[[#{password.strength.characters}]]*/ 'At least 8 characters');
+                messages.push(/*[[#{password.strength.characters}]]*/ 'Alespoň 8 znaků');
             }
 
             // Uppercase check
             if (/[A-Z]/.test(password)) {
                 strength += 1;
             } else {
-                messages.push(/*[[#{password.strength.uppercase}]]*/ 'One uppercase letter');
+                messages.push(/*[[#{password.strength.uppercase}]]*/ 'Jedno velké písmeno');
             }
 
             // Lowercase check
             if (/[a-z]/.test(password)) {
                 strength += 1;
             } else {
-                messages.push(/*[[#{password.strength.lowercase}]]*/ 'One lowercase letter');
+                messages.push(/*[[#{password.strength.lowercase}]]*/ 'Jedno malé písmeno');
             }
 
             // Number check
             if (/\d/.test(password)) {
                 strength += 1;
             } else {
-                messages.push(/*[[#{password.strength.number}]]*/ 'One number');
+                messages.push(/*[[#{password.strength.number}]]*/ 'Jedno číslo');
             }
 
             // Special character check
             if (/[!@#$%^&*(),.?":{}|<>]/.test(password)) {
                 strength += 1;
             } else {
-                messages.push(/*[[#{password.strength.special}]]*/ 'One special character');
+                messages.push(/*[[#{password.strength.special}]]*/ 'Jeden speciální znak');
             }
 
             // Update strength bar
@@ -274,12 +274,12 @@
 
             // Update feedback text
             if (password.length === 0) {
-                feedback.textContent = /*[[#{password.strength.requirements}]]*/ 'Must be at least 8 characters long';
+                feedback.textContent = /*[[#{password.strength.requirements}]]*/ 'Musí mít alespoň 8 znaků';
                 feedback.className = 'mt-1 text-xs text-gray-500';
             } else if (messages.length > 0) {
-                feedback.textContent = /*[[#{password.strength.missing('')}]]*/ 'Missing: ' + messages.join(', ');
+                feedback.textContent = /*[[#{password.strength.missing('')}]]*/ 'Chybí: ' + messages.join(', ');
             } else {
-                feedback.textContent = /*[[#{password.strength.strong}]]*/ 'Strong password!';
+                feedback.textContent = /*[[#{password.strength.strong}]]*/ 'Silné heslo!';
             }
 
             // Validate password match if confirm password is filled
@@ -301,10 +301,10 @@
                 feedback.textContent = '';
                 feedback.className = 'mt-1 text-xs text-gray-500';
             } else if (password === confirmPassword) {
-                feedback.textContent = /*[[#{password.match.success}]]*/ 'Passwords match!';
+                feedback.textContent = /*[[#{password.match.success}]]*/ 'Hesla se shodují!';
                 feedback.className = 'mt-1 text-xs text-green-600';
             } else {
-                feedback.textContent = /*[[#{password.match.error}]]*/ 'Passwords do not match';
+                feedback.textContent = /*[[#{password.match.error}]]*/ 'Hesla se neshodují';
                 feedback.className = 'mt-1 text-xs text-red-600';
             }
 
@@ -385,13 +385,13 @@
         // HTMX event listeners for better UX
         document.body.addEventListener('htmx:beforeRequest', function (event) {
             if (event.target.closest('form') && event.target.closest('form').id !== 'resend-form') {
-                showToast(/*[[#{common.loading}]]*/ 'Creating your account...', 'info');
+                showToast(/*[[#{common.loading}]]*/ 'Vytváříme váš účet...', 'info');
             }
         });
 
         document.body.addEventListener('htmx:responseError', function (event) {
             if (event.target.closest('form') && event.target.closest('form').id !== 'resend-form') {
-                showToast(/*[[#{message.error.general}]]*/ 'Something went wrong. Please try again.', 'error');
+                showToast(/*[[#{message.error.general}]]*/ 'Něco se pokazilo. Zkuste to prosím znovu.', 'error');
             }
         });
     </script>

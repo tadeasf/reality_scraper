@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en" class="h-full">
+
+<head th:replace="~{fragments/header :: head(title=#{pricing.title})}"></head>
+
+<body class="flex flex-col h-full bg-gray-50 dark:bg-gray-900">
+    <div th:replace="~{fragments/header :: navbar}"></div>
+    <div th:replace="~{fragments/messages :: messages}"></div>
+
+    <!-- Pricing Header -->
+    <section class="py-12 bg-gradient-to-r from-blue-600 to-indigo-700">
+        <div class="container mx-auto px-4 text-center">
+            <h1 class="text-4xl font-bold text-white mb-4" th:text="#{pricing.title}">Simple, Transparent Pricing</h1>
+            <p class="text-xl text-white/90 max-w-3xl mx-auto" th:text="#{pricing.subtitle}">
+                Start with a free 24-hour trial, then choose the plan that works for you
+            </p>
+        </div>
+    </section>
+
+    <!-- Pricing Plans -->
+    <section class="py-16">
+        <div class="container mx-auto px-4">
+            <div class="grid md:grid-cols-3 gap-8 max-w-6xl mx-auto">
+                <!-- Free Trial -->
+                <div class="bg-white dark:bg-gray-800 rounded-lg shadow-lg overflow-hidden border-2 border-blue-500">
+                    <div class="p-6 bg-blue-50 dark:bg-blue-900/20">
+                        <h3 class="text-2xl font-bold text-blue-600 dark:text-blue-400"
+                            th:text="#{pricing.trial.title}">Free Trial</h3>
+                        <div class="mt-4 flex items-baseline">
+                            <span class="text-5xl font-extrabold">0€</span>
+                            <span class="ml-2 text-xl text-gray-500 dark:text-gray-400">/ 24h</span>
+                        </div>
+                        <p class="mt-4 text-gray-600 dark:text-gray-300" th:text="#{pricing.trial.description}">
+                            Try our full service free for 24 hours
+                        </p>
+                    </div>
+                    <div class="p-6">
+                        <ul class="space-y-4">
+                            <li class="flex items-start">
+                                <svg class="h-6 w-6 text-green-500 flex-shrink-0" fill="none" viewBox="0 0 24 24"
+                                    stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M5 13l4 4L19 7"></path>
+                                </svg>
+                                <span class="ml-3 text-gray-700 dark:text-gray-300" th:text="#{pricing.trial.feature1}">
+                                    Hourly monitoring of 5 major websites
+                                </span>
+                            </li>
+                            <li class="flex items-start">
+                                <svg class="h-6 w-6 text-green-500 flex-shrink-0" fill="none" viewBox="0 0 24 24"
+                                    stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M5 13l4 4L19 7"></path>
+                                </svg>
+                                <span class="ml-3 text-gray-700 dark:text-gray-300" th:text="#{pricing.trial.feature2}">
+                                    Email notifications for new matches
+                                </span>
+                            </li>
+                            <li class="flex items-start">
+                                <svg class="h-6 w-6 text-green-500 flex-shrink-0" fill="none" viewBox="0 0 24 24"
+                                    stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M5 13l4 4L19 7"></path>
+                                </svg>
+                                <span class="ml-3 text-gray-700 dark:text-gray-300" th:text="#{pricing.trial.feature3}">
+                                    Full dashboard access
+                                </span>
+                            </li>
+                        </ul>
+                        <div class="mt-8">
+                            <a th:href="@{/register}"
+                                class="block w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded text-center transition duration-300"
+                                th:text="#{pricing.trial.button}">
+                                Start Free Trial
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Monthly Plan -->
+                <div class="bg-white dark:bg-gray-800 rounded-lg shadow-lg overflow-hidden">
+                    <div class="p-6 bg-gray-50 dark:bg-gray-700/30">
+                        <h3 class="text-2xl font-bold text-gray-900 dark:text-white" th:text="#{pricing.monthly.title}">
+                            Monthly Plan</h3>
+                        <div class="mt-4 flex items-baseline">
+                            <span class="text-5xl font-extrabold">500 Kč</span>
+                            <span class="ml-2 text-xl text-gray-500 dark:text-gray-400"
+                                th:text="#{pricing.monthly.period}">/měsíc</span>
+                        </div>
+                        <p class="mt-2 text-sm text-gray-500 dark:text-gray-400" th:text="#{pricing.monthly.price.eur}">
+                            ~€20</p>
+                        <p class="mt-4 text-gray-600 dark:text-gray-300" th:text="#{pricing.monthly.description}">
+                            Perfect for short-term apartment hunting
+                        </p>
+                    </div>
+                    <div class="p-6">
+                        <ul class="space-y-4">
+                            <li class="flex items-start">
+                                <svg class="h-6 w-6 text-green-500 flex-shrink-0" fill="none" viewBox="0 0 24 24"
+                                    stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M5 13l4 4L19 7"></path>
+                                </svg>
+                                <span class="ml-3 text-gray-700 dark:text-gray-300"
+                                    th:text="#{pricing.monthly.feature1}">
+                                    Hourly monitoring of 5 major websites
+                                </span>
+                            </li>
+                            <li class="flex items-start">
+                                <svg class="h-6 w-6 text-green-500 flex-shrink-0" fill="none" viewBox="0 0 24 24"
+                                    stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M5 13l4 4L19 7"></path>
+                                </svg>
+                                <span class="ml-3 text-gray-700 dark:text-gray-300"
+                                    th:text="#{pricing.monthly.feature2}">
+                                    Email notifications for new matches
+                                </span>
+                            </li>
+                            <li class="flex items-start">
+                                <svg class="h-6 w-6 text-green-500 flex-shrink-0" fill="none" viewBox="0 0 24 24"
+                                    stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M5 13l4 4L19 7"></path>
+                                </svg>
+                                <span class="ml-3 text-gray-700 dark:text-gray-300"
+                                    th:text="#{pricing.monthly.feature3}">
+                                    Full dashboard access
+                                </span>
+                            </li>
+                            <li class="flex items-start">
+                                <svg class="h-6 w-6 text-green-500 flex-shrink-0" fill="none" viewBox="0 0 24 24"
+                                    stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M5 13l4 4L19 7"></path>
+                                </svg>
+                                <span class="ml-3 text-gray-700 dark:text-gray-300"
+                                    th:text="#{pricing.monthly.feature4}">
+                                    Cancel anytime
+                                </span>
+                            </li>
+                        </ul>
+                        <div class="mt-8">
+                            <a th:href="@{/subscription/checkout?plan=monthly}"
+                                class="block w-full bg-gray-800 hover:bg-gray-900 dark:bg-gray-700 dark:hover:bg-gray-600 text-white font-bold py-3 px-4 rounded text-center transition duration-300"
+                                th:text="#{pricing.monthly.button}">
+                                Subscribe Monthly
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Yearly Plan -->
+                <div
+                    class="bg-white dark:bg-gray-800 rounded-lg shadow-lg overflow-hidden border-2 border-indigo-500 relative">
+                    <div class="absolute top-0 right-0 bg-indigo-500 text-white px-3 py-1 text-sm font-bold rounded-bl"
+                        th:text="#{subscription.best.value}">
+                        BEST VALUE
+                    </div>
+                    <div class="p-6 bg-indigo-50 dark:bg-indigo-900/20">
+                        <h3 class="text-2xl font-bold text-indigo-600 dark:text-indigo-400"
+                            th:text="#{pricing.yearly.title}">Annual Plan</h3>
+                        <div class="mt-4 flex items-baseline">
+                            <span class="text-5xl font-extrabold">5000 Kč</span>
+                            <span class="ml-2 text-xl text-gray-500 dark:text-gray-400"
+                                th:text="#{pricing.yearly.period}">/rok</span>
+                        </div>
+                        <p class="mt-2 text-sm text-gray-500 dark:text-gray-400" th:text="#{pricing.yearly.price.eur}">
+                            ~€200</p>
+                        <p class="mt-1 text-sm font-medium text-indigo-600 dark:text-indigo-400"
+                            th:text="#{pricing.yearly.save}">Save 2 months!</p>
+                        <p class="mt-4 text-gray-600 dark:text-gray-300" th:text="#{pricing.yearly.description}">
+                            Best value for long-term users
+                        </p>
+                    </div>
+                    <div class="p-6">
+                        <ul class="space-y-4">
+                            <li class="flex items-start">
+                                <svg class="h-6 w-6 text-green-500 flex-shrink-0" fill="none" viewBox="0 0 24 24"
+                                    stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M5 13l4 4L19 7"></path>
+                                </svg>
+                                <span class="ml-3 text-gray-700 dark:text-gray-300"
+                                    th:text="#{pricing.yearly.feature1}">
+                                    All monthly plan features
+                                </span>
+                            </li>
+                            <li class="flex items-start">
+                                <svg class="h-6 w-6 text-green-500 flex-shrink-0" fill="none" viewBox="0 0 24 24"
+                                    stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M5 13l4 4L19 7"></path>
+                                </svg>
+                                <span class="ml-3 text-gray-700 dark:text-gray-300"
+                                    th:text="#{pricing.yearly.feature2}">
+                                    Priority support
+                                </span>
+                            </li>
+                            <li class="flex items-start">
+                                <svg class="h-6 w-6 text-green-500 flex-shrink-0" fill="none" viewBox="0 0 24 24"
+                                    stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M5 13l4 4L19 7"></path>
+                                </svg>
+                                <span class="ml-3 text-gray-700 dark:text-gray-300"
+                                    th:text="#{pricing.yearly.feature3}">
+                                    Early access to new features
+                                </span>
+                            </li>
+                        </ul>
+                        <div class="mt-8">
+                            <a th:href="@{/subscription/checkout?plan=yearly}"
+                                class="block w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-4 rounded text-center transition duration-300"
+                                th:text="#{pricing.yearly.button}">
+                                Subscribe Yearly
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- FAQ Section -->
+    <section class="py-12 bg-gray-100 dark:bg-gray-800">
+        <div class="container mx-auto px-4">
+            <h2 class="text-3xl font-bold text-center mb-12">Frequently Asked Questions</h2>
+
+            <div class="max-w-3xl mx-auto space-y-6">
+                <div class="bg-white dark:bg-gray-700 rounded-lg shadow p-6">
+                    <h3 class="text-xl font-semibold mb-3" th:text="#{help.faq.websites.title}">Which websites do you
+                        monitor?</h3>
+                    <p class="text-gray-600 dark:text-gray-300" th:text="#{help.faq.websites.answer}">
+                        We currently monitor 5 major Czech real estate platforms: Sreality.cz, iDNES Reality,
+                        eReality.cz, Byty.cz, and Bezrealitky.cz. This covers both agency listings and private rentals.
+                    </p>
+                </div>
+
+                <div class="bg-white dark:bg-gray-700 rounded-lg shadow p-6">
+                    <h3 class="text-xl font-semibold mb-3" th:text="#{help.faq.frequency.title}">How often do you check
+                        for new listings?</h3>
+                    <p class="text-gray-600 dark:text-gray-300" th:text="#{help.faq.frequency.answer}">
+                        Our system checks for new listings every hour across all 5 major Czech real estate platforms.
+                        You can adjust the frequency in your preferences.
+                    </p>
+                </div>
+
+                <div class="bg-white dark:bg-gray-700 rounded-lg shadow p-6">
+                    <h3 class="text-xl font-semibold mb-3" th:text="#{help.faq.free.title}">Is there a free trial?</h3>
+                    <p class="text-gray-600 dark:text-gray-300" th:text="#{help.faq.free.answer}">
+                        Yes! We offer a 24-hour free trial with full access to all features. After your trial ends, you
+                        can choose between our monthly (€20) or annual (€200) subscription plans to continue using the
+                        service.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Call to Action -->
+    <section class="py-12 bg-blue-600">
+        <div class="container mx-auto px-4 text-center">
+            <h2 class="text-3xl font-bold text-white mb-6" th:text="#{index.cta.title}">Ready to Find Your Next Home?
+            </h2>
+            <p class="text-xl text-white/80 mb-8 max-w-2xl mx-auto" th:text="#{index.cta.subtitle}">
+                Start with a 24-hour free trial, then choose a subscription plan that works for you
+            </p>
+            <div class="flex flex-col sm:flex-row justify-center gap-4">
+                <a th:href="@{/register}"
+                    class="bg-white text-blue-600 hover:bg-blue-50 font-bold py-3 px-8 rounded-lg text-lg transition duration-300"
+                    th:text="#{index.cta.start.free}">
+                    Start Free Trial
+                </a>
+                <a th:if="${#authorization.expression('isAuthenticated()')}" th:href="@{/dashboard}"
+                    class="bg-blue-700 hover:bg-blue-800 text-white font-bold py-3 px-8 rounded-lg text-lg transition duration-300"
+                    th:text="#{index.hero.dashboard}">
+                    Go to Dashboard
+                </a>
+                <a th:unless="${#authorization.expression('isAuthenticated()')}" th:href="@{/login}"
+                    class="bg-blue-700 hover:bg-blue-800 text-white font-bold py-3 px-8 rounded-lg text-lg transition duration-300"
+                    th:text="#{nav.login}">
+                    Sign In
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <div th:replace="~{fragments/footer :: footer}"></div>
+    <div th:replace="~{fragments/cookies :: cookies-banner}"></div>
+</body>
+
+</html>

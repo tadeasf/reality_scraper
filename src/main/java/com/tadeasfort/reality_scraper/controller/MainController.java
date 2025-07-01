@@ -119,6 +119,23 @@ public class MainController {
         return "help";
     }
 
+    @GetMapping("/pricing")
+    public String pricing(Model model, @AuthenticationPrincipal User user) {
+        model.addAttribute("pageTitle", "Pricing - Najdi Byt");
+
+        if (user != null) {
+            model.addAttribute("hasCookieConsent", user.hasCookieConsent());
+        } else {
+            model.addAttribute("hasCookieConsent", false);
+        }
+
+        // Add directPortalUrl for subscription management
+        model.addAttribute("directPortalUrl", stripeService.getDirectCustomerPortalUrl());
+        model.addAttribute("user", user);
+
+        return "pricing";
+    }
+
     @PostMapping("/help")
     public String submitHelpRequest(
             @RequestParam("name") String name,
