@@ -39,6 +39,10 @@ public class MainController {
             model.addAttribute("hasCookieConsent", false);
         }
 
+        // Add directPortalUrl for subscription management
+        model.addAttribute("directPortalUrl", stripeService.getDirectCustomerPortalUrl());
+        model.addAttribute("user", user);
+
         return "index";
     }
 
@@ -57,6 +61,10 @@ public class MainController {
             model.addAttribute("hasCookieConsent", false);
         }
 
+        // Add directPortalUrl for subscription management
+        model.addAttribute("directPortalUrl", stripeService.getDirectCustomerPortalUrl());
+        model.addAttribute("user", user);
+
         return "about";
     }
 
@@ -69,6 +77,10 @@ public class MainController {
         } else {
             model.addAttribute("hasCookieConsent", false);
         }
+
+        // Add directPortalUrl for subscription management
+        model.addAttribute("directPortalUrl", stripeService.getDirectCustomerPortalUrl());
+        model.addAttribute("user", user);
 
         return "contact";
     }
@@ -83,6 +95,10 @@ public class MainController {
             model.addAttribute("hasCookieConsent", false);
         }
 
+        // Add directPortalUrl for subscription management
+        model.addAttribute("directPortalUrl", stripeService.getDirectCustomerPortalUrl());
+        model.addAttribute("user", user);
+
         return "privacy";
     }
 
@@ -95,6 +111,10 @@ public class MainController {
         } else {
             model.addAttribute("hasCookieConsent", false);
         }
+
+        // Add directPortalUrl for subscription management
+        model.addAttribute("directPortalUrl", stripeService.getDirectCustomerPortalUrl());
+        model.addAttribute("user", user);
 
         return "help";
     }

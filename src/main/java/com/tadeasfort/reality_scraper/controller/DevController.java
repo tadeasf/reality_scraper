@@ -1,10 +1,13 @@
 package com.tadeasfort.reality_scraper.controller;
 
+import com.tadeasfort.reality_scraper.model.User;
+import com.tadeasfort.reality_scraper.service.StripeService;
 import io.swagger.v3.oas.annotations.Hidden;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
@@ -20,21 +23,38 @@ import java.util.Map;
 @ConditionalOnProperty(name = "spring.profiles.active", havingValue = "dev")
 public class DevController {
 
+    private final StripeService stripeService;
+
     @GetMapping("")
-    public String devDashboard(Model model) {
+    public String devDashboard(Model model, @AuthenticationPrincipal User user) {
         model.addAttribute("pageTitle", "Developer Dashboard - Najdi Byt");
+
+        // Add directPortalUrl for subscription management
+        model.addAttribute("directPortalUrl", stripeService.getDirectCustomerPortalUrl());
+        model.addAttribute("user", user);
+
         return "dev/dashboard";
     }
 
     @GetMapping("/docs")
-    public String apiDocs(Model model) {
+    public String apiDocs(Model model, @AuthenticationPrincipal User user) {
         model.addAttribute("pageTitle", "API Documentation - Najdi Byt");
+
+        // Add directPortalUrl for subscription management
+        model.addAttribute("directPortalUrl", stripeService.getDirectCustomerPortalUrl());
+        model.addAttribute("user", user);
+
         return "dev/api-docs";
     }
 
     @GetMapping("/email-test")
-    public String emailTest(Model model) {
+    public String emailTest(Model model, @AuthenticationPrincipal User user) {
         model.addAttribute("pageTitle", "Email Testing - Najdi Byt");
+
+        // Add directPortalUrl for subscription management
+        model.addAttribute("directPortalUrl", stripeService.getDirectCustomerPortalUrl());
+        model.addAttribute("user", user);
+
         return "dev/email-test";
     }
 
