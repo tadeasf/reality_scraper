@@ -49,11 +49,8 @@ RUN mkdir -p /app/logs && \
     chown -R appuser:appuser /app/logs && \
     chmod 755 /app/logs
 
-# Copy layers from the extract stage in order of least frequently changed
-COPY --from=layers /extract/dependencies/ ./
-COPY --from=layers /extract/spring-boot-loader/ ./
-COPY --from=layers /extract/snapshot-dependencies/ ./
-COPY --from=layers /extract/application/ ./
+# Copy the JAR file directly (no extraction needed)
+COPY *.jar /app/app.jar
 
 # Set permissions
 RUN chown -R appuser:appuser /app
@@ -67,4 +64,4 @@ HEALTHCHECK --interval=60s --timeout=5s --start-period=60s --retries=3 \
   CMD wget -q -O /dev/null http://localhost:10583/actuator/health || exit 1
 
 # Run the application
-ENTRYPOINT exec java $JAVA_OPTS org.springframework.boot.loader.launch.JarLauncher 
+ENTRYPOINT exec java $JAVA_OPTS -jar /app/app.jar 

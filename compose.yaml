@@ -3,9 +3,6 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-      args:
-        # Use the JAR file in the current directory (downloaded from release)
-        JAR_FILE: "*.jar"
     container_name: reality-scraper-app
     restart: unless-stopped
     depends_on:
