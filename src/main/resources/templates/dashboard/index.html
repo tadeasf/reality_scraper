@@ -178,20 +178,6 @@
                                     Manage Subscription
                                 </button>
                             </form>
-                            <form th:action="@{/subscription/cancel}" method="post" class="inline"
-                                onsubmit="return confirm(document.getElementById('cancel-confirmation-text').textContent);">
-                                <input type="hidden" name="_csrf" th:value="${_csrf?.token}" />
-                                <button type="submit"
-                                    class="border border-red-300 text-red-700 hover:bg-red-50 px-4 py-2 text-sm font-medium transition-colors"
-                                    th:text="#{subscription.cancel}">
-                                    Cancel Subscription
-                                </button>
-                                <span id="cancel-confirmation-text" class="hidden"
-                                    th:text="#{subscription.cancel.confirm}">
-                                    Are you sure you want to cancel your subscription? You will still have access until
-                                    the end of your current billing period.
-                                </span>
-                            </form>
                         </div>
                     </div>
 
