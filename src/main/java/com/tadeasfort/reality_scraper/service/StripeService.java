@@ -3,6 +3,7 @@ package com.tadeasfort.reality_scraper.service;
 import com.stripe.Stripe;
 import com.stripe.exception.StripeException;
 import com.stripe.model.Customer;
+import com.stripe.model.CustomerCollection;
 import com.stripe.model.Subscription;
 import com.stripe.model.checkout.Session;
 import com.stripe.param.CustomerCreateParams;
@@ -18,6 +19,8 @@ import org.springframework.transaction.annotation.Transactional;
 import jakarta.annotation.PostConstruct;
 import java.time.LocalDateTime;
 import java.time.Instant;
+import java.util.HashMap;
+import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
@@ -54,10 +57,31 @@ public class StripeService {
      */
     @Transactional
     public String getOrCreateStripeCustomer(User user) throws StripeException {
+        // If user already has a Stripe customer ID, return it
         if (user.getStripeCustomerId() != null) {
             return user.getStripeCustomerId();
         }
 
+        // Check if a customer with this email already exists in Stripe
+        Map<String, Object> customerParams = new HashMap<>();
+        customerParams.put("email", user.getEmail());
+        customerParams.put("limit", 1);
+
+        CustomerCollection customers = Customer.list(customerParams);
+
+        if (!customers.getData().isEmpty()) {
+            // Found existing customer with this email
+            Customer existingCustomer = customers.getData().get(0);
+
+            // Update the user with this customer ID
+            user.setStripeCustomerId(existingCustomer.getId());
+            userRepository.save(user);
+
+            log.info("Associated existing Stripe customer {} with user {}", existingCustomer.getId(), user.getEmail());
+            return existingCustomer.getId();
+        }
+
+        // No existing customer found, create a new one
         CustomerCreateParams params = CustomerCreateParams.builder()
                 .setEmail(user.getEmail())
                 .setName(user.getFullName())
@@ -185,5 +209,23 @@ public class StripeService {
 
     public String getWebhookSecret() {
         return webhookSecret;
+    }
+
+    /**
+     * Cancel subscription for user
+     */
+    @Transactional
+    public void cancelSubscription(User user) throws StripeException {
+        if (user.getSubscriptionId() == null) {
+            throw new IllegalStateException("User does not have an active subscription");
+        }
+
+        Subscription subscription = Subscription.retrieve(user.getSubscriptionId());
+        subscription.cancel();
+
+        // We don't immediately update user's subscription status to CANCELED
+        // The webhook will handle this when Stripe confirms the cancellation
+        // This ensures proper synchronization with Stripe's state
+        log.info("Requested cancellation for subscription {} of user {}", user.getSubscriptionId(), user.getEmail());
     }
 }

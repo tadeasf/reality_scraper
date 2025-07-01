@@ -73,4 +73,28 @@ public class SubscriptionController {
             return "redirect:/dashboard";
         }
     }
+
+    /**
+     * Cancel user subscription
+     */
+    @PostMapping("/cancel")
+    public String cancelSubscription(@AuthenticationPrincipal User user,
+            RedirectAttributes redirectAttributes) {
+        try {
+            if (user.getSubscriptionId() == null) {
+                redirectAttributes.addFlashAttribute("errorMessage", "No active subscription found to cancel.");
+                return "redirect:/dashboard";
+            }
+
+            stripeService.cancelSubscription(user);
+            redirectAttributes.addFlashAttribute("successMessage",
+                    "Your subscription has been canceled. You will still have access until the end of your current billing period.");
+            return "redirect:/dashboard";
+        } catch (Exception e) {
+            log.error("Failed to cancel subscription for user {}: {}", user.getEmail(), e.getMessage());
+            redirectAttributes.addFlashAttribute("errorMessage",
+                    "Failed to cancel subscription. Please try again or contact support.");
+            return "redirect:/dashboard";
+        }
+    }
 }
