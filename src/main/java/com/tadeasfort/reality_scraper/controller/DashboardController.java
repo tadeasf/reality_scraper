@@ -151,11 +151,27 @@ public class DashboardController {
     @GetMapping("/profile")
     public String profile(@AuthenticationPrincipal User user, Model model) {
         model.addAttribute("pageTitle", "Profile - Najdi Byt");
-        // Use the authenticated user directly to get the most current verification
-        // status
-        // The @AuthenticationPrincipal user should have the most recent state
-        model.addAttribute("user", user);
-        model.addAttribute("hasCookieConsent", user.hasCookieConsent());
+
+        // Fetch fresh user data from database to get latest information
+        User freshUserData = userService.findByIdWithPreferences(user.getId())
+                .orElse(user);
+
+        // Sync subscription data with Stripe to ensure we have the latest information
+        if (freshUserData.getStripeCustomerId() != null) {
+            try {
+                stripeService.syncUserSubscription(freshUserData);
+                // Reload user after sync to get updated subscription data
+                freshUserData = userService.findByIdWithPreferences(user.getId())
+                        .orElse(freshUserData);
+                log.info("Synced subscription data with Stripe for user {}", freshUserData.getEmail());
+            } catch (Exception e) {
+                log.error("Failed to sync subscription data with Stripe for user {}: {}",
+                        freshUserData.getEmail(), e.getMessage());
+            }
+        }
+
+        model.addAttribute("user", freshUserData);
+        model.addAttribute("hasCookieConsent", freshUserData.hasCookieConsent());
         return "dashboard/profile";
     }
 

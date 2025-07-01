@@ -59,18 +59,21 @@ public class SubscriptionController {
     public String manageSubscription(@AuthenticationPrincipal User user,
             RedirectAttributes redirectAttributes) {
         try {
+            // Ensure we have the latest subscription data from Stripe
+            stripeService.syncUserSubscription(user);
+
             String portalUrl = stripeService.createCustomerPortalSession(user);
             return "redirect:" + portalUrl;
         } catch (StripeException e) {
             log.error("Failed to create customer portal session for user {}: {}", user.getEmail(), e.getMessage());
             redirectAttributes.addFlashAttribute("errorMessage",
                     "Failed to access subscription management. Please try again.");
-            return "redirect:/dashboard";
+            return "redirect:/dashboard/profile#subscription-management";
         } catch (IllegalStateException e) {
             log.error("User {} does not have a subscription to manage", user.getEmail());
             redirectAttributes.addFlashAttribute("errorMessage",
                     "You don't have an active subscription to manage.");
-            return "redirect:/dashboard";
+            return "redirect:/dashboard/profile#subscription-management";
         }
     }
 

@@ -295,4 +295,10 @@ public class MainController {
             return ResponseEntity.status(500).body("Email configuration failed");
         }
     }
+
+    // Add a redirect mapping for subscription management
+    @GetMapping("/manage-subscription")
+    public String manageSubscription() {
+        return "redirect:/dashboard/profile#subscription-management";
+    }
 }

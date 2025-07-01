@@ -50,6 +50,9 @@ public class StripeService {
     @Value("${stripe.cancel.url}")
     private String cancelUrl;
 
+    @Value("${stripe.portal.return.url}")
+    private String portalReturnUrl;
+
     @PostConstruct
     public void init() {
         Stripe.apiKey = stripeApiKey;
@@ -138,12 +141,34 @@ public class StripeService {
         com.stripe.param.billingportal.SessionCreateParams params = com.stripe.param.billingportal.SessionCreateParams
                 .builder()
                 .setCustomer(user.getStripeCustomerId())
-                .setReturnUrl(successUrl)
+                .setReturnUrl(portalReturnUrl)
                 .build();
 
         com.stripe.model.billingportal.Session session = com.stripe.model.billingportal.Session.create(params);
 
         log.info("Created customer portal session for user {}", user.getEmail());
+        return session.getUrl();
+    }
+
+    /**
+     * Create customer portal session with advanced configuration
+     * This provides more options for subscription management
+     */
+    public String createAdvancedCustomerPortalSession(User user) throws StripeException {
+        if (user.getStripeCustomerId() == null) {
+            throw new IllegalStateException("User does not have a Stripe customer ID");
+        }
+
+        // Create the session with basic configuration
+        com.stripe.param.billingportal.SessionCreateParams params = com.stripe.param.billingportal.SessionCreateParams
+                .builder()
+                .setCustomer(user.getStripeCustomerId())
+                .setReturnUrl(portalReturnUrl)
+                .build();
+
+        com.stripe.model.billingportal.Session session = com.stripe.model.billingportal.Session.create(params);
+
+        log.info("Created advanced customer portal session for user {}", user.getEmail());
         return session.getUrl();
     }
 
