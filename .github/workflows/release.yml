@@ -35,6 +35,11 @@ jobs:
   release:
     name: 🏗️ Build & Release
     runs-on: ubuntu-latest
+    outputs:
+      release_version: ${{ steps.next_version.outputs.version }}
+      release_tag: v${{ steps.next_version.outputs.version }}
+      artifact_url: ${{ steps.create_release.outputs.upload_url }}
+      jar_name: ${{ env.jar_name }}
 
     permissions:
       contents: write
@@ -201,6 +206,7 @@ jobs:
           git push origin "v$NEW_VERSION"
 
       - name: 🚀 Create GitHub Release
+        id: create_release
         uses: softprops/action-gh-release@v1
         with:
           tag_name: v${{ steps.next_version.outputs.version }}
@@ -224,3 +230,26 @@ jobs:
           echo "📈 Bump type: $BUMP_TYPE"
           echo "🔗 Release URL: https://github.com/${{ github.repository }}/releases/tag/v$NEW_VERSION"
           echo "📁 JAR file: ${{ env.jar_name }}"
+
+  # Trigger deployment workflow
+  trigger-deploy:
+    name: 🚀 Trigger Deployment
+    needs: release
+    runs-on: ubuntu-latest
+    steps:
+      - name: 🔄 Trigger Deploy Workflow
+        uses: actions/github-script@v7
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            await github.rest.actions.createWorkflowDispatch({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              workflow_id: 'deploy.yml',
+              ref: 'main',
+              inputs: {
+                release_version: '${{ needs.release.outputs.release_version }}',
+                release_tag: '${{ needs.release.outputs.release_tag }}'
+              }
+            })
+            console.log('Deployment workflow triggered with version ${{ needs.release.outputs.release_version }}')

@@ -1,4 +1,8 @@
-# Stage 1: Build the application
+# This Dockerfile supports two scenarios:
+# 1. Building from source (default)
+# 2. Using a pre-built JAR (when JAR_FILE is provided)
+
+# Stage 1: Build the application (if no JAR_FILE is provided)
 FROM maven:3.9-eclipse-temurin-21-alpine AS builder
 WORKDIR /build
 
@@ -16,7 +20,10 @@ RUN mvn clean package -DskipTests
 # Stage 2: Extract layers for better caching
 FROM eclipse-temurin:21-jre-alpine AS layers
 WORKDIR /extract
-COPY --from=builder /build/target/*.jar app.jar
+
+# Use pre-built JAR if provided, otherwise use the one built in the previous stage
+ARG JAR_FILE
+COPY ${JAR_FILE:-/build/target/*.jar} app.jar
 # Extract layers from Spring Boot fat JAR
 RUN java -Djarmode=layertools -jar app.jar extract
 
