@@ -194,6 +194,13 @@ jobs:
           echo "jar_path=reality-scraper-v$NEW_VERSION.jar" >> $GITHUB_ENV
           echo "jar_name=reality-scraper-v$NEW_VERSION.jar" >> $GITHUB_ENV
 
+      - name: 📤 Upload JAR as artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-jar
+          path: ${{ env.jar_path }}
+          retention-days: 1
+
       - name: 🏷️ Create Git Tag
         run: |
           NEW_VERSION="${{ steps.next_version.outputs.version }}"
@@ -241,6 +248,12 @@ jobs:
       - name: 📚 Checkout code
         uses: actions/checkout@v4
 
+      - name: 📥 Download JAR artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: app-jar
+          path: ./
+
       - name: 📥 Download Release Asset
         run: |
           # Get release info
@@ -250,19 +263,77 @@ jobs:
 
           echo "Downloading release asset for version ${RELEASE_VERSION}, tag ${RELEASE_TAG}"
 
-          # Get the release asset URL
-          ASSET_URL=$(curl -s https://api.github.com/repos/${{ github.repository }}/releases/tags/${RELEASE_TAG} | \
-                     jq -r '.assets[] | select(.name == "'${JAR_NAME}'") | .browser_download_url')
+          # The asset might not be immediately available, so we'll retry a few times
+          MAX_ATTEMPTS=5
+          ATTEMPT=1
+          ASSET_URL=""
 
-          if [ -z "$ASSET_URL" ]; then
-            echo "::error::Could not find release asset ${JAR_NAME} for tag ${RELEASE_TAG}"
+          while [ $ATTEMPT -le $MAX_ATTEMPTS ]; do
+            echo "Attempt $ATTEMPT of $MAX_ATTEMPTS to fetch release asset..."
+            
+            # Get the release info
+            RELEASE_INFO=$(curl -s https://api.github.com/repos/${{ github.repository }}/releases/tags/${RELEASE_TAG})
+            
+            # Check if release exists
+            if echo "$RELEASE_INFO" | grep -q "Not Found"; then
+              echo "Release not found. Waiting before retry..."
+              sleep 10
+              ATTEMPT=$((ATTEMPT+1))
+              continue
+            fi
+            
+            # Check if assets array exists and is not empty
+            ASSETS_COUNT=$(echo "$RELEASE_INFO" | jq '.assets | length')
+            if [ "$ASSETS_COUNT" = "0" ] || [ -z "$ASSETS_COUNT" ] || [ "$ASSETS_COUNT" = "null" ]; then
+              echo "No assets found in release. Waiting before retry..."
+              sleep 10
+              ATTEMPT=$((ATTEMPT+1))
+              continue
+            fi
+            
+            # Try to get the asset URL
+            ASSET_URL=$(echo "$RELEASE_INFO" | jq -r --arg name "$JAR_NAME" '.assets[] | select(.name == $name) | .browser_download_url')
+            
+            if [ -n "$ASSET_URL" ] && [ "$ASSET_URL" != "null" ]; then
+              echo "Found asset URL: $ASSET_URL"
+              break
+            fi
+            
+            echo "Asset not found. Waiting before retry..."
+            sleep 10
+            ATTEMPT=$((ATTEMPT+1))
+          done
+
+          # If we couldn't find the asset after all attempts, try to use the JAR directly from the build job
+          if [ -z "$ASSET_URL" ] || [ "$ASSET_URL" = "null" ]; then
+            echo "::warning::Could not find release asset ${JAR_NAME} for tag ${RELEASE_TAG} after $MAX_ATTEMPTS attempts"
+            echo "Using JAR from workflow artifacts instead"
+            
+            # Check if the artifact was downloaded successfully
+            if [ -f "${JAR_NAME}" ]; then
+              echo "Using JAR from workflow artifacts: ${JAR_NAME}"
+            else
+              echo "::error::Could not find JAR file from artifacts: ${JAR_NAME}"
+              exit 1
+            fi
+          else
+            # Download the JAR from the release asset URL
+            echo "Downloading JAR from release asset URL..."
+            curl -L -o ${JAR_NAME} ${ASSET_URL}
+            if [ $? -ne 0 ]; then
+              echo "::error::Failed to download JAR from URL: ${ASSET_URL}"
+              exit 1
+            fi
+          fi
+
+          # Verify the JAR file exists
+          if [ ! -f "${JAR_NAME}" ]; then
+            echo "::error::JAR file not found after download: ${JAR_NAME}"
             exit 1
           fi
 
-          # Download the JAR
-          curl -L -o ${JAR_NAME} ${ASSET_URL}
           echo "jar_name=${JAR_NAME}" >> $GITHUB_ENV
-          echo "Downloaded JAR: ${JAR_NAME}"
+          echo "Successfully prepared JAR: ${JAR_NAME}"
 
       - name: 📥 Prepare Deployment Files
         run: |
