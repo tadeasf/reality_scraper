@@ -13,6 +13,8 @@ services:
       - redis
     ports:
       - '${SERVER_PORT:-10583}:10583'
+    env_file:
+      - .env
     environment:
       - SPRING_PROFILES_ACTIVE=${SPRING_PROFILES_ACTIVE:-prod}
       - POSTGRES_HOST=postgres
@@ -34,6 +36,11 @@ services:
       - STRIPE_MONTHLY_PRICE_ID=${STRIPE_MONTHLY_PRICE_ID}
       - STRIPE_YEARLY_PRICE_ID=${STRIPE_YEARLY_PRICE_ID}
       - STRIPE_CUSTOMER_PORTAL_URL=${STRIPE_CUSTOMER_PORTAL_URL}
+      # Disable mail health check to prevent failures if mail server is unreachable
+      - MANAGEMENT_HEALTH_MAIL_ENABLED=false
+    dns:
+      - 8.8.8.8
+      - 1.1.1.1
     networks:
       - reality_scraper_network
     healthcheck:
