@@ -3,6 +3,7 @@ package com.tadeasfort.reality_scraper.controller;
 import com.tadeasfort.reality_scraper.model.User;
 import com.tadeasfort.reality_scraper.service.EmailService;
 import com.tadeasfort.reality_scraper.service.UserService;
+import com.tadeasfort.reality_scraper.service.StripeService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
@@ -25,6 +26,7 @@ public class MainController {
 
     private final EmailService emailService;
     private final UserService userService;
+    private final StripeService stripeService;
 
     @GetMapping("/")
     public String home(Model model, @AuthenticationPrincipal User user) {
@@ -299,6 +301,13 @@ public class MainController {
     // Add a redirect mapping for subscription management
     @GetMapping("/manage-subscription")
     public String manageSubscription() {
+        // Check if we have a direct portal URL configured
+        String directPortalUrl = stripeService.getDirectCustomerPortalUrl();
+        if (directPortalUrl != null && !directPortalUrl.isEmpty()) {
+            return "redirect:" + directPortalUrl;
+        }
+
+        // Fall back to the profile page with subscription section
         return "redirect:/dashboard/profile#subscription-management";
     }
 }

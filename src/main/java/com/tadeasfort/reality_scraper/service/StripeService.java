@@ -53,6 +53,9 @@ public class StripeService {
     @Value("${stripe.portal.return.url}")
     private String portalReturnUrl;
 
+    @Value("${stripe.portal.direct.url}")
+    private String portalDirectUrl;
+
     @PostConstruct
     public void init() {
         Stripe.apiKey = stripeApiKey;
@@ -358,5 +361,12 @@ public class StripeService {
         } catch (Exception e) {
             log.error("Error syncing subscription for user {}: {}", user.getEmail(), e.getMessage());
         }
+    }
+
+    /**
+     * Get direct customer portal URL if configured
+     */
+    public String getDirectCustomerPortalUrl() {
+        return portalDirectUrl != null && !portalDirectUrl.isEmpty() ? portalDirectUrl : null;
     }
 }

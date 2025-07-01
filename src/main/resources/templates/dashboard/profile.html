@@ -483,12 +483,17 @@
                                 </div>
 
                                 <div class="mt-4 flex flex-wrap gap-3">
-                                    <form th:action="@{/subscription/manage}" method="post">
+                                    <form th:if="${directPortalUrl == null}" th:action="@{/subscription/manage}"
+                                        method="post">
                                         <button type="submit"
                                             class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 text-sm font-medium transition-colors">
                                             Manage Subscription
                                         </button>
                                     </form>
+                                    <a th:if="${directPortalUrl != null}" th:href="${directPortalUrl}" target="_blank"
+                                        class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 text-sm font-medium transition-colors">
+                                        Access Billing Portal
+                                    </a>
                                 </div>
                             </div>
                         </div>
@@ -596,12 +601,17 @@
                                 </p>
 
                                 <div class="mt-4 flex flex-wrap gap-3">
-                                    <form th:action="@{/subscription/manage}" method="post">
+                                    <form th:if="${directPortalUrl == null}" th:action="@{/subscription/manage}"
+                                        method="post">
                                         <button type="submit"
                                             class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 text-sm font-medium transition-colors">
                                             Manage Subscription
                                         </button>
                                     </form>
+                                    <a th:if="${directPortalUrl != null}" th:href="${directPortalUrl}" target="_blank"
+                                        class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 text-sm font-medium transition-colors">
+                                        Access Billing Portal
+                                    </a>
                                 </div>
                             </div>
                         </div>
@@ -616,12 +626,19 @@
                             You can manage your subscription, update payment methods, and view billing history through
                             our customer portal.
                         </p>
-                        <form th:action="@{/subscription/manage}" method="post" class="mt-2">
+                        <form th:if="${directPortalUrl == null}" th:action="@{/subscription/manage}" method="post"
+                            class="mt-2">
                             <button type="submit"
                                 class="text-xs text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 transition-colors">
                                 Access customer billing portal
                             </button>
                         </form>
+                        <div th:if="${directPortalUrl != null}" class="mt-2">
+                            <a th:href="${directPortalUrl}" target="_blank"
+                                class="text-xs text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 transition-colors">
+                                Access customer billing portal
+                            </a>
+                        </div>
                     </div>
                 </div>
             </div>

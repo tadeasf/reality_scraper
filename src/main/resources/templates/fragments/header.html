@@ -65,7 +65,14 @@
                                     th:text="#{nav.monitoring}">
                                     Monitoring
                                 </a>
-                                <a th:if="${user.hasActiveSubscription()}" th:href="@{/manage-subscription}"
+                                <a th:if="${user.hasActiveSubscription() && directPortalUrl != null}"
+                                    th:href="${directPortalUrl}" target="_blank"
+                                    class="block px-4 py-2 text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-700 dark:hover:text-white">
+                                    Spravovat předplatné
+                                </a>
+
+                                <a th:if="${user.hasActiveSubscription() && directPortalUrl == null}"
+                                    th:href="@{/manage-subscription}"
                                     class="block px-4 py-2 text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-700 dark:hover:text-white">
                                     Spravovat předplatné
                                 </a>
@@ -193,7 +200,14 @@
                             th:text="#{nav.monitoring}">
                             Monitoring
                         </a>
-                        <a th:if="${user.hasActiveSubscription()}" th:href="@{/manage-subscription}"
+                        <a th:if="${user.hasActiveSubscription() && directPortalUrl != null}"
+                            th:href="${directPortalUrl}" target="_blank"
+                            class="block px-3 py-2 text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400">
+                            Spravovat předplatné
+                        </a>
+
+                        <a th:if="${user.hasActiveSubscription() && directPortalUrl == null}"
+                            th:href="@{/manage-subscription}"
                             class="block px-3 py-2 text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400">
                             Spravovat předplatné
                         </a>

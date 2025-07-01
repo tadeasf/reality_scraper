@@ -137,6 +137,12 @@ public class DashboardController {
                 freshUserData.getSubscriptionId(),
                 freshUserData.getSubscriptionCurrentPeriodEnd());
 
+        // Add direct portal URL if available
+        String directPortalUrl = stripeService.getDirectCustomerPortalUrl();
+        if (directPortalUrl != null && !directPortalUrl.isEmpty()) {
+            model.addAttribute("directPortalUrl", directPortalUrl);
+        }
+
         model.addAttribute("user", freshUserData);
         model.addAttribute("hasCookieConsent", freshUserData.hasCookieConsent());
 
@@ -168,6 +174,12 @@ public class DashboardController {
                 log.error("Failed to sync subscription data with Stripe for user {}: {}",
                         freshUserData.getEmail(), e.getMessage());
             }
+        }
+
+        // Add direct portal URL if available
+        String directPortalUrl = stripeService.getDirectCustomerPortalUrl();
+        if (directPortalUrl != null && !directPortalUrl.isEmpty()) {
+            model.addAttribute("directPortalUrl", directPortalUrl);
         }
 
         model.addAttribute("user", freshUserData);
