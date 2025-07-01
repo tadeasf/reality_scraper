@@ -295,16 +295,13 @@ jobs:
           # Create deployment directory if it doesn't exist
           ssh -p $SSH_PORT $SSH_USER@$SSH_HOST "mkdir -p $DEPLOY_PATH"
 
-          # Copy JAR file to the server
-          scp -P $SSH_PORT $JAR_NAME $SSH_USER@$SSH_HOST:$DEPLOY_PATH/
-
           # Execute deployment commands
           ssh -p $SSH_PORT $SSH_USER@$SSH_HOST "cd $DEPLOY_PATH && \
             echo 'Pulling latest changes from git...' && \
             git pull origin main && \
             echo 'Stopping existing containers...' && \
             docker compose down && \
-            echo 'Starting new containers...' && \
+            echo 'Building and starting new containers...' && \
             docker compose up -d --build && \
             echo 'Deployment completed successfully!'"
 
