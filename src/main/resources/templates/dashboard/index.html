@@ -196,7 +196,8 @@
                     </div>
 
                     <!-- Trial Period -->
-                    <div th:if="${user.subscriptionStatus?.name() == 'TRIAL'}">
+                    <div
+                        th:if="${user.subscriptionStatus?.name() == 'TRIAL' && !user.subscriptionStatus?.name() == 'ACTIVE'}">
                         <div th:if="${user.isInTrialPeriod()}">
                             <p class="text-sm text-orange-600 mb-2" th:text="#{subscription.trial.active}">🎉 Free Trial
                                 Active</p>
@@ -280,7 +281,7 @@
 
                     <!-- No Subscription -->
                     <div
-                        th:if="${user.subscriptionStatus?.name() == 'NONE' or user.subscriptionStatus?.name() == 'CANCELED' or (user.subscriptionStatus?.name() == 'TRIAL' and !user.isInTrialPeriod())}">
+                        th:if="${user.subscriptionStatus?.name() == 'NONE' or user.subscriptionStatus?.name() == 'CANCELED' or (user.subscriptionStatus?.name() == 'TRIAL' and !user.isInTrialPeriod() and !user.subscriptionStatus?.name() == 'ACTIVE')}">
                         <p class="text-sm text-gray-600 mb-4" th:text="#{subscription.none}">
                             Get unlimited access to apartment monitoring with our premium subscription.
                         </p>

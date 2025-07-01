@@ -155,9 +155,11 @@ public class StripeService {
         // Map Stripe subscription status to our enum
         User.SubscriptionStatus status = mapStripeStatus(subscription.getStatus());
 
+        // Update all subscription-related fields
         user.setSubscriptionStatus(status);
         user.setSubscriptionId(subscription.getId());
 
+        // Set current period end (when subscription will renew)
         if (subscription.getCurrentPeriodEnd() != null) {
             user.setSubscriptionCurrentPeriodEnd(
                     LocalDateTime.ofInstant(
@@ -170,8 +172,16 @@ public class StripeService {
             user.setSubscriptionPriceId(subscription.getItems().getData().get(0).getPrice().getId());
         }
 
+        // For active subscriptions, ensure trial end date is null to avoid confusion
+        if (status == User.SubscriptionStatus.ACTIVE) {
+            user.setTrialEndDate(null);
+        }
+
         userRepository.save(user);
-        log.info("Updated subscription for user {} to status {}", user.getEmail(), status);
+        log.info("Updated subscription for user {} to status {} with renewal date {}",
+                user.getEmail(),
+                status,
+                user.getSubscriptionCurrentPeriodEnd());
     }
 
     /**

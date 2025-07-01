@@ -96,21 +96,38 @@ public class DashboardController {
     }
 
     @GetMapping
-    public String dashboard(@AuthenticationPrincipal User user, Model model) {
+    public String dashboard(@AuthenticationPrincipal User user,
+            Model model,
+            @RequestParam(value = "payment", required = false) String paymentStatus) {
         model.addAttribute("pageTitle", "Dashboard - Najdi Byt");
 
-        // Fetch user with eagerly loaded preferences to avoid
-        // LazyInitializationException
-        User userWithPreferences = userService.findByIdWithPreferences(user.getId())
+        // If payment=success parameter is present, add a success message
+        if ("success".equals(paymentStatus)) {
+            model.addAttribute("successMessage", "Your subscription has been activated successfully!");
+            log.info("Payment success detected for user {}", user.getEmail());
+        }
+
+        // Always fetch fresh user data from database to get latest subscription status
+        // This ensures we have the most up-to-date subscription information after
+        // payment
+        User freshUserData = userService.findByIdWithPreferences(user.getId())
                 .orElse(user);
 
-        model.addAttribute("user", userWithPreferences);
-        model.addAttribute("hasCookieConsent", userWithPreferences.hasCookieConsent());
+        // Log subscription status for debugging
+        log.info("User {} subscription status: {}, hasActiveSubscription: {}, subscriptionId: {}, periodEnd: {}",
+                freshUserData.getEmail(),
+                freshUserData.getSubscriptionStatus(),
+                freshUserData.hasActiveSubscription(),
+                freshUserData.getSubscriptionId(),
+                freshUserData.getSubscriptionCurrentPeriodEnd());
+
+        model.addAttribute("user", freshUserData);
+        model.addAttribute("hasCookieConsent", freshUserData.hasCookieConsent());
 
         // Add dashboard statistics
         model.addAttribute("hasPreferences",
-                userWithPreferences.getPreferredFlatTypes() != null
-                        && !userWithPreferences.getPreferredFlatTypes().isEmpty());
+                freshUserData.getPreferredFlatTypes() != null
+                        && !freshUserData.getPreferredFlatTypes().isEmpty());
 
         return "dashboard/index";
     }
