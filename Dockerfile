@@ -41,6 +41,11 @@ RUN apk add --no-cache tzdata && \
     ln -snf /usr/share/zoneinfo/$TZ /etc/localtime && \
     echo $TZ > /etc/timezone
 
+# Create logs directory with proper permissions
+RUN mkdir -p /app/logs && \
+    chown -R appuser:appuser /app/logs && \
+    chmod 755 /app/logs
+
 # Copy layers from the extract stage in order of least frequently changed
 COPY --from=layers /extract/dependencies/ ./
 COPY --from=layers /extract/spring-boot-loader/ ./
