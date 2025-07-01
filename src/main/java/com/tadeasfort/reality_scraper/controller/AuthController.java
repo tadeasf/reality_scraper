@@ -12,6 +12,8 @@ import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.MessageSource;
+import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -31,6 +33,7 @@ public class AuthController {
 
     private final UserService userService;
     private final StripeService stripeService;
+    private final MessageSource messageSource;
 
     @GetMapping("/login")
     public String loginPage(@RequestParam(value = "error", required = false) String error,
@@ -57,14 +60,19 @@ public class AuthController {
             if (message != null && !message.trim().isEmpty()) {
                 model.addAttribute("error", message);
             } else {
-                model.addAttribute("error", "Invalid email or password. Please try again.");
+                String errorMessage = messageSource.getMessage("auth.login.invalid", null,
+                        LocaleContextHolder.getLocale());
+                model.addAttribute("error", errorMessage);
             }
         }
         if (logout != null) {
-            model.addAttribute("message", "You have been logged out successfully.");
+            String logoutMessage = messageSource.getMessage("auth.login.logout", null, LocaleContextHolder.getLocale());
+            model.addAttribute("message", logoutMessage);
         }
         if (verified != null) {
-            model.addAttribute("success", "Email verified successfully! You can now log in.");
+            String verifiedMessage = messageSource.getMessage("auth.verify.success", null,
+                    LocaleContextHolder.getLocale());
+            model.addAttribute("success", verifiedMessage);
         }
         if (success != null) {
             model.addAttribute("success", success);
@@ -113,14 +121,16 @@ public class AuthController {
         try {
             userService.registerUser(registrationDto);
 
+            String successMessage = messageSource.getMessage("auth.register.success", null,
+                    LocaleContextHolder.getLocale());
+
             if (isHtmxRequest) {
                 // For HTMX requests, use HX-Redirect header to trigger client-side redirect
                 response.setHeader("HX-Redirect",
-                        "/auth/login?success=Registration successful! Please check your email to verify your account before signing in.");
+                        "/auth/login?success=" + successMessage);
                 return new ModelAndView();
             } else {
-                redirectAttributes.addFlashAttribute("success",
-                        "Registration successful! Please check your email to verify your account before signing in.");
+                redirectAttributes.addFlashAttribute("success", successMessage);
                 return new ModelAndView("redirect:/auth/login");
             }
 
@@ -206,7 +216,9 @@ public class AuthController {
     public ModelAndView resendVerification(@RequestParam("email") String email, Model model) {
         try {
             userService.resendVerificationEmail(email);
-            model.addAttribute("success", "Verification email sent! Please check your inbox.");
+            String successMessage = messageSource.getMessage("auth.verify.email.sent", null,
+                    LocaleContextHolder.getLocale());
+            model.addAttribute("success", successMessage);
             return new ModelAndView("fragments/messages :: success-message");
         } catch (Exception e) {
             log.error("Failed to resend verification email", e);
@@ -325,7 +337,9 @@ public class AuthController {
         try {
             boolean reset = userService.resetPassword(token, newPassword);
             if (reset) {
-                redirectAttributes.addFlashAttribute("success", "Password reset successfully! You can now log in.");
+                String successMessage = messageSource.getMessage("auth.reset.success", null,
+                        LocaleContextHolder.getLocale());
+                redirectAttributes.addFlashAttribute("success", successMessage);
                 return "redirect:/auth/login";
             } else {
                 model.addAttribute("error", "Invalid or expired password reset token.");

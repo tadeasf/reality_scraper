@@ -126,6 +126,22 @@
                         </p>
                     </div>
                 </div>
+
+                <!-- Free Trial Highlight -->
+                <div sec:authorize="!isAuthenticated()"
+                    class="mt-12 bg-blue-50 dark:bg-blue-900/20 p-6 border-l-4 border-blue-500">
+                    <div class="flex items-center">
+                        <div class="text-3xl mr-4">🎁</div>
+                        <div>
+                            <h3 class="text-xl font-semibold text-gray-900 dark:text-white mb-1"
+                                th:text="#{pricing.trial.section.title}">Free 24-Hour Trial</h3>
+                            <p class="text-gray-600 dark:text-gray-300" th:text="#{subscription.trial.eligible}">
+                                You're eligible for a 24-hour free trial! Your trial will start automatically when you
+                                set your apartment preferences.
+                            </p>
+                        </div>
+                    </div>
+                </div>
             </div>
         </section>
 
@@ -218,6 +234,15 @@
                 <p class="text-xl text-blue-100 mb-8" th:text="#{index.cta.subtitle}">
                     Join thousands of users who found their perfect home in Prague
                 </p>
+
+                <!-- Free Trial Highlight -->
+                <div sec:authorize="!isAuthenticated()" class="bg-white/10 p-4 mb-8 inline-block">
+                    <p class="text-white text-lg">
+                        <span class="font-bold">🎁</span> <span th:text="#{subscription.trial.eligible}">You're eligible
+                            for a 24-hour free trial! Your trial will start automatically when you set your apartment
+                            preferences.</span>
+                    </p>
+                </div>
 
                 <!-- CTAs for anonymous users -->
                 <div sec:authorize="!isAuthenticated()" class="space-x-4">

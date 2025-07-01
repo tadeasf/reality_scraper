@@ -6,8 +6,10 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.MessageSource;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
@@ -33,6 +35,9 @@ public class SecurityConfig {
 
         @Autowired
         private UserService userService;
+
+        @Autowired
+        private MessageSource messageSource;
 
         @Value("${app.base-url}")
         private String baseUrl;
@@ -81,12 +86,14 @@ public class SecurityConfig {
                                         AuthenticationException exception) throws IOException, ServletException {
 
                                 String email = request.getParameter("email");
-                                String errorMessage = "Invalid email or password. Please try again.";
+                                String errorMessage = messageSource.getMessage("auth.login.invalid", null,
+                                                LocaleContextHolder.getLocale());
 
                                 // Check if this is an unverified email case
                                 if (email != null && !email.trim().isEmpty()) {
                                         if (userService.isUserUnverified(email.toLowerCase().trim())) {
-                                                errorMessage = "Please verify your email address before signing in. Check your inbox for the verification link.";
+                                                errorMessage = messageSource.getMessage("auth.login.unverified", null,
+                                                                LocaleContextHolder.getLocale());
                                         }
                                 }
 
