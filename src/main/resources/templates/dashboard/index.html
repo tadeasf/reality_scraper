@@ -197,7 +197,7 @@
 
                     <!-- Trial Period -->
                     <div
-                        th:if="${user.subscriptionStatus?.name() == 'TRIAL' && !user.subscriptionStatus?.name() == 'ACTIVE'}">
+                        th:if="${user.subscriptionStatus?.name() == 'TRIAL' && user.subscriptionStatus?.name() != 'ACTIVE'}">
                         <div th:if="${user.isInTrialPeriod()}">
                             <p class="text-sm text-orange-600 mb-2" th:text="#{subscription.trial.active}">🎉 Free Trial
                                 Active</p>
