@@ -49,9 +49,12 @@ USER appuser
 # Set JVM options for containers
 ENV JAVA_OPTS="-XX:+UseContainerSupport -XX:MaxRAMPercentage=75.0 -XX:+UseG1GC -Djava.security.egd=file:/dev/./urandom"
 
+# Explicitly expose port 8080 for Fly.io
+EXPOSE 8080
+
 # Health check
 HEALTHCHECK --interval=60s --timeout=5s --start-period=60s --retries=3 \
-  CMD wget -q -O /dev/null http://localhost:10583/actuator/health || exit 1
+  CMD wget -q -O /dev/null http://localhost:8080/actuator/health || exit 1
 
 # Run the application
 ENTRYPOINT exec java $JAVA_OPTS -jar /app/app.jar 
