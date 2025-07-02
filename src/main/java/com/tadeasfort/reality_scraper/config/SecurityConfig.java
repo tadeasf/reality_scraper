@@ -207,7 +207,7 @@ public class SecurityConfig {
                                 .authorizeHttpRequests(authz -> authz
                                                 // Public endpoints
                                                 .requestMatchers("/", "/home", "/about", "/contact", "/privacy",
-                                                                "/help")
+                                                                "/help", "/pricing")
                                                 .permitAll()
                                                 .requestMatchers("/auth/login", "/auth/register",
                                                                 "/auth/forgot-password")

@@ -377,12 +377,12 @@
 
                     <a th:if="${directPortalUrl != null}" th:href="${directPortalUrl}" target="_blank"
                         class="flex items-center space-x-3 p-4 border border-gray-200 hover:bg-gray-50 transition-colors">
-                        <span class="font-medium">Spravovat předplatné</span>
+                        <span class="font-medium" th:text="#{subscription.manage}">Manage Subscription</span>
                     </a>
 
-                    <a th:if="${directPortalUrl == null}" th:href="@{/manage-subscription}"
+                    <a th:if="${directPortalUrl == null}" th:href="@{/subscription/manage}"
                         class="flex items-center space-x-3 p-4 border border-gray-200 hover:bg-gray-50 transition-colors">
-                        <span class="font-medium">Spravovat předplatné</span>
+                        <span class="font-medium" th:text="#{subscription.manage}">Manage Subscription</span>
                     </a>
                 </div>
             </div>
