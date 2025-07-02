@@ -7,6 +7,7 @@ import jakarta.mail.internet.MimeMessage;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.mail.javamail.JavaMailSenderImpl;
@@ -15,6 +16,7 @@ import org.thymeleaf.TemplateEngine;
 import org.thymeleaf.context.Context;
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Locale;
 
 @Service
 @RequiredArgsConstructor
@@ -35,7 +37,10 @@ public class EmailService {
         try {
             log.info("Attempting to send verification email to: {}", toEmail);
 
-            Context context = new Context();
+            // Get the current locale from the LocaleContextHolder
+            Locale locale = LocaleContextHolder.getLocale();
+
+            Context context = new Context(locale);
             context.setVariable("firstName", firstName);
             context.setVariable("verificationUrl", baseUrl + "/auth/verify-email?token=" + verificationToken);
             context.setVariable("baseUrl", baseUrl);
@@ -55,7 +60,10 @@ public class EmailService {
         try {
             log.info("Attempting to send password reset email to: {}", toEmail);
 
-            Context context = new Context();
+            // Get the current locale from the LocaleContextHolder
+            Locale locale = LocaleContextHolder.getLocale();
+
+            Context context = new Context(locale);
             context.setVariable("firstName", firstName);
             context.setVariable("resetUrl", baseUrl + "/auth/reset-password?token=" + resetToken);
             context.setVariable("baseUrl", baseUrl);
@@ -75,7 +83,10 @@ public class EmailService {
         try {
             log.info("Attempting to send welcome email to: {}", toEmail);
 
-            Context context = new Context();
+            // Get the current locale from the LocaleContextHolder
+            Locale locale = LocaleContextHolder.getLocale();
+
+            Context context = new Context(locale);
             context.setVariable("firstName", firstName);
             context.setVariable("loginUrl", baseUrl + "/auth/login");
             context.setVariable("baseUrl", baseUrl);
@@ -256,7 +267,10 @@ public class EmailService {
         try {
             log.info("Attempting to send support request email from: {} to support", email);
 
-            Context context = new Context();
+            // Get the current locale from the LocaleContextHolder
+            Locale locale = LocaleContextHolder.getLocale();
+
+            Context context = new Context(locale);
             context.setVariable("name", name);
             context.setVariable("email", email);
             context.setVariable("category", category);
@@ -266,6 +280,7 @@ public class EmailService {
 
             String htmlContent = templateEngine.process("emails/support-request", context);
 
+            // Use localized subject from message properties
             String emailSubject = String.format("[Support] %s - %s", category, subject);
 
             // Send to support email

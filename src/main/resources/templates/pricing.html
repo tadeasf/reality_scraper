@@ -25,9 +25,13 @@
             <div class="container mx-auto px-4">
                 <div class="grid md:grid-cols-3 gap-8 max-w-6xl mx-auto">
                     <!-- Free Trial -->
-                    <div
-                        class="bg-white dark:bg-gray-800 rounded-lg shadow-lg overflow-hidden border-2 border-blue-500">
-                        <div class="p-6 bg-blue-50 dark:bg-blue-900/20">
+                    <div th:with="isLoggedIn=${#authorization.expression('isAuthenticated()')}, 
+                                  isTrialEligible=${user != null && user.emailVerified && user.subscriptionStatus.name() == 'NONE'},
+                                  hasActiveSubscription=${user != null && user.hasActiveSubscription()}"
+                        class="bg-white dark:bg-gray-800 rounded-lg shadow-lg overflow-hidden border-2"
+                        th:classappend="${(isLoggedIn && !isTrialEligible) ? 'border-gray-300 opacity-70' : 'border-blue-500'}">
+                        <div class="p-6 bg-blue-50 dark:bg-blue-900/20"
+                            th:classappend="${(isLoggedIn && !isTrialEligible) ? 'opacity-70' : ''}">
                             <h3 class="text-2xl font-bold text-blue-600 dark:text-blue-400"
                                 th:text="#{pricing.trial.title}">Free Trial</h3>
                             <div class="mt-4 flex items-baseline">
@@ -38,7 +42,7 @@
                                 Try our full service free for 24 hours
                             </p>
                         </div>
-                        <div class="p-6">
+                        <div class="p-6" th:classappend="${(isLoggedIn && !isTrialEligible) ? 'opacity-70' : ''}">
                             <ul class="space-y-4">
                                 <li class="flex items-start">
                                     <svg class="h-6 w-6 text-green-500 flex-shrink-0" fill="none" viewBox="0 0 24 24"
@@ -75,11 +79,32 @@
                                 </li>
                             </ul>
                             <div class="mt-8">
-                                <a th:href="@{/auth/register}"
+                                <!-- Not logged in: Show register link -->
+                                <a th:if="${!isLoggedIn}" th:href="@{/auth/register}"
                                     class="block w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded text-center transition duration-300"
                                     th:text="#{pricing.trial.button}">
                                     Start Free Trial
                                 </a>
+
+                                <!-- Logged in, eligible for trial: Show preferences link -->
+                                <a th:if="${isLoggedIn && isTrialEligible}" th:href="@{/dashboard/preferences}"
+                                    class="block w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded text-center transition duration-300"
+                                    th:text="#{index.hero.preferences}">
+                                    Set Preferences
+                                </a>
+
+                                <!-- Logged in, not eligible: Show disabled button with explanation -->
+                                <div th:if="${isLoggedIn && !isTrialEligible}" class="text-center">
+                                    <button disabled
+                                        class="block w-full bg-gray-400 text-white font-bold py-3 px-4 rounded text-center cursor-not-allowed"
+                                        th:text="${hasActiveSubscription ? #{subscription.active} : #{subscription.trial.expired}}">
+                                        Trial Expired
+                                    </button>
+                                    <p class="text-xs text-gray-500 mt-2"
+                                        th:text="${hasActiveSubscription ? #{subscription.active.description} : #{subscription.trial.expired.description}}">
+                                        Your free trial has ended.
+                                    </p>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -93,7 +118,7 @@
                             <div class="mt-4 flex items-baseline">
                                 <span class="text-5xl font-extrabold">500 Kč</span>
                                 <span class="ml-2 text-xl text-gray-500 dark:text-gray-400"
-                                    th:text="#{pricing.monthly.period}">/měsíc</span>
+                                    th:text="#{pricing.monthly.period}">/month</span>
                             </div>
                             <p class="mt-2 text-sm text-gray-500 dark:text-gray-400"
                                 th:text="#{pricing.monthly.price.eur}">
@@ -150,11 +175,21 @@
                                 </li>
                             </ul>
                             <div class="mt-8">
-                                <a th:href="@{/subscription/checkout?plan=monthly}"
+                                <!-- Not logged in: Show register link -->
+                                <a th:if="${!isLoggedIn}" th:href="@{/auth/register}"
                                     class="block w-full bg-gray-800 hover:bg-gray-900 dark:bg-gray-700 dark:hover:bg-gray-600 text-white font-bold py-3 px-4 rounded text-center transition duration-300"
-                                    th:text="#{pricing.monthly.button}">
-                                    Subscribe Monthly
+                                    th:text="#{nav.register}">
+                                    Sign Up
                                 </a>
+
+                                <!-- Logged in: Show checkout button -->
+                                <form th:if="${isLoggedIn}" th:action="@{/subscription/checkout/monthly}" method="post">
+                                    <button type="submit"
+                                        class="w-full bg-gray-800 hover:bg-gray-900 dark:bg-gray-700 dark:hover:bg-gray-600 text-white font-bold py-3 px-4 rounded text-center transition duration-300"
+                                        th:text="#{pricing.monthly.button}">
+                                        Subscribe Monthly
+                                    </button>
+                                </form>
                             </div>
                         </div>
                     </div>
@@ -172,7 +207,7 @@
                             <div class="mt-4 flex items-baseline">
                                 <span class="text-5xl font-extrabold">5000 Kč</span>
                                 <span class="ml-2 text-xl text-gray-500 dark:text-gray-400"
-                                    th:text="#{pricing.yearly.period}">/rok</span>
+                                    th:text="#{pricing.yearly.period}">/year</span>
                             </div>
                             <p class="mt-2 text-sm text-gray-500 dark:text-gray-400"
                                 th:text="#{pricing.yearly.price.eur}">
@@ -220,11 +255,21 @@
                                 </li>
                             </ul>
                             <div class="mt-8">
-                                <a th:href="@{/subscription/checkout?plan=yearly}"
+                                <!-- Not logged in: Show register link -->
+                                <a th:if="${!isLoggedIn}" th:href="@{/auth/register}"
                                     class="block w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-4 rounded text-center transition duration-300"
-                                    th:text="#{pricing.yearly.button}">
-                                    Subscribe Yearly
+                                    th:text="#{nav.register}">
+                                    Sign Up
                                 </a>
+
+                                <!-- Logged in: Show checkout button -->
+                                <form th:if="${isLoggedIn}" th:action="@{/subscription/checkout/yearly}" method="post">
+                                    <button type="submit"
+                                        class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-4 rounded text-center transition duration-300"
+                                        th:text="#{pricing.yearly.button}">
+                                        Subscribe Yearly
+                                    </button>
+                                </form>
                             </div>
                         </div>
                     </div>
@@ -243,8 +288,8 @@
                             you
                             monitor?</h3>
                         <p class="text-gray-600 dark:text-gray-300" th:text="#{help.faq.websites.answer}">
-                            We currently monitor 5 major Czech real estate platforms: Sreality.cz, iDNES Reality,
-                            eReality.cz, Byty.cz, and Bezrealitky.cz. This covers both agency listings and private
+                            We currently monitor 5 major Czech real estate platforms: Sreality.cz, Bezrealitky.cz,
+                            eReality.cz, Byty.cz, and iDNES Reality. This covers both agency listings and private
                             rentals.
                         </p>
                     </div>
@@ -285,20 +330,39 @@
                     Start with a 24-hour free trial, then choose a subscription plan that works for you
                 </p>
                 <div class="flex flex-col sm:flex-row justify-center gap-4">
-                    <a th:href="@{/auth/register}"
+                    <!-- Not logged in: Show register link -->
+                    <a th:if="${!isLoggedIn}" th:href="@{/auth/register}"
                         class="bg-white text-blue-600 hover:bg-blue-50 font-bold py-3 px-8 rounded-lg text-lg transition duration-300"
                         th:text="#{index.cta.start.free}">
                         Start Free Trial
                     </a>
-                    <a th:if="${#authorization.expression('isAuthenticated()')}" th:href="@{/dashboard}"
-                        class="bg-blue-700 hover:bg-blue-800 text-white font-bold py-3 px-8 rounded-lg text-lg transition duration-300"
+
+                    <!-- Logged in, eligible for trial: Show preferences link -->
+                    <a th:if="${isLoggedIn && isTrialEligible}" th:href="@{/dashboard/preferences}"
+                        class="bg-white text-blue-600 hover:bg-blue-50 font-bold py-3 px-8 rounded-lg text-lg transition duration-300"
+                        th:text="#{index.hero.preferences}">
+                        Set Preferences
+                    </a>
+
+                    <!-- Logged in, not eligible for trial: Show dashboard link -->
+                    <a th:if="${isLoggedIn && !isTrialEligible}" th:href="@{/dashboard}"
+                        class="bg-white text-blue-600 hover:bg-blue-50 font-bold py-3 px-8 rounded-lg text-lg transition duration-300"
                         th:text="#{index.hero.dashboard}">
                         Go to Dashboard
                     </a>
-                    <a th:unless="${#authorization.expression('isAuthenticated()')}" th:href="@{/auth/login}"
+
+                    <!-- Not logged in: Show login link -->
+                    <a th:if="${!isLoggedIn}" th:href="@{/auth/login}"
                         class="bg-blue-700 hover:bg-blue-800 text-white font-bold py-3 px-8 rounded-lg text-lg transition duration-300"
                         th:text="#{nav.login}">
                         Sign In
+                    </a>
+
+                    <!-- Logged in: Show dashboard link -->
+                    <a th:if="${isLoggedIn}" th:href="@{/dashboard}"
+                        class="bg-blue-700 hover:bg-blue-800 text-white font-bold py-3 px-8 rounded-lg text-lg transition duration-300"
+                        th:text="#{index.hero.dashboard}">
+                        Go to Dashboard
                     </a>
                 </div>
             </div>

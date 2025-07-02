@@ -5,10 +5,14 @@ import com.tadeasfort.reality_scraper.model.User;
 import com.tadeasfort.reality_scraper.service.StripeService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.MessageSource;
+import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+import java.util.Locale;
 
 @Controller
 @RequestMapping("/subscription")
@@ -17,6 +21,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 public class SubscriptionController {
 
     private final StripeService stripeService;
+    private final MessageSource messageSource;
 
     /**
      * Create Stripe checkout session for monthly subscription
@@ -29,8 +34,12 @@ public class SubscriptionController {
             return "redirect:" + checkoutUrl;
         } catch (StripeException e) {
             log.error("Failed to create monthly checkout session for user {}: {}", user.getEmail(), e.getMessage());
-            redirectAttributes.addFlashAttribute("errorMessage",
-                    "Failed to create checkout session. Please try again.");
+
+            // Get localized error message
+            Locale locale = LocaleContextHolder.getLocale();
+            String errorMessage = messageSource.getMessage("subscription.checkout.failed", null, locale);
+
+            redirectAttributes.addFlashAttribute("errorMessage", errorMessage);
             return "redirect:/dashboard";
         }
     }
@@ -46,8 +55,12 @@ public class SubscriptionController {
             return "redirect:" + checkoutUrl;
         } catch (StripeException e) {
             log.error("Failed to create yearly checkout session for user {}: {}", user.getEmail(), e.getMessage());
-            redirectAttributes.addFlashAttribute("errorMessage",
-                    "Failed to create checkout session. Please try again.");
+
+            // Get localized error message
+            Locale locale = LocaleContextHolder.getLocale();
+            String errorMessage = messageSource.getMessage("subscription.checkout.failed", null, locale);
+
+            redirectAttributes.addFlashAttribute("errorMessage", errorMessage);
             return "redirect:/dashboard";
         }
     }
@@ -66,13 +79,21 @@ public class SubscriptionController {
             return "redirect:" + portalUrl;
         } catch (StripeException e) {
             log.error("Failed to create customer portal session for user {}: {}", user.getEmail(), e.getMessage());
-            redirectAttributes.addFlashAttribute("errorMessage",
-                    "Failed to access subscription management. Please try again.");
+
+            // Get localized error message
+            Locale locale = LocaleContextHolder.getLocale();
+            String errorMessage = messageSource.getMessage("subscription.portal.failed", null, locale);
+
+            redirectAttributes.addFlashAttribute("errorMessage", errorMessage);
             return "redirect:/dashboard/profile#subscription-management";
         } catch (IllegalStateException e) {
             log.error("User {} does not have a subscription to manage", user.getEmail());
-            redirectAttributes.addFlashAttribute("errorMessage",
-                    "You don't have an active subscription to manage.");
+
+            // Get localized error message
+            Locale locale = LocaleContextHolder.getLocale();
+            String errorMessage = messageSource.getMessage("subscription.no.active", null, locale);
+
+            redirectAttributes.addFlashAttribute("errorMessage", errorMessage);
             return "redirect:/dashboard/profile#subscription-management";
         }
     }
@@ -85,18 +106,30 @@ public class SubscriptionController {
             RedirectAttributes redirectAttributes) {
         try {
             if (user.getSubscriptionId() == null) {
-                redirectAttributes.addFlashAttribute("errorMessage", "No active subscription found to cancel.");
+                // Get localized error message
+                Locale locale = LocaleContextHolder.getLocale();
+                String errorMessage = messageSource.getMessage("subscription.no.active", null, locale);
+
+                redirectAttributes.addFlashAttribute("errorMessage", errorMessage);
                 return "redirect:/dashboard";
             }
 
             stripeService.cancelSubscription(user);
-            redirectAttributes.addFlashAttribute("successMessage",
-                    "Your subscription has been canceled. You will still have access until the end of your current billing period.");
+
+            // Get localized success message
+            Locale locale = LocaleContextHolder.getLocale();
+            String successMessage = messageSource.getMessage("subscription.cancel.success", null, locale);
+
+            redirectAttributes.addFlashAttribute("successMessage", successMessage);
             return "redirect:/dashboard";
         } catch (Exception e) {
             log.error("Failed to cancel subscription for user {}: {}", user.getEmail(), e.getMessage());
-            redirectAttributes.addFlashAttribute("errorMessage",
-                    "Failed to cancel subscription. Please try again or contact support.");
+
+            // Get localized error message
+            Locale locale = LocaleContextHolder.getLocale();
+            String errorMessage = messageSource.getMessage("subscription.cancel.failed", null, locale);
+
+            redirectAttributes.addFlashAttribute("errorMessage", errorMessage);
             return "redirect:/dashboard";
         }
     }

@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Žádost o podporu - Najdi Byt</title>
+    <title th:text="#{email.support.title('Najdi Byt')}">Support Request - Najdi Byt</title>
     <style>
         body {
             font-family: Arial, sans-serif;
@@ -79,51 +79,52 @@
 
 <body>
     <div class="header">
-        <h1>🎫 Nová žádost o podporu</h1>
-        <p>Systém podpory Najdi Byt</p>
+        <h1 th:text="#{email.support.header}">🎫 New Support Request</h1>
+        <p th:text="#{email.support.system}">Najdi Byt Support System</p>
     </div>
 
     <div class="content">
         <div class="field">
-            <div class="field-label">Od:</div>
-            <div class="field-value" th:text="${name} + ' (' + ${email} + ')'">Jméno zákazníka (email@example.com)</div>
+            <div class="field-label" th:text="#{email.support.from}">From:</div>
+            <div class="field-value" th:text="${name} + ' (' + ${email} + ')'">Customer Name (email@example.com)</div>
         </div>
 
         <div class="field">
-            <div class="field-label">Kategorie:</div>
+            <div class="field-label" th:text="#{email.support.category}">Category:</div>
             <div class="field-value">
-                <span class="category-badge" th:text="${category}">Kategorie</span>
+                <span class="category-badge" th:text="${category}">Category</span>
             </div>
         </div>
 
         <div class="field">
-            <div class="field-label">Předmět:</div>
-            <div class="field-value" th:text="${subject}">Předmět zprávy</div>
+            <div class="field-label" th:text="#{email.support.subject.label}">Subject:</div>
+            <div class="field-value" th:text="${subject}">Message subject</div>
         </div>
 
         <div class="field">
-            <div class="field-label">Zpráva:</div>
-            <div class="message-content" th:text="${message}">Obsah zprávy zákazníka...</div>
+            <div class="field-label" th:text="#{email.support.message.label}">Message:</div>
+            <div class="message-content" th:text="${message}">Customer message content...</div>
         </div>
 
         <div class="field">
-            <div class="field-label">Požadované akce:</div>
+            <div class="field-label" th:text="#{email.support.actions}">Actions Required:</div>
             <div class="field-value">
                 <ul>
-                    <li>Odpovědět zákazníkovi na: <strong th:text="${email}">email-zákazníka</strong></li>
-                    <li>Přezkoumat a vyřešit problém</li>
-                    <li>V případě potřeby aktualizovat interní dokumentaci</li>
+                    <li><span th:text="#{email.support.reply}">Reply to customer at:</span> <strong
+                            th:text="${email}">customer-email</strong></li>
+                    <li th:text="#{email.support.review}">Review and resolve the issue</li>
+                    <li th:text="#{email.support.update}">Update internal documentation if needed</li>
                 </ul>
             </div>
         </div>
     </div>
 
     <div class="footer">
-        <p><strong>Tým podpory Najdi Byt</strong></p>
-        <p>Tento tiket byl odeslán prostřednictvím Centra nápovědy Najdi Byt</p>
+        <p><strong th:text="#{email.support.team}">Najdi Byt Support Team</strong></p>
+        <p th:text="#{email.support.submitted}">This ticket was submitted through the Najdi Byt Help Center</p>
         <p th:text="${baseUrl}">https://realityscraper.com</p>
-        <p><small>Časové razítko: <span
-                    th:text="${#dates.format(#dates.createNow(), 'dd.MM.yyyy HH:mm:ss')}">Nyní</span></small></p>
+        <p><small><span th:text="#{email.support.timestamp}">Timestamp:</span> <span
+                    th:text="${#dates.format(#dates.createNow(), 'dd.MM.yyyy HH:mm:ss')}">Now</span></small></p>
     </div>
 </body>
 
