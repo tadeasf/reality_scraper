@@ -125,8 +125,21 @@ public class MainController {
 
         if (user != null) {
             model.addAttribute("hasCookieConsent", user.hasCookieConsent());
+
+            // Add user authentication and subscription status
+            model.addAttribute("isLoggedIn", true);
+            model.addAttribute("hasActiveSubscription", user.hasActiveSubscription());
+            model.addAttribute("isTrialEligible",
+                    user.getSubscriptionStatus() == User.SubscriptionStatus.NONE && user.isEmailVerified());
+            model.addAttribute("isTrialActive", user.isInTrialPeriod());
         } else {
             model.addAttribute("hasCookieConsent", false);
+
+            // Add authentication status for non-logged in users
+            model.addAttribute("isLoggedIn", false);
+            model.addAttribute("hasActiveSubscription", false);
+            model.addAttribute("isTrialEligible", false);
+            model.addAttribute("isTrialActive", false);
         }
 
         // Add directPortalUrl for subscription management

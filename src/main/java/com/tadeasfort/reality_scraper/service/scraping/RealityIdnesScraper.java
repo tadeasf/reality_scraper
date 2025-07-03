@@ -77,19 +77,27 @@ public class RealityIdnesScraper {
 
         StringBuilder url = new StringBuilder(BASE_URL + SEARCH_PATH);
 
-        // Build price range part of URL
-        if (minPrice != null && maxPrice != null) {
-            url.append("nad-").append(minPrice.intValue())
-                    .append("-do-").append(maxPrice.intValue())
-                    .append("-za-mesic/");
-        } else if (minPrice != null) {
-            url.append("nad-").append(minPrice.intValue()).append("-za-mesic/");
-        } else if (maxPrice != null) {
-            url.append("do-").append(maxPrice.intValue()).append("-za-mesic/");
+        // Add price range in path (iDNES format: nad-10000-do-50000-za-mesic)
+        if (minPrice != null || maxPrice != null) {
+            if (minPrice != null && maxPrice != null) {
+                url.append("nad-").append(minPrice.intValue()).append("-do-").append(maxPrice.intValue())
+                        .append("-za-mesic/");
+            } else if (minPrice != null) {
+                url.append("nad-").append(minPrice.intValue()).append("-za-mesic/");
+            } else if (maxPrice != null) {
+                url.append("do-").append(maxPrice.intValue()).append("-za-mesic/");
+            }
         }
 
-        // Always search in Prague
-        url.append("praha/");
+        // Add location - prefer single district if provided, otherwise use "praha"
+        if (districts != null && !districts.isEmpty()) {
+            // For now, use the first district
+            User.PragueDistrict district = districts.iterator().next();
+            url.append("praha-").append(district.ordinal() + 1).append("/");
+        } else {
+            // Default to all Prague
+            url.append("praha/");
+        }
 
         // Build query parameters
         List<String> params = new ArrayList<>();
