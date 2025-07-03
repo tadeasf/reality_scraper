@@ -49,7 +49,7 @@ public class RealityIdnesScraper {
     // RealityIdnes flat type parameter mappings
     private static final Map<User.FlatType, String> FLAT_TYPE_MAPPING = new HashMap<>() {
         {
-            put(User.FlatType.ONE_ROOM, "1");
+            // Note: ONE_ROOM (1+0) is not supported by iDNES Reality, so it's omitted
             put(User.FlatType.ONE_PLUS_KK, "1k");
             put(User.FlatType.ONE_PLUS_ONE, "11");
             put(User.FlatType.TWO_PLUS_KK, "2k");
@@ -115,8 +115,10 @@ public class RealityIdnesScraper {
             }
         }
 
-        // Add page parameter
-        params.add("page=1");
+        // Add page parameter - but only for page 2 and beyond (iDNES uses no param for
+        // page 1, page=1 for page 2, etc.)
+        // This is handled in updatePageInUrl method, so we don't add it here for the
+        // base URL
 
         if (!params.isEmpty()) {
             url.append("?").append(String.join("&", params));
@@ -946,7 +948,6 @@ public class RealityIdnesScraper {
         String normalized = flatTypeStr.toLowerCase().trim();
 
         return switch (normalized) {
-            case "1+0" -> User.FlatType.ONE_ROOM;
             case "1+kk" -> User.FlatType.ONE_PLUS_KK;
             case "1+1" -> User.FlatType.ONE_PLUS_ONE;
             case "2+kk" -> User.FlatType.TWO_PLUS_KK;
@@ -1034,11 +1035,24 @@ public class RealityIdnesScraper {
      * Update page number in URL
      */
     private String updatePageInUrl(String url, int page) {
-        if (url.contains("page=")) {
-            return url.replaceAll("page=\\d+", "page=" + page);
+        // iDNES Reality pagination:
+        // Page 1: no page parameter
+        // Page 2: page=1
+        // Page 3: page=2
+        // etc.
+
+        if (page == 1) {
+            // First page should not have page parameter - remove it if present
+            return url.replaceAll("[&?]page=\\d+", "");
         } else {
-            String separator = url.contains("?") ? "&" : "?";
-            return url + separator + "page=" + page;
+            // For page 2 and beyond, use page=(actualPage-1)
+            int pageParam = page - 1;
+            if (url.contains("page=")) {
+                return url.replaceAll("page=\\d+", "page=" + pageParam);
+            } else {
+                String separator = url.contains("?") ? "&" : "?";
+                return url + separator + "page=" + pageParam;
+            }
         }
     }
 }
