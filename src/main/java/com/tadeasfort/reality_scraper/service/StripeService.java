@@ -244,16 +244,24 @@ public class StripeService {
      * Map Stripe subscription status to our enum
      */
     private User.SubscriptionStatus mapStripeStatus(String stripeStatus) {
-        return switch (stripeStatus) {
-            case "active" -> User.SubscriptionStatus.ACTIVE;
-            case "past_due" -> User.SubscriptionStatus.PAST_DUE;
-            case "canceled" -> User.SubscriptionStatus.CANCELED;
-            case "unpaid" -> User.SubscriptionStatus.UNPAID;
-            case "incomplete" -> User.SubscriptionStatus.INCOMPLETE;
-            case "incomplete_expired" -> User.SubscriptionStatus.INCOMPLETE_EXPIRED;
-            case "trialing" -> User.SubscriptionStatus.TRIAL;
-            default -> User.SubscriptionStatus.NONE;
-        };
+        switch (stripeStatus) {
+            case "active":
+                return User.SubscriptionStatus.ACTIVE;
+            case "past_due":
+                return User.SubscriptionStatus.PAST_DUE;
+            case "canceled":
+                return User.SubscriptionStatus.CANCELED;
+            case "unpaid":
+                return User.SubscriptionStatus.UNPAID;
+            case "incomplete":
+                return User.SubscriptionStatus.INCOMPLETE;
+            case "incomplete_expired":
+                return User.SubscriptionStatus.INCOMPLETE_EXPIRED;
+            case "trialing":
+                return User.SubscriptionStatus.TRIAL;
+            default:
+                return User.SubscriptionStatus.NONE;
+        }
     }
 
     public String getWebhookSecret() {

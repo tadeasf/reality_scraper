@@ -17,6 +17,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -423,5 +424,35 @@ public class UserService implements UserDetailsService {
     private boolean hasValidPreferences(User user) {
         return (user.getPreferredFlatTypes() != null && !user.getPreferredFlatTypes().isEmpty()) ||
                 (user.getPreferredDistricts() != null && !user.getPreferredDistricts().isEmpty());
+    }
+
+    @Transactional
+    public boolean grantFreeSubscription(String email, int months) {
+        Optional<User> optionalUser = userRepository.findByEmail(email);
+
+        if (optionalUser.isEmpty()) {
+            return false;
+        }
+
+        User user = optionalUser.get();
+
+        // Set subscription status to ACTIVE
+        user.setSubscriptionStatus(User.SubscriptionStatus.ACTIVE);
+
+        // Set subscription period
+        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime endDate = now.plusMonths(months);
+
+        // Set subscription details
+        user.setSubscriptionCurrentPeriodEnd(endDate);
+        // Mark as free subscription with special ID
+        user.setSubscriptionId("free_subscription_" + now.toEpochSecond(ZoneOffset.UTC));
+        user.setSubscriptionPriceId("free_subscription");
+
+        // Save updated user
+        userRepository.save(user);
+
+        log.info("Granted free subscription to user {} until {}", user.getEmail(), endDate);
+        return true;
     }
 }

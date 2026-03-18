@@ -127,8 +127,8 @@ public class AuthController {
             if (isHtmxRequest) {
                 // For HTMX requests, use HX-Redirect header to trigger client-side redirect
                 response.setHeader("HX-Redirect",
-                        "/auth/login?success=" + successMessage);
-                return new ModelAndView();
+                        "/auth/login?success=" + java.net.URLEncoder.encode(successMessage, "UTF-8"));
+                return null; // Return null to prevent further template processing
             } else {
                 redirectAttributes.addFlashAttribute("success", successMessage);
                 return new ModelAndView("redirect:/auth/login");

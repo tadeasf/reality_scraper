@@ -4,6 +4,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" th:content="${_csrf?.token}" />
+    <meta name="csrf-header" th:content="${_csrf?.headerName}" />
     <title th:text="${pageTitle} ?: 'Registrace - Najdi Byt'">Registrace - Najdi Byt</title>
     <script src="https://cdn.tailwindcss.com/3.4.16"></script>
     <script src="https://unpkg.com/htmx.org@2.0.4"></script>
@@ -86,6 +88,22 @@
                 <form th:action="@{/auth/register}" method="post" class="mt-8 space-y-6" th:object="${registrationDto}"
                     hx-post="/auth/register" hx-target="#registration-form" hx-swap="outerHTML"
                     hx-indicator="#submit-spinner">
+
+                    <!-- Show error messages here at the top of the form -->
+                    <div th:if="${error}" class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 mb-4">
+                        <div class="flex">
+                            <div class="flex-shrink-0">
+                                <svg class="h-5 w-5 text-red-400" viewBox="0 0 20 20" fill="currentColor">
+                                    <path fill-rule="evenodd"
+                                        d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z"
+                                        clip-rule="evenodd" />
+                                </svg>
+                            </div>
+                            <div class="ml-3">
+                                <p class="text-sm font-medium" th:text="${error}"></p>
+                            </div>
+                        </div>
+                    </div>
 
                     <div class="space-y-4">
                         <!-- First Name -->
@@ -380,11 +398,28 @@
         // Initialize on page load
         document.addEventListener('DOMContentLoaded', function () {
             updateSubmitButton();
+
+            // Configure HTMX for CSRF protection
+            document.body.addEventListener('htmx:configRequest', function (evt) {
+                const csrfHeader = document.querySelector('meta[name="csrf-header"]')?.getAttribute('content');
+                const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+
+                if (csrfHeader && csrfToken && evt.detail.verb.toLowerCase() !== 'get') {
+                    evt.detail.headers[csrfHeader] = csrfToken;
+                }
+            });
         });
 
         // HTMX event listeners for better UX
         document.body.addEventListener('htmx:beforeRequest', function (event) {
             if (event.target.closest('form') && event.target.closest('form').id !== 'resend-form') {
+                // Clear any previous error messages
+                const messagesContainer = document.getElementById('messages-container');
+                if (messagesContainer) {
+                    messagesContainer.innerHTML = '';
+                }
+
+                // Show loading toast
                 showToast(/*[[#{common.loading}]]*/ 'Vytváříme váš účet...', 'info');
             }
         });
@@ -392,6 +427,23 @@
         document.body.addEventListener('htmx:responseError', function (event) {
             if (event.target.closest('form') && event.target.closest('form').id !== 'resend-form') {
                 showToast(/*[[#{message.error.general}]]*/ 'Něco se pokazilo. Zkuste to prosím znovu.', 'error');
+            }
+        });
+
+        document.body.addEventListener('htmx:beforeSwap', function (event) {
+            // Check if we're getting a redirect response
+            if (event.detail.xhr.getResponseHeader('HX-Redirect')) {
+                // Prevent the default swap
+                event.detail.shouldSwap = false;
+                // Redirect will be handled by htmx:afterRequest
+            }
+        });
+
+        document.body.addEventListener('htmx:afterRequest', function (event) {
+            // Handle redirect responses
+            const redirectTo = event.detail.xhr.getResponseHeader('HX-Redirect');
+            if (redirectTo) {
+                window.location.href = redirectTo;
             }
         });
     </script>

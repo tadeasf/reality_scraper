@@ -947,20 +947,22 @@ public class RealityIdnesScraper {
 
         String normalized = flatTypeStr.toLowerCase().trim();
 
-        return switch (normalized) {
-            case "1+kk" -> User.FlatType.ONE_PLUS_KK;
-            case "1+1" -> User.FlatType.ONE_PLUS_ONE;
-            case "2+kk" -> User.FlatType.TWO_PLUS_KK;
-            case "2+1" -> User.FlatType.TWO_PLUS_ONE;
-            case "3+kk" -> User.FlatType.THREE_PLUS_KK;
-            case "3+1" -> User.FlatType.THREE_PLUS_ONE;
-            case "4+kk" -> User.FlatType.FOUR_PLUS_KK;
-            case "4+1" -> User.FlatType.FOUR_PLUS_ONE;
-            case "5+kk" -> User.FlatType.FIVE_PLUS_KK;
-            case "5+1" -> User.FlatType.FIVE_PLUS_ONE;
-            case "6+kk", "6+1", "6+" -> User.FlatType.SIX_PLUS;
-            default -> null;
-        };
+        switch (normalized) {
+            case "1+kk": return User.FlatType.ONE_PLUS_KK;
+            case "1+1": return User.FlatType.ONE_PLUS_ONE;
+            case "2+kk": return User.FlatType.TWO_PLUS_KK;
+            case "2+1": return User.FlatType.TWO_PLUS_ONE;
+            case "3+kk": return User.FlatType.THREE_PLUS_KK;
+            case "3+1": return User.FlatType.THREE_PLUS_ONE;
+            case "4+kk": return User.FlatType.FOUR_PLUS_KK;
+            case "4+1": return User.FlatType.FOUR_PLUS_ONE;
+            case "5+kk": return User.FlatType.FIVE_PLUS_KK;
+            case "5+1": return User.FlatType.FIVE_PLUS_ONE;
+            case "6+kk":
+            case "6+1":
+            case "6+": return User.FlatType.SIX_PLUS;
+            default: return null;
+        }
     }
 
     /**
@@ -1000,31 +1002,31 @@ public class RealityIdnesScraper {
     private User.PragueDistrict parseDistrictNumber(String districtNumber) {
         try {
             int number = Integer.parseInt(districtNumber);
-            return switch (number) {
-                case 1 -> User.PragueDistrict.PRAGUE_1;
-                case 2 -> User.PragueDistrict.PRAGUE_2;
-                case 3 -> User.PragueDistrict.PRAGUE_3;
-                case 4 -> User.PragueDistrict.PRAGUE_4;
-                case 5 -> User.PragueDistrict.PRAGUE_5;
-                case 6 -> User.PragueDistrict.PRAGUE_6;
-                case 7 -> User.PragueDistrict.PRAGUE_7;
-                case 8 -> User.PragueDistrict.PRAGUE_8;
-                case 9 -> User.PragueDistrict.PRAGUE_9;
-                case 10 -> User.PragueDistrict.PRAGUE_10;
-                case 11 -> User.PragueDistrict.PRAGUE_11;
-                case 12 -> User.PragueDistrict.PRAGUE_12;
-                case 13 -> User.PragueDistrict.PRAGUE_13;
-                case 14 -> User.PragueDistrict.PRAGUE_14;
-                case 15 -> User.PragueDistrict.PRAGUE_15;
-                case 16 -> User.PragueDistrict.PRAGUE_16;
-                case 17 -> User.PragueDistrict.PRAGUE_17;
-                case 18 -> User.PragueDistrict.PRAGUE_18;
-                case 19 -> User.PragueDistrict.PRAGUE_19;
-                case 20 -> User.PragueDistrict.PRAGUE_20;
-                case 21 -> User.PragueDistrict.PRAGUE_21;
-                case 22 -> User.PragueDistrict.PRAGUE_22;
-                default -> null;
-            };
+            switch (number) {
+                case 1: return User.PragueDistrict.PRAGUE_1;
+                case 2: return User.PragueDistrict.PRAGUE_2;
+                case 3: return User.PragueDistrict.PRAGUE_3;
+                case 4: return User.PragueDistrict.PRAGUE_4;
+                case 5: return User.PragueDistrict.PRAGUE_5;
+                case 6: return User.PragueDistrict.PRAGUE_6;
+                case 7: return User.PragueDistrict.PRAGUE_7;
+                case 8: return User.PragueDistrict.PRAGUE_8;
+                case 9: return User.PragueDistrict.PRAGUE_9;
+                case 10: return User.PragueDistrict.PRAGUE_10;
+                case 11: return User.PragueDistrict.PRAGUE_11;
+                case 12: return User.PragueDistrict.PRAGUE_12;
+                case 13: return User.PragueDistrict.PRAGUE_13;
+                case 14: return User.PragueDistrict.PRAGUE_14;
+                case 15: return User.PragueDistrict.PRAGUE_15;
+                case 16: return User.PragueDistrict.PRAGUE_16;
+                case 17: return User.PragueDistrict.PRAGUE_17;
+                case 18: return User.PragueDistrict.PRAGUE_18;
+                case 19: return User.PragueDistrict.PRAGUE_19;
+                case 20: return User.PragueDistrict.PRAGUE_20;
+                case 21: return User.PragueDistrict.PRAGUE_21;
+                case 22: return User.PragueDistrict.PRAGUE_22;
+                default: return null;
+            }
         } catch (NumberFormatException e) {
             log.warn("Could not parse district number: {}", districtNumber);
             return null;

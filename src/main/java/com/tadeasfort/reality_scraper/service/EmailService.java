@@ -116,7 +116,8 @@ public class EmailService {
 
             log.debug("Sending email via SMTP to: {} from: {}", to, fromEmail);
 
-            if (mailSender instanceof JavaMailSenderImpl impl) {
+            if (mailSender instanceof JavaMailSenderImpl) {
+                JavaMailSenderImpl impl = (JavaMailSenderImpl) mailSender;
                 log.debug("SMTP Configuration - Host: {}, Port: {}, Username: {}",
                         impl.getHost(), impl.getPort(), impl.getUsername());
                 log.debug("JavaMailSender properties: {}", impl.getJavaMailProperties());

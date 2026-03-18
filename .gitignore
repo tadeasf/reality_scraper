@@ -37,3 +37,5 @@ build/
 env.txt
 app.log
 logs/
+.serena
+CLAUDE.md

@@ -741,31 +741,31 @@ public class SrealityScraper {
     private User.PragueDistrict parseDistrictNumber(String districtNumber) {
         try {
             int number = Integer.parseInt(districtNumber);
-            return switch (number) {
-                case 1 -> User.PragueDistrict.PRAGUE_1;
-                case 2 -> User.PragueDistrict.PRAGUE_2;
-                case 3 -> User.PragueDistrict.PRAGUE_3;
-                case 4 -> User.PragueDistrict.PRAGUE_4;
-                case 5 -> User.PragueDistrict.PRAGUE_5;
-                case 6 -> User.PragueDistrict.PRAGUE_6;
-                case 7 -> User.PragueDistrict.PRAGUE_7;
-                case 8 -> User.PragueDistrict.PRAGUE_8;
-                case 9 -> User.PragueDistrict.PRAGUE_9;
-                case 10 -> User.PragueDistrict.PRAGUE_10;
-                case 11 -> User.PragueDistrict.PRAGUE_11;
-                case 12 -> User.PragueDistrict.PRAGUE_12;
-                case 13 -> User.PragueDistrict.PRAGUE_13;
-                case 14 -> User.PragueDistrict.PRAGUE_14;
-                case 15 -> User.PragueDistrict.PRAGUE_15;
-                case 16 -> User.PragueDistrict.PRAGUE_16;
-                case 17 -> User.PragueDistrict.PRAGUE_17;
-                case 18 -> User.PragueDistrict.PRAGUE_18;
-                case 19 -> User.PragueDistrict.PRAGUE_19;
-                case 20 -> User.PragueDistrict.PRAGUE_20;
-                case 21 -> User.PragueDistrict.PRAGUE_21;
-                case 22 -> User.PragueDistrict.PRAGUE_22;
-                default -> null;
-            };
+            switch (number) {
+                case 1: return User.PragueDistrict.PRAGUE_1;
+                case 2: return User.PragueDistrict.PRAGUE_2;
+                case 3: return User.PragueDistrict.PRAGUE_3;
+                case 4: return User.PragueDistrict.PRAGUE_4;
+                case 5: return User.PragueDistrict.PRAGUE_5;
+                case 6: return User.PragueDistrict.PRAGUE_6;
+                case 7: return User.PragueDistrict.PRAGUE_7;
+                case 8: return User.PragueDistrict.PRAGUE_8;
+                case 9: return User.PragueDistrict.PRAGUE_9;
+                case 10: return User.PragueDistrict.PRAGUE_10;
+                case 11: return User.PragueDistrict.PRAGUE_11;
+                case 12: return User.PragueDistrict.PRAGUE_12;
+                case 13: return User.PragueDistrict.PRAGUE_13;
+                case 14: return User.PragueDistrict.PRAGUE_14;
+                case 15: return User.PragueDistrict.PRAGUE_15;
+                case 16: return User.PragueDistrict.PRAGUE_16;
+                case 17: return User.PragueDistrict.PRAGUE_17;
+                case 18: return User.PragueDistrict.PRAGUE_18;
+                case 19: return User.PragueDistrict.PRAGUE_19;
+                case 20: return User.PragueDistrict.PRAGUE_20;
+                case 21: return User.PragueDistrict.PRAGUE_21;
+                case 22: return User.PragueDistrict.PRAGUE_22;
+                default: return null;
+            }
         } catch (NumberFormatException e) {
             log.warn("Could not parse district number: {}", districtNumber);
             return null;
@@ -781,21 +781,22 @@ public class SrealityScraper {
 
         String normalized = flatTypeStr.toLowerCase().trim();
 
-        return switch (normalized) {
-            case "1+0" -> User.FlatType.ONE_ROOM;
-            case "1+kk" -> User.FlatType.ONE_PLUS_KK;
-            case "1+1" -> User.FlatType.ONE_PLUS_ONE;
-            case "2+kk" -> User.FlatType.TWO_PLUS_KK;
-            case "2+1" -> User.FlatType.TWO_PLUS_ONE;
-            case "3+kk" -> User.FlatType.THREE_PLUS_KK;
-            case "3+1" -> User.FlatType.THREE_PLUS_ONE;
-            case "4+kk" -> User.FlatType.FOUR_PLUS_KK;
-            case "4+1" -> User.FlatType.FOUR_PLUS_ONE;
-            case "5+kk" -> User.FlatType.FIVE_PLUS_KK;
-            case "5+1" -> User.FlatType.FIVE_PLUS_ONE;
-            case "6+", "6-a-vice" -> User.FlatType.SIX_PLUS;
-            default -> null;
-        };
+        switch (normalized) {
+            case "1+0": return User.FlatType.ONE_ROOM;
+            case "1+kk": return User.FlatType.ONE_PLUS_KK;
+            case "1+1": return User.FlatType.ONE_PLUS_ONE;
+            case "2+kk": return User.FlatType.TWO_PLUS_KK;
+            case "2+1": return User.FlatType.TWO_PLUS_ONE;
+            case "3+kk": return User.FlatType.THREE_PLUS_KK;
+            case "3+1": return User.FlatType.THREE_PLUS_ONE;
+            case "4+kk": return User.FlatType.FOUR_PLUS_KK;
+            case "4+1": return User.FlatType.FOUR_PLUS_ONE;
+            case "5+kk": return User.FlatType.FIVE_PLUS_KK;
+            case "5+1": return User.FlatType.FIVE_PLUS_ONE;
+            case "6+":
+            case "6-a-vice": return User.FlatType.SIX_PLUS;
+            default: return null;
+        }
     }
 
     /**
@@ -863,29 +864,30 @@ public class SrealityScraper {
     }
 
     private String mapDistrict(User.PragueDistrict district) {
-        return switch (district) {
-            case PRAGUE_1 -> "praha-1";
-            case PRAGUE_2 -> "praha-2";
-            case PRAGUE_3 -> "praha-3";
-            case PRAGUE_4 -> "praha-4";
-            case PRAGUE_5 -> "praha-5";
-            case PRAGUE_6 -> "praha-6";
-            case PRAGUE_7 -> "praha-7";
-            case PRAGUE_8 -> "praha-8";
-            case PRAGUE_9 -> "praha-9";
-            case PRAGUE_10 -> "praha-10";
-            case PRAGUE_11 -> "praha-11";
-            case PRAGUE_12 -> "praha-12";
-            case PRAGUE_13 -> "praha-13";
-            case PRAGUE_14 -> "praha-14";
-            case PRAGUE_15 -> "praha-15";
-            case PRAGUE_16 -> "praha-16";
-            case PRAGUE_17 -> "praha-17";
-            case PRAGUE_18 -> "praha-18";
-            case PRAGUE_19 -> "praha-19";
-            case PRAGUE_20 -> "praha-20";
-            case PRAGUE_21 -> "praha-21";
-            case PRAGUE_22 -> "praha-22";
-        };
+        switch (district) {
+            case PRAGUE_1: return "praha-1";
+            case PRAGUE_2: return "praha-2";
+            case PRAGUE_3: return "praha-3";
+            case PRAGUE_4: return "praha-4";
+            case PRAGUE_5: return "praha-5";
+            case PRAGUE_6: return "praha-6";
+            case PRAGUE_7: return "praha-7";
+            case PRAGUE_8: return "praha-8";
+            case PRAGUE_9: return "praha-9";
+            case PRAGUE_10: return "praha-10";
+            case PRAGUE_11: return "praha-11";
+            case PRAGUE_12: return "praha-12";
+            case PRAGUE_13: return "praha-13";
+            case PRAGUE_14: return "praha-14";
+            case PRAGUE_15: return "praha-15";
+            case PRAGUE_16: return "praha-16";
+            case PRAGUE_17: return "praha-17";
+            case PRAGUE_18: return "praha-18";
+            case PRAGUE_19: return "praha-19";
+            case PRAGUE_20: return "praha-20";
+            case PRAGUE_21: return "praha-21";
+            case PRAGUE_22: return "praha-22";
+            default: return null;
+        }
     }
 }
