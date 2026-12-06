@@ -229,8 +229,8 @@ public class SecurityConfig {
                                                                 "/v3/api-docs/**", "/swagger-resources/**")
                                                 .permitAll()
 
-                                                // Development endpoints (only available in dev profile)
-                                                .requestMatchers("/dev/**").permitAll()
+                                                // Development endpoints (send real e-mails, so admins only)
+                                                .requestMatchers("/dev/**").hasRole("ADMIN")
 
                                                 // API endpoints
                                                 .requestMatchers("/api/public/**").permitAll()

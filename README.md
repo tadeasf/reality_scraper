@@ -61,7 +61,7 @@ Detailed documentation is available in the `docs/` directory:
 - [Development Guide](docs/DEVELOPMENT.md) - Setup, quality improvements, and testing
 - [Localization Implementation](docs/LOCALIZATION_IMPLEMENTATION.md) - Czech/English language support
 - [Stripe Setup](docs/STRIPE_SETUP.md) - Subscription system configuration
-- [Release Workflow](docs/RELEASE_WORKFLOW.md) - Automated versioning and deployment
+- [Release Workflow](docs/RELEASE_WORKFLOW.md) - Automated versioning and releases
 - [Scraper Enhancements](docs/SCRAPER_ENHANCEMENTS.md) - Detailed data extraction capabilities
 
 ## Prerequisites
