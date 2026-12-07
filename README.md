@@ -4,12 +4,11 @@ A Spring Boot web application for monitoring real estate listings from major Cze
 
 ## Core Features
 
-- 🏠 **Property Monitoring**: Tracks 5 major Czech real estate websites (sReality, iDNES reality, eReality, byty.cz, and bezrealitky.cz)
-- 📊 **Personalized Dashboard**: Filter and view apartments matching your preferences
-- 📧 **Email Notifications**: Receive hourly alerts about new matching apartments
-- 🌐 **Multilingual**: Full Czech and English language support
-- 💳 **Subscription Model**: Free trial with premium features via Stripe payments
-- 🔍 **Enhanced Data**: Comprehensive apartment details including contact information
+- **Property Monitoring**: Tracks 5 major Czech real estate websites (sReality, iDNES reality, eReality, byty.cz, and bezrealitky.cz)
+- **Personalized Dashboard**: Filter and view apartments matching your preferences
+- **Email Notifications**: Receive hourly alerts about new matching apartments
+- **Multilingual**: Full Czech and English language support
+- **Enhanced Data**: Comprehensive apartment details including contact information
 
 ## Technology Stack
 
